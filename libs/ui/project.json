@@ -1,0 +1,34 @@
+{
+	"name": "ui",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "libs/ui/src",
+	"prefix": "syn",
+	"projectType": "library",
+	"tags": ["ui"],
+	"targets": {
+		"test": {
+			"executor": "@nx/vitest:test",
+			"outputs": ["{options.reportsDirectory}"],
+			"options": {
+				"passWithNoTests": "true",
+				"reportsDirectory": "{projectRoot}/../../coverage/libs/ui"
+			}
+		},
+		"lint": {
+			"executor": "@nx/eslint:lint"
+		},
+		"typecheck": {
+			"executor": "nx:run-commands",
+			"cache": true,
+			"inputs": ["default", "^default"],
+			"options": {
+				"cwd": "{projectRoot}",
+				"commands": [
+					"../../node_modules/.bin/tsc -p tsconfig.lib.json --noEmit",
+					"../../node_modules/.bin/tsc -p tsconfig.spec.json --noEmit"
+				],
+				"parallel": false
+			}
+		}
+	}
+}

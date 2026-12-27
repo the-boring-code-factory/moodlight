@@ -1,0 +1,70 @@
+// Structure only — the colour lives in _backgrounds-page.theme.scss.
+
+:host {
+  display: block;
+  margin: 1rem;
+}
+
+h1 {
+  font-weight: 900;
+  font-size: 1.4em;
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
+p {
+  margin: 0;
+}
+
+.backgrounds-page__lead {
+  margin-bottom: 1.5rem;
+  max-width: 44rem;
+}
+
+// Every panel stacks its own contents, so nothing inside needs its own margins.
+.backgrounds-page__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.backgrounds-page__desktop {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+}
+
+// "The show" at the start of the line, the groups following it at the end;
+// wrapped under the title when the panel is too narrow for both.
+.backgrounds-page__show-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.backgrounds-page__followers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// The title and the player read as one: what it is, and how to drive it.
+.backgrounds-page__show-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+
+  h2 {
+    margin: 0;
+  }
+}

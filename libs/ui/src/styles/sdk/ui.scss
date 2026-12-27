@@ -1,0 +1,43 @@
+@use '../../lib/battery/_battery.theme.scss' as battery;
+@use '../../lib/button/button.theme' as button;
+@use '../../lib/card/_card.theme' as card;
+@use '../../lib/button-group/_button-group.theme.scss' as button-group;
+@use '../../lib/switch/_switch.theme.scss' as switch;
+@use '../../lib/checkbox/_checkbox.theme.scss' as checkbox;
+@use '../../lib/color-picker/color-picker.theme' as color-picker;
+@use '../../lib/direction-picker/direction-picker.theme' as direction-picker;
+@use '../../lib/key-capture/_key-capture.theme.scss' as key-capture;
+@use '../../lib/paginator/paginator.theme' as paginator;
+@use '../../lib/swatches/swatches.theme' as swatches;
+@use '../../lib/cell-grid/cell-grid.theme' as cell-grid;
+@use '../../lib/number-field/number-field.theme' as number-field;
+@use '../../lib/panel/panel.theme' as panel;
+@use '../../lib/select/select.theme' as select;
+@use '../../lib/slider/_slider.theme.scss' as slider;
+@use '../../lib/text-field/_text-field.theme.scss' as text-field;
+@use '../../lib/transport/transport.theme' as transport;
+@use '../../lib/temperature-slider/_temperature-slider.theme.scss' as
+  temperature-slider;
+
+@mixin apply($theme) {
+  @include battery.apply($theme);
+  @include button.apply($theme);
+  @include card.apply($theme);
+  @include button-group.apply($theme);
+  @include switch.apply($theme);
+  @include checkbox.apply($theme);
+  @include color-picker.apply($theme);
+  @include direction-picker.apply($theme);
+  @include key-capture.apply($theme);
+  @include paginator.apply($theme);
+  @include swatches.apply($theme);
+  @include cell-grid.apply($theme);
+  @include number-field.apply($theme);
+  @include panel.apply($theme);
+  @include select.apply($theme);
+  @include slider.apply($theme);
+  @include text-field.apply($theme);
+  @include transport.apply($theme);
+  // After the slider: it repaints the track that one has just painted.
+  @include temperature-slider.apply($theme);
+}

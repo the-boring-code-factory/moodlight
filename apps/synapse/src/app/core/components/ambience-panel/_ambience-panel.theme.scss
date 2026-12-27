@@ -1,0 +1,34 @@
+// Colour only — every dimension lives in ambience-panel.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  ambience-panel h2 {
+    color: var(--syn-primary);
+  }
+
+  ambience-panel .ambience-panel__drop {
+    border-color: var(--syn-outline);
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface-variant);
+
+    &:not(:disabled):hover {
+      border-color: var(--syn-error);
+      color: var(--syn-error);
+    }
+  }
+
+  ambience-panel .ambience-panel__add {
+    border-color: var(--syn-outline);
+    color: var(--syn-on-surface-variant);
+
+    &:not(:disabled):hover {
+      border-color: var(--syn-primary);
+      color: var(--syn-primary);
+    }
+  }
+
+  ambience-panel .ambience-panel__note {
+    color: var(--syn-on-surface-variant);
+  }
+}

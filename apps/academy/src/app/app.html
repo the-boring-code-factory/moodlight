@@ -1,0 +1,22 @@
+<header class="masthead">
+  <a class="brand" [routerLink]="['/', i18n.lang()]">
+    <img src="mark.svg" alt="" width="28" height="28" />
+    <span>Moodlight <strong>Academy</strong></span>
+  </a>
+  <a class="about" [routerLink]="['/', i18n.lang(), 'about']">{{
+    i18n.t('about')
+  }}</a>
+  <nav class="langs" aria-label="Langue / Language">
+    @for (lang of langs; track lang) {
+      <a
+        [routerLink]="switchTo()(lang)"
+        [attr.aria-current]="lang === i18n.lang() ? 'true' : null"
+        [attr.lang]="lang"
+        >{{ lang.toUpperCase() }}</a
+      >
+    }
+  </nav>
+</header>
+<main>
+  <router-outlet />
+</main>

@@ -1,0 +1,98 @@
+// Colour only — every dimension lives in wallpaper-playlist.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  wallpaper-playlist .wallpaper-playlist__quiet {
+    color: var(--syn-on-surface-variant);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__entry {
+    border-color: color-mix(
+      in srgb,
+      var(--syn-primary) 45%,
+      var(--syn-surface-container)
+    );
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface);
+  }
+
+  // A path that is not there right now — dimmed, never struck through: it is
+  // still part of the arrangement, it just cannot be shown at the moment.
+  wallpaper-playlist .wallpaper-playlist__missing,
+  wallpaper-playlist .wallpaper-playlist__placeholder {
+    background-color: var(--syn-surface-variant);
+    color: var(--syn-on-surface-variant);
+  }
+
+  // The scrollbar in the switch's colours when on: the theme's primary on the
+  // surface-variant track — seen at once, and following the device's colour.
+  // ⚠️ `scrollbar-color` for Firefox only — see wallpaper-playlist.scss: set
+  // in WebKitGTK, it brings back the overlay bar over the palettes.
+  wallpaper-playlist .wallpaper-playlist__list {
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-color: var(--syn-primary) var(--syn-surface-variant);
+    }
+
+    &::-webkit-scrollbar-track {
+      background-color: var(--syn-surface-variant);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--syn-primary);
+
+      &:hover {
+        background-color: var(--syn-primary-hover);
+      }
+    }
+  }
+
+  wallpaper-playlist .wallpaper-playlist__play:focus-visible {
+    outline: 2px solid var(--syn-primary);
+    outline-offset: 2px;
+  }
+
+  wallpaper-playlist .wallpaper-playlist__grip {
+    color: var(--syn-on-surface-variant);
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+  }
+
+  // The kept part outlined, the lost part dimmed — not hidden: what is cut is
+  // worth seeing before it is cut.
+  // The one playing: the full primary, where the others have it faded.
+  wallpaper-playlist .wallpaper-playlist__entry--playing {
+    border-color: var(--syn-primary);
+    outline-color: var(--syn-primary);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__now {
+    background-color: var(--syn-primary);
+    color: var(--syn-on-primary);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__frame {
+    border-color: var(--syn-primary);
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+  }
+
+  wallpaper-playlist .wallpaper-playlist__position {
+    color: var(--syn-primary);
+  }
+
+  // ⚠️ Not under `wallpaper-playlist`: the CDK moves the dragged row to the
+  // body while it travels, out of the host, and a descendant selector loses
+  // it. Without a background it goes transparent over whatever it passes.
+  .wallpaper-playlist__entry.cdk-drag-preview {
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface);
+    box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 35%);
+  }
+
+  // The gap left behind, so the list keeps its shape as the row travels.
+  wallpaper-playlist .wallpaper-playlist__entry.cdk-drag-placeholder {
+    opacity: 0.35;
+  }
+}

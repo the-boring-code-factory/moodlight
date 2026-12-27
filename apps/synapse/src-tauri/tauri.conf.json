@@ -1,0 +1,45 @@
+{
+	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+	"productName": "moodlight",
+	"mainBinaryName": "moodlight",
+	"version": "0.1.0",
+	"identifier": "dev.ahryman.moodlight",
+	"build": {
+		"frontendDist": "../../../dist/apps/synapse/browser",
+		"devUrl": "http://localhost:4200",
+		"beforeDevCommand": "pnpm exec nx run synapse:serve",
+		"beforeBuildCommand": "pnpm exec nx run synapse:build:production"
+	},
+	"app": {
+		"windows": [
+			{
+				"title": "Moodlight",
+				"width": 1280,
+				"height": 1024,
+				"resizable": true,
+				"fullscreen": false
+			}
+		],
+		"security": {
+			"csp": null
+		}
+	},
+	"bundle": {
+		"active": true,
+		"targets": "all",
+		"publisher": "Ahryman40k",
+		"homepage": "https://github.com/the-boring-code-factory/moodlight",
+		"license": "MIT",
+		"category": "Utility",
+		"shortDescription": "RGB lighting for Razer peripherals on Linux",
+		"longDescription": "Moodlight drives the lighting of Razer peripherals through the OpenRazer daemon: groups of devices, ambiences, an effect studio and wallpaper-driven colours. It needs openrazer-daemon running and the user in the plugdev group.",
+		"icon": [
+			"icons/32x32.png",
+			"icons/128x128.png",
+			"icons/128x128@2x.png",
+			"icons/icon.icns",
+			"icons/icon.ico"
+		]
+	},
+	"plugins": {}
+}

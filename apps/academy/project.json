@@ -1,0 +1,107 @@
+{
+	"name": "academy",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "application",
+	"sourceRoot": "apps/academy/src",
+	"tags": [],
+	"targets": {
+		"content": {
+			"executor": "nx:run-commands",
+			"cache": false,
+			"options": { "command": "node apps/academy/content.mjs link" }
+		},
+		"build": {
+			"executor": "@angular/build:application",
+			"dependsOn": ["^build", "content"],
+			"inputs": [
+				"production",
+				"^production",
+				{ "runtime": "node apps/academy/content.mjs hash" }
+			],
+			"outputs": ["{options.outputPath}"],
+			"options": {
+				"outputPath": "dist/apps/academy",
+				"browser": "apps/academy/src/main.ts",
+				"polyfills": [],
+				"tsConfig": "apps/academy/tsconfig.app.json",
+				"inlineStyleLanguage": "scss",
+				"assets": [
+					{ "glob": "**/*", "input": "apps/academy/public" },
+					{
+						"glob": "catalogue.json",
+						"input": "apps/academy/.content",
+						"output": "content"
+					},
+					{
+						"glob": "courses/**/*.md",
+						"input": "apps/academy/.content",
+						"output": "content"
+					}
+				],
+				"styles": ["apps/academy/src/styles.scss"]
+			},
+			"configurations": {
+				"production": {
+					"budgets": [
+						{
+							"type": "initial",
+							"maximumWarning": "500kb",
+							"maximumError": "1mb"
+						},
+						{
+							"type": "anyComponentStyle",
+							"maximumWarning": "4kb",
+							"maximumError": "8kb"
+						}
+					],
+					"outputHashing": "all"
+				},
+				"development": {
+					"optimization": false,
+					"extractLicenses": false,
+					"sourceMap": true
+				}
+			},
+			"defaultConfiguration": "production"
+		},
+		"serve": {
+			"continuous": true,
+			"executor": "@angular/build:dev-server",
+			"dependsOn": ["content"],
+			"options": { "port": 4500 },
+			"configurations": {
+				"production": { "buildTarget": "academy:build:production" },
+				"development": { "buildTarget": "academy:build:development" }
+			},
+			"defaultConfiguration": "development"
+		},
+		"lint": {
+			"executor": "@nx/eslint:lint"
+		},
+		"test": {
+			"executor": "@nx/vitest:test",
+			"dependsOn": ["content"],
+			"inputs": [
+				"default",
+				"^production",
+				{ "runtime": "node apps/academy/content.mjs hash" }
+			],
+			"outputs": ["{options.reportsDirectory}"],
+			"options": {
+				"reportsDirectory": "{projectRoot}/../../coverage/apps/academy"
+			}
+		},
+		"typecheck": {
+			"executor": "nx:run-commands",
+			"cache": true,
+			"inputs": ["default", "^default"],
+			"options": {
+				"cwd": "{projectRoot}",
+				"commands": [
+					"../../node_modules/.bin/tsc -p tsconfig.app.json --noEmit"
+				],
+				"parallel": false
+			}
+		}
+	}
+}

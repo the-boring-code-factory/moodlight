@@ -1,0 +1,46 @@
+:host {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px;
+  align-items: start;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--deep);
+}
+
+.monogram {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--deep);
+  font: 700 1.6rem var(--title);
+}
+
+.text {
+  display: grid;
+  gap: 8px;
+
+  p {
+    margin: 0;
+    max-width: 65ch;
+  }
+}
+
+.name {
+  font: 700 1.3rem var(--title);
+}
+
+.headline {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 560px) {
+  :host {
+    grid-template-columns: 1fr;
+  }
+}

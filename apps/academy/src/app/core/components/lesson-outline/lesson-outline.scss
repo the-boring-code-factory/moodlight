@@ -1,0 +1,63 @@
+:host {
+  display: block;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modules {
+  display: grid;
+  gap: 20px;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+.index {
+  color: var(--accent);
+}
+
+.summary {
+  margin: 4px 0 8px;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.lessons li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+
+  &[aria-current='page'] {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+}
+
+a {
+  color: var(--ink);
+}
+
+.closed {
+  color: var(--soft);
+}
+
+.tag {
+  flex: none;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,88 @@
+{
+	"courses": [
+		{
+			"slug": "demo",
+			"title": {
+				"fr": "Cours de démonstration",
+				"en": "Demo course"
+			},
+			"tagline": {
+				"fr": "Le contenu d’exemple livré avec le code : les vrais cours sont dans un dépôt privé.",
+				"en": "The sample content shipped with the code: the real courses live in a private repository."
+			},
+			"description": {
+				"fr": "Ce cours n’existe que pour faire tourner le site sans le contenu payant. Il montre chaque cas : une leçon gratuite, une leçon verrouillée, une leçon en cours d’écriture, et un cours prévu sur la feuille de route.\n\nSa leçon gratuite sert aussi d’exemple de format pour écrire une leçon.",
+				"en": "This course only exists to run the site without the paid content. It shows every case: a free lesson, a locked lesson, a lesson being written, and a course planned on the roadmap.\n\nIts free lesson is also an example of the format a lesson is written in."
+			},
+			"level": "all",
+			"status": "available",
+			"price": {
+				"amount": 0,
+				"currency": "USD"
+			},
+			"modules": [
+				{
+					"slug": "basics",
+					"title": {
+						"fr": "Les bases",
+						"en": "The basics"
+					},
+					"summary": {
+						"fr": "Une leçon gratuite, une verrouillée, une à venir.",
+						"en": "One free lesson, one locked, one to come."
+					},
+					"lessons": [
+						{
+							"slug": "hello-twice",
+							"title": {
+								"fr": "Bonjour, deux fois",
+								"en": "Hello, twice"
+							},
+							"free": true,
+							"minutes": 3,
+							"ready": true
+						},
+						{
+							"slug": "locked",
+							"title": {
+								"fr": "Une leçon payante",
+								"en": "A paid lesson"
+							},
+							"free": false,
+							"minutes": 2,
+							"ready": true
+						},
+						{
+							"slug": "coming-soon",
+							"title": {
+								"fr": "En cours d’écriture",
+								"en": "Being written"
+							},
+							"free": false,
+							"minutes": 5,
+							"ready": false
+						}
+					]
+				}
+			]
+		},
+		{
+			"slug": "demo-planned",
+			"title": {
+				"fr": "Un cours prévu",
+				"en": "A planned course"
+			},
+			"tagline": {
+				"fr": "Sur la feuille de route : il s’affiche, mais ne s’achète pas encore.",
+				"en": "On the roadmap: it is shown, but cannot be bought yet."
+			},
+			"description": {
+				"fr": "Un cours au statut « planned » : la page le présente sans prix ni programme.",
+				"en": "A course with the “planned” status: the page presents it with no price and no curriculum."
+			},
+			"level": "intermediate",
+			"status": "planned",
+			"modules": []
+		}
+	]
+}

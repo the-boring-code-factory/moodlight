@@ -1,0 +1,84 @@
+// Structure only — every colour lives in _switch.theme.scss.
+// See libs/ui/AGENTS.md for the split.
+
+$track-width: 2.5rem;
+$track-height: 1.5rem;
+$knob-size: 1.125rem;
+$knob-inset: 0.1875rem;
+
+:host {
+  display: inline-block;
+}
+
+.syn-switch__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+// Reorders the two rendered boxes and nothing else — the label keeps its place
+// inside the `<label>`, so the click target and the association survive. The
+// input is out of flow, so it is untouched either way.
+:host(.syn-switch--label-before) .syn-switch__control {
+  flex-direction: row-reverse;
+}
+
+// The native control. Hidden from sight, never from the keyboard or the
+// accessibility tree — `display: none`, `visibility: hidden` or a zero size
+// would remove both.
+.syn-switch__input {
+  position: absolute;
+  width: $track-width;
+  height: $track-height;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.syn-switch__track {
+  position: relative;
+  flex: 0 0 auto;
+  width: $track-width;
+  height: $track-height;
+  border-radius: 999px;
+  transition: background-color 0.2s ease-in-out;
+
+  // The knob.
+  &::after {
+    content: '';
+    position: absolute;
+    top: $knob-inset;
+    left: $knob-inset;
+    width: $knob-size;
+    height: $knob-size;
+    border-radius: 50%;
+    transition:
+      transform 0.2s ease-in-out,
+      background-color 0.2s ease-in-out;
+  }
+}
+
+.syn-switch__input:checked + .syn-switch__track::after {
+  transform: translateX($track-width - $knob-size - $knob-inset * 2);
+}
+
+.syn-switch__input:focus-visible + .syn-switch__track {
+  outline-offset: 2px;
+}
+
+.syn-switch__label:empty {
+  display: none;
+}
+
+:host(.syn-switch--disabled) .syn-switch__control {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .syn-switch__track,
+  .syn-switch__track::after {
+    transition: none;
+  }
+}

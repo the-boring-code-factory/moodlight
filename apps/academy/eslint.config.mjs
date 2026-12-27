@@ -1,0 +1,23 @@
+import nx from '@nx/eslint-plugin';
+import baseConfig from '../../eslint.config.mjs';
+
+export default [
+	...baseConfig,
+	// The demo's video beats are plain HTML for the studio, not Angular templates.
+	{ ignores: ['**/demo-content/**'] },
+	...nx.configs['flat/angular'],
+	...nx.configs['flat/angular-template'],
+	{
+		files: ['**/*.ts'],
+		rules: {
+			'@angular-eslint/directive-selector': [
+				'error',
+				{ type: 'attribute', prefix: '', style: 'camelCase' },
+			],
+			'@angular-eslint/component-selector': [
+				'error',
+				{ type: 'element', prefix: '', style: 'kebab-case' },
+			],
+		},
+	},
+];

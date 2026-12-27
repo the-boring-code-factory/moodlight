@@ -1,0 +1,248 @@
+<syn-panel>
+  <div class="group-card__header">
+    <!--
+      The title is the rename. A heading at rest — which is what lets a reader
+      move between cards — and a field once pressed, rather than a field open
+      in every card for something done once.
+    -->
+    @if (renaming()) {
+      <syn-text-field
+        #nameField
+        class="group-card__name-field"
+        [value]="group().name"
+        [ariaLabel]="'Rename ' + group().name"
+        (committed)="onRenamed($event)"
+        (focusout)="onNameBlur()"
+      ></syn-text-field>
+    } @else {
+      <h2>
+        <button type="button" (click)="startRenaming()">
+          {{ group().name }}
+        </button>
+      </h2>
+    }
+
+    <!--
+      A switch, not a button: started is a state the group keeps between runs,
+      not an action taken once. Stopping leaves the last frame on the devices —
+      going dark is a different request.
+    -->
+    <syn-switch
+      [ariaLabel]="'Run ' + group().name"
+      [checked]="running()"
+      (checkedChange)="startedChange.emit($event)"
+    ></syn-switch>
+
+    <!--
+      The third control on the line: which group the interface takes its
+      colour from. One always does, so it cannot be switched off here —
+      choosing another group moves it.
+    -->
+    <button
+      type="button"
+      class="group-card__theme"
+      [class.group-card__theme--on]="colorsInterface()"
+      [attr.aria-label]="'Colour the interface with ' + group().name"
+      [attr.aria-pressed]="colorsInterface()"
+      [title]="
+        colorsInterface()
+          ? 'The interface takes its colour from this group'
+          : 'Give the interface this group\'s colour'
+      "
+      (click)="colorsInterface() || colorsInterfaceChosen.emit()"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14">
+        <path
+          fill="currentColor"
+          d="M8 1a7 7 0 1 0 0 14c1 0 1.5-.6 1.5-1.3 0-.4-.2-.7-.4-1-.2-.3-.4-.6-.4-1 0-.8.6-1.4 1.4-1.4H12a3 3 0 0 0 3-3C15 3.8 11.9 1 8 1zM4 8.5a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm2-3.3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm4 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4zm2.2 3a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4z"
+        />
+      </svg>
+    </button>
+
+    <!--
+      Where someone would look for it. This lived at the bottom of the closed
+      disclosure, under the whole ambience panel — quiet enough to be
+      unfindable, which is a different thing from quiet.
+    -->
+    <button
+      type="button"
+      class="group-card__remove"
+      [attr.aria-label]="'Remove ' + group().name"
+      (click)="confirming.set(true)"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" width="13" height="13">
+        <path
+          fill="currentColor"
+          d="M6 1h4v1h4v2H2V2h4V1zM3 5h10l-.8 10H3.8L3 5zm3 2v6h1V7H6zm3 0v6h1V7H9z"
+        />
+      </svg>
+    </button>
+  </div>
+
+  @if (followsShow()) {
+    <!--
+      Seen from the group's side too. Other colours chosen below end it —
+      the show would otherwise undo them at its next picture.
+    -->
+    <p class="group-card__follows">
+      ▶ Takes its colours from
+      <a routerLink="/backgrounds">the show</a> — choosing other colours stops
+      that.
+    </p>
+  }
+
+  <!--
+    Two deliberate presses, not one. Removing a group throws away an
+    arrangement and there is no undo, so the second press says what it costs —
+    the participants are not deleted, they go back to waiting.
+  -->
+  @if (confirming()) {
+    <div
+      class="group-card__confirm"
+      role="group"
+      [attr.aria-label]="'Remove ' + group().name + '?'"
+    >
+      <p>
+        Remove {{ group().name }}?
+        @if (memberCount()) {
+          Its {{ memberCount() }} participant{{
+            memberCount() === 1 ? '' : 's'
+          }}
+          go back to waiting for a group.
+        }
+      </p>
+
+      <div class="group-card__confirm-actions">
+        <button
+          type="button"
+          class="group-card__keep"
+          (click)="confirming.set(false)"
+        >
+          Keep it
+        </button>
+        <button
+          type="button"
+          class="group-card__really"
+          (click)="confirmRemoval()"
+        >
+          Remove
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- A keyboard's proportions: enough rows to see a wave go up or across. -->
+  <ambience-preview
+    [ambience]="ambience()"
+    [composition]="group().composition"
+    [rows]="6"
+    [ariaLabel]="group().name + ' preview'"
+  ></ambience-preview>
+
+  <!--
+    A native disclosure. The three channels read as a sentence until someone
+    asks to change them: sliders in every card would make the dashboard a wall
+    of controls and bury what it is for. `<details>` brings the toggle, the
+    keyboard, and the announced expanded state without any of it being written.
+  -->
+  <details class="group-card__settings">
+    <summary>
+      <span class="group-card__summary">{{ summary() }}</span>
+    </summary>
+
+    <div class="group-card__settings-body">
+      <!--
+        A composition from the studio is edited there. The ambience below is
+        still offered, and choosing one is choosing to go back to one.
+      -->
+      @if (group().composition; as composition) {
+        <p class="group-card__composition">
+          Composed in the studio — {{ layerCount() }}.
+          <a routerLink="/studio" [queryParams]="{ group: group().id }">
+            Open it in the studio
+          </a>
+          · Changing the ambience below goes back to a single one.
+        </p>
+      } @else {
+        <p class="group-card__composition">
+          <a routerLink="/studio" [queryParams]="{ group: group().id }">
+            Build on it in the studio
+          </a>
+        </p>
+      }
+
+      <!--
+        A request, not a promise: a device that cannot afford the rate skips
+        ticks of its own accord rather than slowing the group, which is what
+        the figure on each tile is there to show.
+      -->
+      <syn-select
+        [ariaLabel]="'Cadence for ' + group().name"
+        [options]="cadences"
+        [value]="group().cadence"
+        (valueChange)="onCadence($event)"
+      >
+        Cadence
+      </syn-select>
+
+      <ambience-panel
+        [ambience]="ambience()"
+        (ambienceChange)="ambienceChange.emit($event)"
+      ></ambience-panel>
+    </div>
+  </details>
+
+  <section class="group-card__participants">
+    <h3>{{ memberCount() }} participant{{ memberCount() === 1 ? '' : 's' }}</h3>
+
+    <!--
+      The drop list is always rendered, empty group or not: a list that only
+      exists once it has something in it cannot be the place you drop the first
+      thing. Sorting is off because a group has no order — the tiles are a set,
+      and animating them past each other would suggest otherwise.
+    -->
+    <div
+      class="group-card__tiles"
+      cdkDropList
+      cdkDropListSortingDisabled
+      [cdkDropListData]="group().id"
+      (cdkDropListDropped)="onDropped($event)"
+    >
+      @for (row of rows(); track row.serial) {
+        <participant-card
+          cdkDrag
+          [cdkDragData]="row.serial"
+          [participant]="row.serial"
+          [device]="row.device"
+          [status]="row.status"
+          [because]="row.because"
+          [carried]="carrying() === row.serial"
+          (open)="participantOpen.emit(row.serial)"
+          (pickUp)="participantPickUp.emit(row.serial)"
+        ></participant-card>
+      } @empty {
+        <p class="group-card__none">
+          Nothing in this group yet — drag a device here.
+        </p>
+      }
+    </div>
+
+    <!--
+      ⚠️ The platform has no keyboard equivalent for dragging. This is the
+      other half of the handle on each tile: pick one up there, put it down
+      here. Without it the whole feature is a pointer gesture and nobody else
+      can use it.
+    -->
+    @if (carrying(); as carried) {
+      @if (!holdsCarried()) {
+        <button
+          type="button"
+          class="group-card__place"
+          (click)="participantDropped.emit(carried)"
+        >
+          Place here
+        </button>
+      }
+    }
+  </section>
+</syn-panel>

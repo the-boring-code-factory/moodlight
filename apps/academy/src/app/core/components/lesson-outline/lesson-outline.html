@@ -1,0 +1,45 @@
+<ol class="modules">
+  @for (module of course().modules; track module.slug; let m = $index) {
+    <li>
+      <h3>
+        <span class="index">{{ m }}</span> {{ i18n.pick(module.title) }}
+      </h3>
+      <p class="summary">{{ i18n.pick(module.summary) }}</p>
+      @if (module.lessons.length) {
+        <ol class="lessons">
+          @for (lesson of module.lessons; track lesson.slug) {
+            <li [attr.aria-current]="lesson.slug === current() ? 'page' : null">
+              @if (open(lesson)) {
+                <a
+                  [routerLink]="[
+                    '/',
+                    i18n.lang(),
+                    'courses',
+                    course().slug,
+                    lesson.slug,
+                  ]"
+                  >{{ i18n.pick(lesson.title) }}</a
+                >
+              } @else {
+                <span class="closed">{{ i18n.pick(lesson.title) }}</span>
+              }
+              <span class="tag">
+                @if (!lesson.ready) {
+                  {{ i18n.t('notReady') }}
+                } @else if (lesson.free) {
+                  {{ i18n.t('free') }}
+                } @else if (!owned()) {
+                  <span aria-hidden="true">🔒</span>
+                  <span class="visually-hidden">{{ i18n.t('locked') }}</span>
+                }
+                · {{ lesson.minutes }} {{ i18n.t('minutes') }}
+              </span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="tag">{{ i18n.t('notReady') }}</p>
+      }
+    </li>
+  }
+</ol>

@@ -1,0 +1,20 @@
+{
+  "singleQuote": true,
+  "overrides": [
+    {
+      "files": "*.html",
+      "options": {
+        "parser": "angular"
+      }
+    },
+    {
+      "files": [
+        "apps/academy/demo-content/studio/**/*.html",
+        "academy-content/studio/**/*.html"
+      ],
+      "options": {
+        "parser": "html"
+      }
+    }
+  ]
+}

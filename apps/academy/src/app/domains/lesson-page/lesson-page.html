@@ -1,0 +1,70 @@
+@if (courseEntry(); as course) {
+  <nav class="outline" [attr.aria-label]="i18n.t('contents')">
+    <a class="back" [routerLink]="['/', i18n.lang(), 'courses', course.slug]">
+      ← {{ i18n.pick(course.title) }}
+    </a>
+    <lesson-outline [course]="course" [current]="lesson()" />
+  </nav>
+
+  <article>
+    @if (lessonEntry(); as lesson) {
+      <h1>{{ i18n.pick(lesson.title) }}</h1>
+
+      @if (readable()) {
+        <div class="video">
+          @if (lesson.video) {
+            <!-- The Mux player arrives with the server that signs its tokens. -->
+            <p>Mux · {{ lesson.video.playbackId }}</p>
+          } @else {
+            <p>{{ i18n.t('videoSoon') }}</p>
+          }
+        </div>
+
+        @if (html.error()) {
+          <p role="alert">{{ i18n.t('loadError') }}</p>
+        } @else if (html.hasValue()) {
+          <div class="prose" [innerHTML]="html.value()"></div>
+        }
+      } @else {
+        <div class="paywall">
+          <p>{{ lesson.ready ? i18n.t('paywall') : i18n.t('notReady') }}</p>
+          @if (lesson.ready) {
+            <a
+              syn-button
+              [routerLink]="['/', i18n.lang(), 'courses', course.slug]"
+              >{{ i18n.t('buy') }}</a
+            >
+          }
+        </div>
+      }
+
+      <nav class="steps">
+        @if (previous(); as prev) {
+          <a
+            syn-button
+            variant="secondary"
+            [routerLink]="['/', i18n.lang(), 'courses', course.slug, prev.slug]"
+          >
+            ← {{ i18n.t('previous') }}
+          </a>
+        }
+        @if (next(); as following) {
+          <a
+            syn-button
+            [routerLink]="[
+              '/',
+              i18n.lang(),
+              'courses',
+              course.slug,
+              following.slug,
+            ]"
+          >
+            {{ i18n.t('next') }} →
+          </a>
+        }
+      </nav>
+    } @else {
+      <p>{{ i18n.t('loadError') }}</p>
+    }
+  </article>
+}

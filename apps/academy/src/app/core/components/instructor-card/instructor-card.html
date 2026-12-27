@@ -1,0 +1,7 @@
+<span class="monogram" aria-hidden="true">{{ me.initials }}</span>
+<div class="text">
+  <p class="name">{{ me.name }}</p>
+  <p class="headline">{{ i18n.pick(me.headline) }}</p>
+  <p>{{ i18n.pick(me.short) }}</p>
+  <a [routerLink]="['/', i18n.lang(), 'about']">{{ i18n.t('readStory') }} →</a>
+</div>

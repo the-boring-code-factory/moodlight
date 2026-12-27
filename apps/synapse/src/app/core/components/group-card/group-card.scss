@@ -1,0 +1,226 @@
+// Structure only — the colour lives in _group-card.theme.scss.
+// The column layout comes from `syn-panel` itself.
+
+// The host is the grid item, so the row stretches it — but only once it has a
+// display of its own; left inline the stretch stopped there and each card ended
+// at its own content height. The panel inside then fills that height because a
+// flex row stretches its items, and `flex: 1 1 auto` is what gives it the full
+// width. Both halves are load-bearing, and `Cards level across a row` in the
+// dashboard stories fails without the first.
+:host {
+  display: flex;
+}
+
+syn-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  // Sized on the button inside it, which is what carries the text.
+  font-size: inherit;
+  // Takes the room the switch does not, so a name is only ever short of space
+  // when there genuinely is none.
+  flex: 1 1 auto;
+  min-width: 0;
+
+  button {
+    // A heading that behaves like text until reached for. The box is there
+    // from the start so pressing it does not shift anything.
+    display: block;
+    max-width: 100%;
+    padding: 0.125rem 0.25rem;
+    margin: -0.125rem -0.25rem;
+
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+    background: none;
+
+    font: inherit;
+    font-size: 1rem;
+    font-weight: inherit;
+    text-align: left;
+    text-transform: uppercase;
+    cursor: text;
+
+    // Wraps rather than truncating. A name is the one thing on the card that
+    // identifies it, and half of it followed by an ellipsis identifies nothing
+    // — the row is free to grow instead, now that cards are level by row.
+    overflow-wrap: anywhere;
+    width: 100%;
+  }
+}
+
+// Exactly the room the heading had, so the switch beside it does not move as
+// the field replaces the title.
+.group-card__name-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.group-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.group-card__settings {
+  summary {
+    // The UA marker is replaced by one that can be positioned and coloured.
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // The chevron, turning when the disclosure opens.
+    &::before {
+      content: '';
+      flex: none;
+      width: 0.4rem;
+      height: 0.4rem;
+      border-style: solid;
+      border-width: 0 2px 2px 0;
+      transform: rotate(-45deg);
+      transition: transform 0.15s ease-in-out;
+    }
+  }
+
+  &[open] summary::before {
+    transform: rotate(45deg);
+  }
+}
+
+.group-card__summary {
+  font-size: 0.8125rem;
+}
+
+.group-card__composition {
+  margin: 0;
+}
+
+.group-card__settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+// The panel opened from the disclosure is inside a panel already. Flattening
+// it is the alternative to giving `syn-panel` a variant for one caller: the
+// group card is the surface, and the controls sit on it rather than on a
+// second one.
+.group-card__settings-body ambience-panel syn-panel {
+  padding: 0;
+  border-width: 0;
+}
+
+// In the header, beside the switch. Small and unlabelled: it is one of three
+// things on that row and the only destructive one, so it earns an icon rather
+// than words that would compete with the name.
+.group-card__remove,
+.group-card__theme {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+
+  border: none;
+  border-radius: 0.25rem;
+  background: none;
+  cursor: pointer;
+}
+
+.group-card__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  padding: 0.5rem 0.75rem;
+  border: 1px solid;
+  border-radius: 0.25rem;
+
+  p {
+    flex: 1 1 12rem;
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+}
+
+.group-card__confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.group-card__keep,
+.group-card__really {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid;
+  border-radius: 0.25rem;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.group-card__tiles {
+  display: grid;
+  // A visible target even when the group is empty, so there is somewhere to
+  // aim at when dropping the first device in.
+  min-height: 4rem;
+  // Small tiles, several to a row: a group of six should read as a shelf, not
+  // as a scroll.
+  grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+  // Every tile the same height, across rows and not only within one. Tiles
+  // carry a different amount to say — a rate, a reason, nothing at all while
+  // the group is stopped — and a shelf of uneven tiles reads as a fault in the
+  // short ones. `1fr` on auto rows sizes them all to the tallest.
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+}
+
+.group-card__place {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px dashed;
+  border-radius: 0.25rem;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.group-card__none {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-card__settings summary::before {
+    transition: none;
+  }
+}
+
+.group-card__follows {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+}

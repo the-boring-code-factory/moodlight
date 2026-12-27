@@ -1,0 +1,52 @@
+@if (entry(); as course) {
+  <a class="back" [routerLink]="['/', i18n.lang()]">← {{ i18n.t('back') }}</a>
+  <section class="pitch">
+    <p class="level">{{ i18n.t(course.level) }}</p>
+    <h1>{{ i18n.pick(course.title) }}</h1>
+    <p class="tagline">{{ i18n.pick(course.tagline) }}</p>
+    <div class="description">
+      @for (
+        paragraph of i18n.pick(course.description).split('\n\n');
+        track $index
+      ) {
+        <p>{{ paragraph }}</p>
+      }
+    </div>
+  </section>
+
+  <aside class="offer">
+    @if (owned()) {
+      <p class="owned">{{ i18n.t('owned') }}</p>
+    } @else if (course.price; as price) {
+      <p class="price">
+        {{ price.amount }} $ <small>{{ price.currency }}</small>
+      </p>
+      <button syn-button type="button" [disabled]="buying()" (click)="buy()">
+        {{ i18n.t('buy') }}
+      </button>
+    }
+    @if (firstLesson(); as lesson) {
+      <a
+        syn-button
+        variant="secondary"
+        [routerLink]="['/', i18n.lang(), 'courses', course.slug, lesson.slug]"
+        >{{ i18n.t('start') }}</a
+      >
+    }
+    @if (commerce.demo) {
+      <p class="demo">{{ i18n.t('demo') }}</p>
+    }
+  </aside>
+
+  <section class="teacher" aria-labelledby="teacher">
+    <h2 id="teacher">{{ i18n.t('instructor') }}</h2>
+    <instructor-card />
+  </section>
+
+  <section class="curriculum" aria-labelledby="curriculum">
+    <h2 id="curriculum">{{ i18n.t('contents') }}</h2>
+    <lesson-outline [course]="course" />
+  </section>
+} @else {
+  <p>{{ i18n.t('loadError') }}</p>
+}

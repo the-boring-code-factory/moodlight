@@ -1,0 +1,66 @@
+<!--
+  The studio's demo lesson: one of each kind of beat, without the paid
+  content, which lives in the private academy-content repository.
+  Each <section class="beat"> becomes data-steps clips; see render.mjs.
+-->
+
+<meta name="title" content="Demo" />
+
+<section class="beat" id="title" data-bare>
+  <div class="column title-card">
+    <p class="brand" data-step="1">
+      <img src="%ASSETS%/mark.svg" alt="" />Moodlight Academy
+    </p>
+    <p class="kicker" data-step="1" data-at="0.1">Demo course</p>
+    <h1 data-step="1" data-at="0.2">Hello, twice</h1>
+    <p class="lead soft" data-step="1" data-at="0.4">
+      A sample lesson for the studio.
+    </p>
+  </div>
+</section>
+
+<section class="beat" id="two-languages" data-steps="2">
+  <h2 data-step="1">The same function</h2>
+  <pre data-lang="ts" data-step="1" data-at="0.2">
+function greet(name: string): string {
+  return `Hello, ${name}!`;
+}</pre>
+  <pre data-lang="rust" class="clear" data-step="2">
+fn greet(name: &amp;str) -&gt; String {
+    format!("Hello, {name}!")
+}</pre>
+</section>
+
+<section class="beat" id="evolving" data-steps="2">
+  <h2 data-step="1">Code that changes in place</h2>
+  <div
+    class="morph"
+    data-lang="ts"
+    data-class="clear"
+    data-step="1"
+    data-at="0.2"
+  >
+    <pre data-version="1">
+function greet(name: string): string {
+  return `Hello, ${name}!`;
+}</pre>
+    <pre data-version="2" data-mark="2">
+function greet(name: string, fr: boolean): string {
+  const hello = fr ? 'Bonjour' : 'Hello';
+  return `${hello}, ${name}!`;
+}</pre>
+  </div>
+</section>
+
+<section class="beat" id="next" data-bare>
+  <div class="column title-card">
+    <p class="kicker" data-step="1">The real courses</p>
+    <div class="next" data-step="1" data-at="0.2">
+      <span class="title">In the private academy-content repository</span>
+      <span class="soft">See docs/academy/content.md.</span>
+    </div>
+    <p class="brand" data-step="1" data-at="0.5">
+      <img src="%ASSETS%/mark.svg" alt="" />Moodlight Academy
+    </p>
+  </div>
+</section>

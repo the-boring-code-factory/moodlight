@@ -1,0 +1,54 @@
+[package]
+name = "app"
+version = "0.1.0"
+description = "A Tauri App"
+authors = ["Ahryman40k"]
+license = ""
+repository = ""
+edition = "2021"
+rust-version = "1.77.2"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.3.0", features = [] }
+
+[dependencies]
+# The protocol libraries. Each knows its own hardware and nothing about groups,
+# ambiences or this application — see libs/twinkly/src/lib.rs.
+openrazer = { path = "../../../libs/openrazer" }
+palette = { path = "../../../libs/palette" }
+twinkly = { path = "../../../libs/twinkly" }
+theming = { path = "../../../libs/theming" }
+wallpaper = { path = "../../../libs/wallpaper" }
+
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tauri = { version = "2.6.2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-log = "2"
+tauri-plugin-single-instance = "2"
+tokio = { version =  "1.0.0", features = ["full"] }
+thiserror = "2.0.18"
+log = "0.4.29"
+futures = "0.3.32"
+rmcp = { version = "2.2.0", features = ["server", "macros", "transport-streamable-http-server", "server-side-http"] }
+axum = "0.8.4"
+schemars = "1.2.2"
+
+# Linux only
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.12.0", features = ["tokio"] }
+
+# Windows only
+[target.'cfg(target_os = "windows")'.dependencies]
+reqwest = { version = "0.12", features = ["json"] }
+
+[dev-dependencies]
+tempfile = "3"
+# The integration tests drive the daemon client directly.
+openrazer = { path = "../../../libs/openrazer" }

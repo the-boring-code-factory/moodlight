@@ -1,0 +1,156 @@
+<!--
+  The show's options, in a dialog of their own: everything that configures the
+  rotation rather than what it shows. Which tool sets the wallpaper is a
+  setting of the application — the settings page — not of the show. The page is the bank and the show; these
+  are looked for, not looked at.
+-->
+<header class="show-options__header">
+  <h2>Options of the show</h2>
+  <button syn-button variant="secondary" type="button" (click)="close()">
+    Close
+  </button>
+</header>
+
+<div class="show-options__sections">
+  <!--
+  ── When it plays ──────────────────────────────────────────────────────────
+  -->
+  <section class="show-options__section">
+    <h3>When it plays</h3>
+
+    <syn-switch
+      labelPosition="before"
+      [checked]="show().enabled"
+      (checkedChange)="onEnabled($event)"
+    >
+      Rotate the show
+    </syn-switch>
+
+    <p class="show-options__quiet">
+      Turning this off keeps the order and the folders — it only stops the
+      timer.
+    </p>
+
+    <!--
+    A div, not a label: syn-slider has no projected label to associate with, so
+    wrapping it in one would claim a relationship the markup does not have. The
+    name a screen reader hears is the slider's own ariaLabel; the line above is
+    the live value, which the range already announces on its own.
+  -->
+    <div class="show-options__field">
+      <span>Change every {{ show().everyMinutes }} minutes</span>
+      <syn-slider
+        [min]="minutes.least"
+        [max]="minutes.most"
+        [step]="1"
+        ariaLabel="Minutes between images"
+        minLabel="1 min"
+        maxLabel="24 h"
+        [value]="show().everyMinutes"
+        (valueChange)="onMinutes($event)"
+      ></syn-slider>
+    </div>
+
+    <!--
+    The words go inside: syn-select puts projected content in its own label,
+    beside its own native select, so that is where the association lives.
+  -->
+    <syn-select
+      class="show-options__field"
+      [options]="orderOptions"
+      [value]="show().order"
+      (valueChange)="onOrder($event)"
+    >
+      Order
+    </syn-select>
+
+    @if (fitOptions().length) {
+      <syn-select
+        class="show-options__field"
+        [options]="fitOptions()"
+        [value]="show().fit"
+        (valueChange)="onFit($event)"
+      >
+        Fit
+      </syn-select>
+    } @else {
+      <!--
+      Reported rather than offered. hyprpaper has no fit argument at all, and a
+      control the tool ignores is a silent no-op — the failure this application
+      keeps finding.
+    -->
+      <p class="show-options__quiet">
+        The tool here has no fit setting to give.
+      </p>
+    }
+  </section>
+
+  <!--
+  ── On battery ─────────────────────────────────────────────────────────────
+  Two thresholds, because they buy very different amounts.
+  -->
+  <section class="show-options__section">
+    <h3>On battery</h3>
+
+    <syn-switch
+      labelPosition="before"
+      [checked]="show().onBattery.pauseRotation"
+      (checkedChange)="onPauseOnBattery($event)"
+    >
+      Hold the rotation while unplugged
+    </syn-switch>
+
+    <syn-switch
+      labelPosition="before"
+      [checked]="show().onBattery.stopEngineBelow !== null"
+      (checkedChange)="onStopEngine($event)"
+    >
+      Stop the lighting when the charge gets low
+    </syn-switch>
+
+    @if (show().onBattery.stopEngineBelow; as below) {
+      <div class="show-options__field">
+        <span>Stop below {{ below }}%</span>
+        <syn-slider
+          [min]="1"
+          [max]="100"
+          [step]="1"
+          ariaLabel="Charge below which the lighting stops"
+          [value]="below"
+          (valueChange)="onStopEngineBelow($event)"
+        ></syn-slider>
+      </div>
+    }
+
+    <p class="show-options__quiet">
+      Holding the rotation saves one image decode every few minutes, which is
+      almost nothing. Stopping the lighting saves thirty frames a second across
+      every device — that is where the battery actually goes, and it darkens
+      them.
+    </p>
+  </section>
+
+  <!--
+  ── The cache ──────────────────────────────────────────────────────────────
+  -->
+  <section class="show-options__section">
+    <h3>Thumbnails kept</h3>
+
+    <div class="show-options__folder">
+      <span class="show-options__quiet">{{ cacheSize() }}</span>
+      <button
+        syn-button
+        variant="secondary"
+        type="button"
+        (click)="clearCache()"
+      >
+        Empty it
+      </button>
+    </div>
+
+    <p class="show-options__quiet">
+      Cut once and kept on disk, so a folder opened twice is opened quickly the
+      second time. Emptying it costs nothing but the next look.
+    </p>
+  </section>
+</div>

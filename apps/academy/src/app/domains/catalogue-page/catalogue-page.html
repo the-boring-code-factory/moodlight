@@ -1,0 +1,52 @@
+<section class="hero">
+  <h1>{{ i18n.t('tagline') }}</h1>
+  <p>{{ i18n.t('intro') }}</p>
+</section>
+
+<section aria-labelledby="available">
+  <h2 id="available">{{ i18n.t('available') }}</h2>
+  <ul class="courses">
+    @for (course of sellable(); track course.slug) {
+      <li class="course">
+        <p class="level">
+          {{ i18n.t(course.level) }}
+          @if (course.status === 'preorder') {
+            · {{ i18n.t('preorder') }}
+          }
+        </p>
+        <h3>{{ i18n.pick(course.title) }}</h3>
+        <p>{{ i18n.pick(course.tagline) }}</p>
+        <p class="meta">
+          {{ course.modules.length }} modules · {{ lessonCount(course) }}
+          {{ i18n.t('lessons') }}
+          @if (course.price; as price) {
+            · {{ price.amount }} $ {{ price.currency }}
+          }
+        </p>
+        <a
+          syn-button
+          [routerLink]="['/', i18n.lang(), 'courses', course.slug]"
+          >{{ i18n.t('see') }}</a
+        >
+      </li>
+    }
+  </ul>
+</section>
+
+<section aria-labelledby="instructor">
+  <h2 id="instructor">{{ i18n.t('instructor') }}</h2>
+  <instructor-card />
+</section>
+
+<section aria-labelledby="roadmap">
+  <h2 id="roadmap">{{ i18n.t('roadmap') }}</h2>
+  <ul class="roadmap">
+    @for (course of planned(); track course.slug) {
+      <li>
+        <h3>{{ i18n.pick(course.title) }}</h3>
+        <p>{{ i18n.pick(course.tagline) }}</p>
+        <p class="level">{{ i18n.t(course.level) }}</p>
+      </li>
+    }
+  </ul>
+</section>

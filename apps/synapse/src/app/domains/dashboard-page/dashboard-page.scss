@@ -1,0 +1,136 @@
+// Structure only — the colours live in _dashboard-page.theme.scss.
+
+:host {
+  display: block;
+  margin: 1rem;
+}
+
+h2 {
+  font-weight: 900;
+  font-size: 1.2em;
+}
+
+// As many columns as the window can hold, up to a cap, with the cards sharing
+// whatever is left — so one group takes the row rather than sitting in a
+// quarter of it with three empty tracks beside it.
+//
+// Two floors decide the count, and they pull in opposite directions:
+//
+// - **20rem per card**, taken from what a card has to hold rather than picked:
+//   two participant tiles of 8rem with their gap, and the two sliders in the
+//   ambience panel side by side at `flex: 1 1 8rem` instead of wrapping. Below
+//   that the card starts folding its own contents.
+// - **`--group-columns`**, a cap. Without it a wide screen keeps adding
+//   columns until the cards are 20rem postage stamps, and the answer to "how
+//   many fit" stops being the same as "how many are worth reading".
+//
+// `max()` of the two is what `auto-fit` gets as its minimum: whichever floor
+// is larger at this width wins, so the count rises with the window and stops
+// at the cap. `auto-fit` and not `auto-fill`, because collapsing the tracks
+// nothing occupies is exactly what lets a lone card take the row.
+.dashboard-page__groups {
+  --group-columns: 3;
+  --group-gap: 1rem;
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      max(
+        min(20rem, 100%),
+        calc(
+          (100% - (var(--group-columns) - 1) * var(--group-gap)) /
+            var(--group-columns)
+        )
+      ),
+      1fr
+    )
+  );
+  gap: var(--group-gap);
+  margin-bottom: 1rem;
+}
+
+// Wide enough that a fourth column is still comfortably above the 20rem floor.
+@media (min-width: 100rem) {
+  .dashboard-page__groups {
+    --group-columns: 4;
+  }
+}
+
+.dashboard-page__tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  // Same reason as the tiles inside a group: uneven heights read as a fault in
+  // the short ones.
+  grid-auto-rows: 1fr;
+  gap: 0.75rem;
+
+  // A visible area even when empty, so there is somewhere to aim at when
+  // dragging the last device out of its group.
+  min-height: 6rem;
+  padding: 0.75rem;
+  border: 1px dashed;
+  border-radius: 0.5rem;
+}
+
+.dashboard-page__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+// `syn-button` brings the colour, the states and the focus ring. Only the
+// shape is overridden — a pill for the one call to action on the page, kept
+// here rather than added to the library for a single caller.
+.dashboard-page__new {
+  padding: 0.625rem 1.5rem;
+  border-radius: 999px;
+
+  span {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+}
+
+.dashboard-page__release {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0.25rem 0.75rem;
+  border: 1px dashed;
+  border-radius: 0.25rem;
+  background: none;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.dashboard-page__cancel,
+.dashboard-page__confirm {
+  padding: 0.5rem 1rem;
+  border: 1px solid;
+  border-radius: 0.5rem;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.dashboard-page__empty,
+.dashboard-page__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.dashboard-page__empty {
+  grid-column: 1 / -1;
+}
+
+.dashboard-page__problem {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+}

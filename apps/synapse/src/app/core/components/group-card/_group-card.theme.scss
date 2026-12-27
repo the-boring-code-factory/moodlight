@@ -1,0 +1,136 @@
+// Colour only — every dimension lives in group-card.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  group-card h2 button {
+    color: var(--syn-primary);
+
+    // Only on hover and focus: an outline around every card title would read
+    // as a form, which is the furniture this replaced.
+    &:hover {
+      border-color: var(--syn-outline);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+      outline-offset: 1px;
+    }
+  }
+
+  group-card h3,
+  group-card .group-card__summary,
+  group-card .group-card__composition,
+  group-card .group-card__none {
+    color: var(--syn-on-surface-variant);
+  }
+
+  group-card .group-card__composition a {
+    color: var(--syn-primary);
+  }
+
+  group-card .group-card__settings summary::before {
+    border-color: var(--syn-on-surface-variant);
+  }
+
+  group-card .group-card__settings summary:hover {
+    color: var(--syn-primary);
+
+    &::before {
+      border-color: var(--syn-primary);
+    }
+  }
+
+  group-card .group-card__settings summary:focus-visible {
+    outline: 2px solid var(--syn-primary);
+    outline-offset: 2px;
+  }
+
+  // The opened panel sits on the card, so it carries no surface of its own.
+  group-card .group-card__settings-body ambience-panel syn-panel {
+    background-color: transparent;
+  }
+
+  // Where the drag would land. An outline rather than a border, so nothing
+  // shifts by a pixel when it appears.
+  group-card .group-card__tiles.cdk-drop-list-receiving {
+    outline: 2px dashed var(--syn-primary);
+    outline-offset: 4px;
+  }
+
+  group-card .group-card__place {
+    border-color: var(--syn-primary);
+    color: var(--syn-primary);
+
+    &:hover {
+      background-color: var(--syn-primary);
+      color: var(--syn-on-primary);
+    }
+  }
+
+  // Quiet at rest and unmistakable on approach. It is in the header now, where
+  // someone would look for it, so what stops a mis-click is the second press
+  // rather than the button being hard to find.
+  group-card .group-card__remove {
+    color: var(--syn-on-surface-variant);
+
+    &:hover {
+      background-color: var(--syn-surface-variant);
+      color: var(--syn-error);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+  }
+
+  // Which group colours the interface. Off, as quiet as the bin beside it;
+  // on, in the colour it is giving — the theme's own primary.
+  group-card .group-card__theme {
+    color: var(--syn-on-surface-variant);
+
+    &:hover {
+      background-color: var(--syn-surface-variant);
+      color: var(--syn-on-surface);
+    }
+
+    &.group-card__theme--on {
+      color: var(--syn-primary);
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-primary);
+    }
+  }
+
+  group-card .group-card__confirm {
+    border-color: var(--syn-error);
+    background-color: var(--syn-surface-variant);
+    color: var(--syn-on-surface);
+  }
+
+  group-card .group-card__keep {
+    border-color: var(--syn-outline);
+    color: var(--syn-on-surface);
+
+    &:hover {
+      border-color: var(--syn-primary);
+    }
+  }
+
+  group-card .group-card__really {
+    border-color: var(--syn-error);
+    background-color: var(--syn-error);
+    color: var(--syn-on-error);
+  }
+
+  // The show feeding this group: quiet, with the link in the theme's colour.
+  group-card .group-card__follows {
+    color: var(--syn-on-surface-variant);
+
+    a {
+      color: var(--syn-primary);
+    }
+  }
+}

@@ -1,0 +1,29 @@
+// Colour only — every dimension lives in backgrounds-page.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  backgrounds-page h1,
+  backgrounds-page h2 {
+    color: var(--syn-primary);
+  }
+
+  backgrounds-page .backgrounds-page__lead,
+  backgrounds-page .backgrounds-page__quiet,
+  backgrounds-page .backgrounds-page__panel p {
+    color: var(--syn-on-surface-variant);
+  }
+
+  // Said plainly, not in red: a desktop no tool here can reach is a state to
+  // act on, not an error the reader made.
+  backgrounds-page
+    .backgrounds-page__panel
+    p.backgrounds-page__desktop--failed {
+    color: var(--syn-on-surface);
+  }
+
+  // The links to the settings and the dashboard, in the theme's colour.
+  backgrounds-page a {
+    color: var(--syn-primary);
+  }
+}

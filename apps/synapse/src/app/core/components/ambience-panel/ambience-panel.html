@@ -1,0 +1,432 @@
+<syn-panel>
+  <h2>Ambience</h2>
+
+  <!--
+    Three rows, three independent choices. That is the model made visible: the
+    wallpaper can decide the hue while audio decides the movement and the hour
+    decides how bright it is, and none of them has to win.
+
+    Each block takes its source already narrowed — see the component. Testing
+    the tag in the template would not narrow anything, because Angular reads
+    two calls to the same signal as two unrelated expressions.
+  -->
+
+  <!-- ── colour ─────────────────────────────────────────────────────────── -->
+  <div class="ambience-panel__channel">
+    <syn-select
+      ariaLabel="Colour source"
+      [options]="colourSources"
+      [value]="colourKind()"
+      [disabled]="disabled()"
+      (valueChange)="onColourKind($event)"
+    >
+      Colour
+    </syn-select>
+
+    @if (solid(); as fixed) {
+      <!--
+        Not "Colour": the select above already carries that name, and two
+        controls answering to one name is ambiguous for a screen reader and
+        for anything driving the page.
+      -->
+      <syn-color-picker
+        ariaLabel="Chosen colour"
+        [value]="fixed.colours[0]"
+        [disabled]="disabled()"
+        (valueChange)="onColour($event)"
+      ></syn-color-picker>
+    }
+
+    @if (palette(); as palette) {
+      <!--
+        The colours in order, each editable in place. A row rather than a list
+        of fields: a palette is read as a strip, and the controls are laid out
+        the way the result will be.
+      -->
+      <div class="ambience-panel__palette">
+        @for (colour of palette.colours; track $index) {
+          <div class="ambience-panel__swatch">
+            <syn-color-picker
+              [ariaLabel]="'Palette colour ' + ($index + 1)"
+              [value]="colour"
+              [disabled]="disabled()"
+              (valueChange)="onPaletteColour($index, $event)"
+            ></syn-color-picker>
+
+            <button
+              type="button"
+              class="ambience-panel__drop"
+              [attr.aria-label]="'Remove palette colour ' + ($index + 1)"
+              [disabled]="disabled() || !canRemoveColour()"
+              (click)="removeColour($index)"
+            >
+              &times;
+            </button>
+          </div>
+        }
+
+        <button
+          type="button"
+          class="ambience-panel__add"
+          aria-label="Add a palette colour"
+          [disabled]="disabled() || !canAddColour()"
+          (click)="addColour()"
+        >
+          +
+        </button>
+      </div>
+
+      <div class="ambience-panel__settings">
+        <syn-slider
+          ariaLabel="Palette drift"
+          [value]="percent(palette.turnsPerSecond)"
+          [disabled]="disabled()"
+          (valueChange)="onPaletteDrift($event)"
+        ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Palette drift, exactly"
+          [value]="palette.turnsPerSecond"
+          [min]="0"
+          [max]="4"
+          [step]="0.001"
+          unit="turns / s"
+          [disabled]="disabled()"
+          (valueChange)="exact('drift', $event)"
+        ></syn-number-field>
+      </div>
+    }
+
+    @if (rainbow(); as rainbow) {
+      <div class="ambience-panel__settings">
+        <syn-slider
+          ariaLabel="Rainbow speed"
+          [value]="percent(rainbow.turnsPerSecond)"
+          [disabled]="disabled()"
+          (valueChange)="onRainbow('turnsPerSecond', $event)"
+        ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Rainbow speed, exactly"
+          [value]="rainbow.turnsPerSecond"
+          [min]="0"
+          [max]="4"
+          [step]="0.001"
+          unit="turns / s"
+          [disabled]="disabled()"
+          (valueChange)="exact('rainbow', $event)"
+        ></syn-number-field>
+        <syn-slider
+          ariaLabel="Rainbow spread"
+          [value]="percent(rainbow.repeats)"
+          [disabled]="disabled()"
+          (valueChange)="onRainbow('spread', $event)"
+        ></syn-slider>
+      </div>
+    }
+  </div>
+
+  <!-- ── motion ─────────────────────────────────────────────────────────── -->
+  <div class="ambience-panel__channel">
+    <syn-select
+      ariaLabel="Motion source"
+      [options]="motionSources"
+      [value]="motion().type"
+      [disabled]="disabled()"
+      (valueChange)="onMotionKind($event)"
+    >
+      Motion
+    </syn-select>
+
+    <!--
+      Both figures are fractions of the device, never columns: in columns the
+      same wave crosses a mouse and a light strip at visibly different speeds,
+      which is three waves rather than one ambience.
+    -->
+    @if (wave(); as wave) {
+      <div class="ambience-panel__settings">
+        <syn-slider
+          ariaLabel="Wave speed"
+          [value]="percent(wave.lapsPerSecond)"
+          [disabled]="disabled()"
+          (valueChange)="onWave('lapsPerSecond', $event)"
+        ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Wave speed, exactly"
+          [value]="wave.lapsPerSecond"
+          [min]="0"
+          [max]="4"
+          [step]="0.001"
+          unit="crossings / s"
+          [disabled]="disabled()"
+          (valueChange)="exact('wave', $event)"
+        ></syn-number-field>
+        <syn-slider
+          ariaLabel="Wave width"
+          [min]="1"
+          [value]="percent(wave.width)"
+          [disabled]="disabled()"
+          (valueChange)="onWave('width', $event)"
+        ></syn-slider>
+        <!--
+          Eight ways, on the device as it is seen. A one-row strip keeps only
+          the horizontal part, and up or down makes it breathe.
+        -->
+        <syn-direction-picker
+          ariaLabel="Wave direction"
+          [value]="wave.direction"
+          [disabled]="disabled()"
+          (valueChange)="onDirection($event)"
+        />
+      </div>
+    }
+
+    <!--
+      Random, and the same sky every time it is asked for: each LED's fate is
+      a hash of where it is and when, so the preview shows the device's stars.
+    -->
+    @if (starlight(); as stars) {
+      <div class="ambience-panel__settings">
+        <syn-slider
+          ariaLabel="Star density"
+          [min]="1"
+          [value]="percent(stars.density)"
+          [disabled]="disabled()"
+          (valueChange)="onDensity($event)"
+        ></syn-slider>
+        <syn-slider
+          ariaLabel="Twinkle length"
+          [min]="1"
+          [max]="50"
+          [value]="tenths(stars.twinkle)"
+          [disabled]="disabled()"
+          (valueChange)="onTwinkle($event)"
+        ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Twinkle length, exactly"
+          [value]="stars.twinkle / 1000"
+          [min]="0.05"
+          [max]="10"
+          [step]="0.01"
+          unit="s"
+          [disabled]="disabled()"
+          (valueChange)="exact('twinkle', $event)"
+        ></syn-number-field>
+      </div>
+    }
+
+    @if (pulse()) {
+      <syn-slider
+        ariaLabel="Pulse period"
+        [min]="1"
+        [value]="pulseTenths()"
+        [disabled]="disabled()"
+        (valueChange)="onPulse($event)"
+      ></syn-slider>
+      <syn-number-field
+        class="ambience-panel__exact"
+        ariaLabel="Pulse period, exactly"
+        [value]="pulseSeconds()"
+        [min]="0.05"
+        [max]="60"
+        [step]="0.01"
+        unit="s"
+        [disabled]="disabled()"
+        (valueChange)="exact('pulse', $event)"
+      ></syn-number-field>
+    }
+  </div>
+
+  <!-- ── reaction ───────────────────────────────────────────────────────── -->
+  <!--
+    The fourth channel, laid over the other three: what a press does. Off, the
+    ambience is what it always was. The keys are read from Razer devices only,
+    and only while a group that reacts is running.
+  -->
+  <div class="ambience-panel__channel">
+    <syn-switch
+      labelPosition="before"
+      [checked]="!!reaction()"
+      [disabled]="disabled()"
+      (checkedChange)="onReacts($event)"
+    >
+      React to presses
+    </syn-switch>
+
+    @if (reaction(); as reaction) {
+      <div class="ambience-panel__settings">
+        <syn-select
+          ariaLabel="Reaction colour"
+          [options]="reactionColours"
+          [value]="reaction.colour.kind"
+          [disabled]="disabled()"
+          (valueChange)="onReactionColourKind($event)"
+        >
+          Colour
+        </syn-select>
+        @if (reaction.colour.kind === 'fixed') {
+          <syn-color-picker
+            ariaLabel="Reaction colour value"
+            [value]="reaction.colour.rgb"
+            [disabled]="disabled()"
+            (valueChange)="onReactionColour($event)"
+          ></syn-color-picker>
+        }
+        <syn-slider
+          ariaLabel="Key fade"
+          [min]="1"
+          [max]="30"
+          [value]="tenths(reaction.key)"
+          [disabled]="disabled()"
+          (valueChange)="onReactionTime('key', $event)"
+        ></syn-slider>
+        <syn-number-field
+          class="ambience-panel__exact"
+          ariaLabel="Key fade, exactly"
+          [value]="reaction.key / 1000"
+          [min]="0"
+          [max]="10"
+          [step]="0.01"
+          unit="s"
+          [disabled]="disabled()"
+          (valueChange)="exact('key', $event)"
+        ></syn-number-field>
+      </div>
+
+      <div class="ambience-panel__settings">
+        <syn-select
+          ariaLabel="Spread"
+          [options]="spreads"
+          [value]="reaction.spread.type"
+          [disabled]="disabled()"
+          (valueChange)="onSpreadKind($event)"
+        >
+          Around it
+        </syn-select>
+        @if (travelling(); as spread) {
+          <syn-slider
+            ariaLabel="Spread speed"
+            [min]="10"
+            [max]="300"
+            [value]="percent(spread.speed)"
+            [disabled]="disabled()"
+            (valueChange)="onSpread('speed', $event)"
+          ></syn-slider>
+          <syn-number-field
+            class="ambience-panel__exact"
+            ariaLabel="Spread speed, exactly"
+            [value]="spread.speed"
+            [min]="0"
+            [max]="10"
+            [step]="0.01"
+            unit="widths / s"
+            [disabled]="disabled()"
+            (valueChange)="exact('spreadSpeed', $event)"
+          ></syn-number-field>
+          <syn-slider
+            ariaLabel="Spread width"
+            [min]="1"
+            [max]="50"
+            [value]="percent(spread.width)"
+            [disabled]="disabled()"
+            (valueChange)="onSpread('width', $event)"
+          ></syn-slider>
+        }
+        @if (reaction.spread.type !== 'none') {
+          <syn-slider
+            ariaLabel="Spread fade"
+            [min]="1"
+            [max]="30"
+            [value]="tenths(reaction.fade)"
+            [disabled]="disabled()"
+            (valueChange)="onReactionTime('fade', $event)"
+          ></syn-slider>
+          <syn-number-field
+            class="ambience-panel__exact"
+            ariaLabel="Spread fade, exactly"
+            [value]="reaction.fade / 1000"
+            [min]="0"
+            [max]="10"
+            [step]="0.01"
+            unit="s"
+            [disabled]="disabled()"
+            (valueChange)="exact('fade', $event)"
+          ></syn-number-field>
+        }
+      </div>
+
+      @if (reaction.spread.type !== 'none') {
+        <!--
+          The blast radius. Limited, the spread stops at that distance on the
+          struck device; unlimited, it goes everywhere — and the rest of the
+          group, which has no keys, flashes with it.
+        -->
+        <div class="ambience-panel__settings">
+          <syn-switch
+            labelPosition="before"
+            [checked]="reaction.reach !== null"
+            [disabled]="disabled()"
+            (checkedChange)="onLimited($event)"
+          >
+            Limit the reach
+          </syn-switch>
+          @if (reaction.reach !== null) {
+            <syn-slider
+              ariaLabel="Reach"
+              [min]="1"
+              [max]="100"
+              [value]="percent(reaction.reach)"
+              [disabled]="disabled()"
+              (valueChange)="onReach($event)"
+            ></syn-slider>
+          } @else {
+            <span class="ambience-panel__note"
+              >Everywhere — the rest of the group flashes too.</span
+            >
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <!-- ── brightness ─────────────────────────────────────────────────────── -->
+  <div class="ambience-panel__channel">
+    <syn-select
+      ariaLabel="Brightness source"
+      [options]="brightnessSources"
+      [value]="brightness().type"
+      [disabled]="disabled()"
+      (valueChange)="onBrightnessKind($event)"
+    >
+      Brightness
+    </syn-select>
+
+    @if (fixedLevel(); as fixed) {
+      <syn-slider
+        ariaLabel="Brightness level"
+        [value]="percent(fixed.level)"
+        [disabled]="disabled()"
+        (valueChange)="onLevel($event)"
+      ></syn-slider>
+    }
+
+    @if (circadian(); as circadian) {
+      <div class="ambience-panel__settings">
+        <syn-slider
+          ariaLabel="Daytime level"
+          [value]="percent(circadian.day)"
+          [disabled]="disabled()"
+          (valueChange)="onCircadian('day', $event)"
+        ></syn-slider>
+        <syn-slider
+          ariaLabel="Night level"
+          [value]="percent(circadian.night)"
+          [disabled]="disabled()"
+          (valueChange)="onCircadian('night', $event)"
+        ></syn-slider>
+      </div>
+    }
+  </div>
+</syn-panel>
