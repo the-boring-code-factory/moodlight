@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress';
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
-	// Published under the product website, at <site>/docs/ — see pages.yml.
+	// Published under the product website, at <site>/docs/ — see .github/workflows/website.yml.
 	base: process.env['DOCS_BASE'] ?? '/',
 	title: 'Moodlight',
 	description: 'RGB lighting for Razer peripherals and light strings on Linux',

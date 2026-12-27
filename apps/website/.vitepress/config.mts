@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitepress';
 
-// GitHub Pages serves a project site under /<repository>/, so the workflow
-// passes the prefix. Locally it is the root.
+// Served from the root of its address on Cloudflare Pages; SITE_BASE is there
+// for a host that serves it under a prefix. Locally it is the root.
 const base = process.env['SITE_BASE'] ?? '/';
 
 export default defineConfig({
