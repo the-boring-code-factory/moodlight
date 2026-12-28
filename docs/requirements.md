@@ -221,13 +221,14 @@ repository's code, one course at a time, in French and English. Asked
 
 ## 9. Engineering requirements (non-negotiable)
 
-| ID     | Requirement                                                                                                            | State                                                   |
-| ------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| DEVX-1 | Every feature works in browser/mock mode — the primary development mode; extending the mock is part of the feature     | ✅ enforced                                             |
-| DEVX-2 | Every value crossing a boundary (IPC, disk, network, localStorage) is validated before use                             | ⚠️ store-side validators partly pending (ticket `0003`) |
-| DEVX-3 | The TS ↔ Rust contract (`BackendCommands`, `BackendEvents`) is typed end to end; an incomplete mock is a compile error | ⚠️ hand-written mirror, no typecheck target             |
-| DEVX-4 | The Rust backend is testable without hardware (real daemon against fake devices)                                       | ✅                                                      |
-| DEVX-5 | Windows (REST) compiles and works                                                                                      | ⚠️ never compiled in CI, presumed stale                 |
+| ID     | Requirement                                                                                                              | State                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| DEVX-1 | Every feature works in browser/mock mode — the primary development mode; extending the mock is part of the feature       | ✅ enforced                                                                         |
+| DEVX-2 | Every value crossing a boundary (IPC, disk, network, localStorage) is validated before use                               | ⚠️ store-side validators partly pending (ticket `0003`)                             |
+| DEVX-3 | The TS ↔ Rust contract (`BackendCommands`, `BackendEvents`) is typed end to end; an incomplete mock is a compile error   | ⚠️ hand-written mirror, no typecheck target                                         |
+| DEVX-4 | The Rust backend is testable without hardware (real daemon against fake devices)                                         | ✅                                                                                  |
+| DEVX-5 | Windows (REST) compiles and works                                                                                        | ⚠️ never compiled in CI, presumed stale                                             |
+| DEVX-6 | Every pull request shows the visual diffs of its stories; no secret is written in the repository (asked 2026-12-28, #77) | ✅ `chromatic.yml`, token in the `CHROMATIC_PROJECT_TOKEN` secret; skipped on forks |
 
 ## 10. Out of scope / to decide
 
