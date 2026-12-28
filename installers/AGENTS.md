@@ -35,6 +35,12 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
 - **An AppImage runs only where glibc is at least as new as where it was
   built.** One built on Arch does not start on Ubuntu 22.04 — release
   AppImages come from the workflow, which builds on `ubuntu-22.04`.
+- **The AppImage does not get the distribution's security updates.** It
+  carries its own WebKitGTK, its TLS stack and their libraries, frozen at the
+  build. A WebKitGTK or OpenSSL fix reaches deb, rpm and AUR users with their
+  next system update, and AppImage users only with our next release — so
+  release regularly, even without a feature, and point users who can to the
+  deb, rpm or AUR package.
 - **The AppImage takes its menu entry from the `deb` settings.** The bundler
   builds it from the deb's tree, so `tauri.appimage.json` sets
   `bundle.linux.deb.desktopTemplate` too; without it the entry is generated

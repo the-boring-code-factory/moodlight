@@ -57,10 +57,17 @@ describe('MachinePanel', () => {
 		);
 	});
 
-	it('gives the command when the input group is missing', async () => {
+	it('gives a udev rule limited to Razer nodes when they cannot be opened', async () => {
 		await setup({ input: { state: 'denied', devices: [] } });
 
-		expect(stateOf('Key presses')).toContain('sudo usermod -aG input $USER');
+		const state = stateOf('Key presses');
+		expect(state).toContain(
+			'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="1532", TAG+="uaccess"',
+		);
+		expect(state).toContain('/etc/udev/rules.d/70-moodlight-razer.rules');
+		expect(state).toContain('sudo udevadm trigger --subsystem-match=input');
+		// The `input` group opens every keyboard on the machine: never advised.
+		expect(state).not.toContain('usermod');
 	});
 
 	it('says which desktop is running, and on what', async () => {

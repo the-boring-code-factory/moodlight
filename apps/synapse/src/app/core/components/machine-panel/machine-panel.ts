@@ -19,6 +19,23 @@ import type { CompositorChoice } from '../../models/compositor-choice';
 /** What a select cannot carry: `null`. */
 const DETECT = 'detect';
 
+/**
+ * How to let the session open the Razer input nodes — and nothing else.
+ *
+ * Joining the `input` group would also do, and would hand every keyboard on
+ * the machine to every program the user runs. This rule tags only the event
+ * nodes of USB vendor `1532` (Razer) with `uaccess`, so logind grants them to
+ * whoever is logged in at the seat; the reader opens exactly those nodes, the
+ * `/dev/input/eventN` behind `/dev/input/by-id/usb-…Razer…-event-*`. The
+ * number keeps it before `73-seat-late.rules`, which applies the tag. No new
+ * login is needed: the trigger re-applies the rules to the plugged devices.
+ */
+const UDEV_ADVICE =
+	'allow your session to open the Razer input nodes with a udev rule: ' +
+	`echo 'SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="1532", TAG+="uaccess"' ` +
+	'| sudo tee /etc/udev/rules.d/70-moodlight-razer.rules, ' +
+	'then sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input';
+
 /** One line of the report: what it is about, and what is true of it. */
 type Row = { what: string; state: string; ok: boolean };
 
@@ -173,11 +190,7 @@ export class MachinePanel {
 					ok: true,
 				};
 			case 'denied':
-				return {
-					state:
-						'Cannot be read — join the input group (sudo usermod -aG input $USER), then log in again',
-					ok: false,
-				};
+				return { state: `Cannot be read — ${UDEV_ADVICE}`, ok: false };
 			case 'noDevice':
 				return {
 					state: 'A group reacts, and no Razer keyboard or mouse was found',
