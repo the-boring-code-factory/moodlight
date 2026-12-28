@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag v<version> — matching "version" in tauri.conf.json — to build
 # every installer and attach them to a draft GitHub release. Publishing the
-# draft and pushing the AUR packages stay manual (installers/AGENTS.md).
+# draft stays manual; publishing it starts aur.yml (installers/AGENTS.md).
 on:
   push:
     tags:

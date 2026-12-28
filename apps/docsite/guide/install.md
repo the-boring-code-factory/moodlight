@@ -13,11 +13,12 @@ needs the **OpenRazer daemon** to reach a Razer device — see
 | Arch, Manjaro, EndeavourOS            | `paru -S moodlight-bin` (release) or `moodlight-git` (main) |
 | Anything else                         | the AppImage: `chmod +x moodlight_*.AppImage` and run it    |
 
-::: warning Not published yet
-No release has been tagged so far, and the AUR packages are not uploaded: the
-packages above are built by the repository (`installers/`) and wait for the
-first `v0.1.0` tag. Until then, run from the sources — see
-[getting started](./#running-it).
+::: tip Where the packages come from
+Every version tagged `v<version>` builds the `.deb`, `.rpm` and AppImage in
+CI and attaches them to a GitHub release. When the release is published,
+`moodlight-bin` on the AUR follows it automatically (`aur.yml`);
+`moodlight-git` builds the default branch. To run the latest code instead,
+see [getting started](./#running-it).
 :::
 
 ## OpenRazer
