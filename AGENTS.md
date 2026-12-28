@@ -516,8 +516,21 @@ export const ButtonPrimary: StoryObj<Button> = {
 Titles: `'UI library / <Name>'` for `libs/ui`. Components driven by attributes
 rather than inputs are exercised with `render: () => ({ template })`, as above.
 
-Chromatic is wired (`chromatic.config.json`, `pnpm chromatic`) — visual diffs
-land on PRs.
+Chromatic publishes every story on each pull request and on `main`
+(`.github/workflows/chromatic.yml`, `chromatic.config.json`). A visual change
+does not fail the job: it is reviewed and accepted in Chromatic, and `main`'s
+builds are accepted automatically so they become the baselines. Pull requests
+from forks skip the job, as they have no access to secrets.
+
+🛑 **The project token is never written in the repository.** CI reads it from
+the `CHROMATIC_PROJECT_TOKEN` secret; to publish by hand, export it first:
+
+```sh
+CHROMATIC_PROJECT_TOKEN=… pnpm chromatic
+```
+
+The previous token was committed in `package.json` and had to be regenerated
+(#77).
 
 ---
 
