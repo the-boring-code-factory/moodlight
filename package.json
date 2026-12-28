@@ -12,7 +12,8 @@
 		"docs:preview": "vitepress preview apps/docsite",
 		"build-storybook": "nx run synapse:build-storybook",
 		"test-storybook": "nx run synapse:test-storybook",
-		"chromatic": "chromatic"
+		"chromatic": "chromatic",
+		"release:version": "node tools/release-version.mjs"
 	},
 	"private": true,
 	"engines": {

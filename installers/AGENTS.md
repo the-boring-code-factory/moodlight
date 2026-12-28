@@ -50,12 +50,30 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
 
 ## Releasing
 
-1. Bump `version` in `tauri.conf.json` (and `Cargo.toml`), commit.
-2. Tag `v<version>` and push the tag. `.github/workflows/release.yml` checks
-   the tag against `tauri.conf.json`, builds every installer on Ubuntu 22.04,
-   and attaches deb, rpm and AppImage to a **draft** release.
+1. `pnpm release:version <x.y.z>` on a branch from `main`
+   (`tools/release-version.mjs`). It rejects anything but semver (`1.2` and
+   `v0.1.2` fail), writes the version into `tauri.conf.json`, `Cargo.toml`,
+   the root `Cargo.lock` (through `cargo update --workspace --offline`) and
+   `apps/synapse/src-tauri/Cargo.lock` if that file still exists, then proves
+   they agree with `cargo metadata --locked`. Any failure puts all four files
+   back. Commit them as `chore(release): <x.y.z>`, label the PR `release` (it
+   keeps the PR out of the notes) and squash-merge it.
+2. Tag `v<version>` on `main` and push the tag.
+   `.github/workflows/release.yml` then runs two jobs:
+   - **`bundles`**, with a read-only token: checks the tag against
+     `tauri.conf.json` (and stops if they differ), `cargo fetch --locked`,
+     builds every installer offline on Ubuntu 22.04, fails if `Cargo.lock`
+     changed, and uploads the `bundles` and `aur` artifacts.
+   - **`release`**, the only job allowed to write: downloads the bundles,
+     writes `SHA256SUMS`, attests each bundle with
+     `actions/attest-build-provenance`, and creates a **draft** release with
+     deb, rpm, AppImage and `SHA256SUMS`.
 3. Read the draft, publish it. Publishing — not the tag — is what reaches
-   the AUR: a draft nobody has read never does, nor does a prerelease.
+   the AUR: a draft nobody has read never does, nor does a prerelease. Its notes are generated from the merged PRs,
+   grouped by label as `.github/release.yml` says: Features (`enhancement`),
+   Fixes (`bug`), Documentation (`documentation`), Other (anything else). A
+   PR labelled `release` is left out. Only a summary at the top, if any, is
+   written by hand.
 4. `.github/workflows/aur.yml` starts on `release: published` and pushes
    `moodlight-bin`. In an `archlinux:base-devel` container, it checks the tag
    against `tauri.conf.json`, downloads the release's `.deb` with
@@ -67,7 +85,8 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
 
    `-git` is not pushed by the workflow: it follows the default branch by
    itself and needs a push only when its PKGBUILD changes — by hand, as in
-   the fallback below.
+   the fallback below. It builds with `cargo fetch --locked` and
+   `tauri build -- --locked`, like the release.
 
 ### The AUR key
 
@@ -100,6 +119,20 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
   cd moodlight-bin && git commit -am "v<version>" && git push
   ```
   `render.sh` writes `.SRCINFO` only where `makepkg` exists, i.e. on Arch.
+
+Every action in `release.yml` is pinned to a commit SHA, with the tag in a
+comment. Bump one by resolving the new tag's SHA
+(`gh api repos/<owner>/<action>/tags`), never by writing a tag.
+
+### Verifying a download
+
+Anyone can check that a file came from this repository's release workflow,
+and that it is the file the release lists:
+
+```sh
+gh attestation verify moodlight_<v>_amd64.deb --repo the-boring-code-factory/moodlight
+sha256sum -c SHA256SUMS --ignore-missing   # beside the downloaded files
+```
 
 ## Not here, and why
 

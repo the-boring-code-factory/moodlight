@@ -3,13 +3,18 @@ name: Release
 # Push a tag v<version> — matching "version" in tauri.conf.json — to build
 # every installer and attach them to a draft GitHub release. Publishing the
 # draft stays manual; publishing it starts aur.yml (installers/AGENTS.md).
+#
+# Two jobs, so the one that runs third-party code (every crate's build.rs and
+# proc-macros, the Angular build) never holds a write token: `bundles` builds
+# with a read-only token and uploads artifacts; `release` only downloads them,
+# checksums and attests them, and creates the draft.
 on:
   push:
     tags:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   bundles:
@@ -17,7 +22,9 @@ jobs:
     # least as recent as the one it was built against.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: The tag matches tauri.conf.json
         run: |
@@ -33,14 +40,16 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
             librsvg2-dev libssl-dev patchelf file
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         with:
           version: 10
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: 'pnpm'
@@ -48,21 +57,77 @@ jobs:
       # --ignore-scripts: the postinstall only fetches Playwright's browser.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
+      # The crates exactly as Cargo.lock pins them: fails if the lock file is
+      # missing an entry or would have to change. The build then runs offline,
+      # so it cannot resolve anything the lock file does not name.
+      - name: Crates from Cargo.lock
+        run: cargo fetch --locked
+
       - name: Installers
+        env:
+          CARGO_NET_OFFLINE: 'true'
         run: pnpm exec nx run-many -t package -p installer-deb installer-rpm installer-appimage installer-aur --parallel=1
 
-      - name: Draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: The build left Cargo.lock alone
+        run: git diff --exit-code -- Cargo.lock
+
+      - name: Collect the bundles
         run: |
           bundle=dist/apps/.target/release/bundle
-          gh release create "${GITHUB_REF_NAME}" --draft --generate-notes \
-            ${bundle}/deb/*.deb ${bundle}/rpm/*.rpm ${bundle}/appimage/*.AppImage
+          mkdir -p dist/release
+          cp ${bundle}/deb/*.deb ${bundle}/rpm/*.rpm ${bundle}/appimage/*.AppImage dist/release/
+          ls -l dist/release
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bundles
+          path: dist/release
+          if-no-files-found: error
+          retention-days: 7
 
       # The PKGBUILDs, rendered against the release URL and the checksum of
       # the .deb above. No .SRCINFO: only makepkg writes one, and Ubuntu has
       # none — run `makepkg --printsrcinfo > .SRCINFO` on Arch before pushing.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: aur
           path: dist/installers/aur
+          if-no-files-found: error
+
+  release:
+    needs: bundles
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bundles
+          path: release
+
+      - name: SHA256SUMS
+        working-directory: release
+        run: |
+          sha256sum -- *.deb *.rpm *.AppImage > SHA256SUMS
+          cat SHA256SUMS
+
+      # Signed provenance tying each bundle to this workflow run and commit;
+      # check one with `gh attestation verify <file> --repo <owner>/<repo>`.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/*.deb
+            release/*.rpm
+            release/*.AppImage
+
+      # --generate-notes groups the merged PRs by label, as configured in
+      # .github/release.yml.
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            --draft --verify-tag --generate-notes \
+            release/*.deb release/*.rpm release/*.AppImage release/SHA256SUMS
