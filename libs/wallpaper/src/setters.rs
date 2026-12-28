@@ -273,7 +273,7 @@ impl Setter {
     /// `xfce_steps`.
     pub fn steps(self, path: &Path, fit: Fit) -> Vec<Step> {
         let file = path.display().to_string();
-        let uri = format!("file://{file}");
+        let uri = file_uri(&file);
         // Asked for a mode the tool does not know, we apply the one it always
         // applies rather than passing a word it would reject. `fits` is what
         // stops an interface getting here in the first place.
@@ -368,7 +368,9 @@ impl Setter {
             .into_one(),
 
             // ⚠️ swaymsg joins its arguments into one command and sway parses
-            // that again, so a path with a space must arrive quoted.
+            // that again, so a path with a space must arrive quoted. Quoting
+            // alone is not enough: `apply` refuses the names sway would read
+            // as syntax (`sway_would_parse`).
             Setter::Sway => Step::new(
                 "swaymsg",
                 &[
@@ -427,7 +429,7 @@ impl Setter {
                     "org.kde.plasmashell".into(),
                     "/PlasmaShell".into(),
                     "org.kde.PlasmaShell.evaluateScript".into(),
-                    kde_script(&file, fit),
+                    kde_script(&uri, fit),
                 ],
             )],
 
@@ -482,6 +484,16 @@ impl Setter {
     }
 
     pub(crate) fn apply(self, path: &Path, fit: Fit) -> Result<()> {
+        let file = path.display().to_string();
+        if self == Setter::Sway && sway_would_parse(&file) {
+            return Err(Error::Failed {
+                setter: self.name().into(),
+                detail: format!(
+                    "{file}: sway would read part of this name as a command — rename the file"
+                ),
+            });
+        }
+
         let steps = if self == Setter::Xfce {
             xfce_steps(path, fit)?
         } else {
@@ -501,8 +513,39 @@ impl Step {
     }
 }
 
+/// A `file://` URI, percent-encoded: a space, `#`, `%` or `'` in a name would
+/// otherwise be read as URI syntax — or, in KDE's script, as JavaScript.
+fn file_uri(file: &str) -> String {
+    let mut uri = String::from("file://");
+    for byte in file.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
+                uri.push(byte as char)
+            }
+            _ => uri.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    uri
+}
+
+/// Whether sway would read part of this path as syntax rather than as a name.
+///
+/// ⚠️ sway does not take the path as an argument: swaymsg joins everything
+/// into one command line, which sway splits again on `;` and `,`, unquotes
+/// with `\` as the escape, and then expands like a shell word — `$(…)` and
+/// backquotes included, even between double quotes. No quoting makes such a
+/// name safe, so it is refused.
+fn sway_would_parse(file: &str) -> bool {
+    file.chars()
+        .any(|c| matches!(c, '"' | '\\' | '$' | '`' | ';' | ',' | '\n' | '\r'))
+}
+
 /// The script KDE's shell evaluates. Every desktop, every container.
-fn kde_script(file: &str, fit: Fit) -> String {
+///
+/// The URI goes in as a JSON string, which is a valid JavaScript literal: a
+/// quote in the file's name stays part of the name.
+fn kde_script(uri: &str, fit: Fit) -> String {
+    let uri = serde_json::to_string(uri).expect("a string always serialises");
     // FillMode: 0 stretch, 1 preserve-aspect-fit, 2 preserve-aspect-crop,
     // 3 tile, 6 centred.
     let mode = match fit {
@@ -516,7 +559,7 @@ fn kde_script(file: &str, fit: Fit) -> String {
         "var all = desktops(); for (var i = 0; i < all.length; i++) {{ \
          var d = all[i]; d.wallpaperPlugin = 'org.kde.image'; \
          d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General']; \
-         d.writeConfig('Image', 'file://{file}'); \
+         d.writeConfig('Image', {uri}); \
          d.writeConfig('FillMode', {mode}); }}"
     )
 }
@@ -865,6 +908,64 @@ mod tests {
                 "\"/home/you/My Pictures/dusk.jpg\"",
                 "tile"
             ]
+        );
+    }
+
+    #[test]
+    fn sway_refuses_a_name_it_would_read_as_syntax() {
+        for name in [
+            "a\\\";exec touch x;#.jpg",
+            "$(touch x).jpg",
+            "`touch x`.jpg",
+            "a;b.jpg",
+            "a,b.jpg",
+            "a\nb.jpg",
+        ] {
+            let path = PathBuf::from(format!("/home/you/{name}"));
+            let refused = Setter::Sway.apply(&path, Fit::Fill);
+            assert!(
+                matches!(&refused, Err(Error::Failed { detail, .. }) if detail.contains("rename")),
+                "{name}: {refused:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn sway_keeps_an_ordinary_name() {
+        assert!(!sway_would_parse(
+            "/home/you/My Pictures/Today's sky (2).jpg"
+        ));
+    }
+
+    #[test]
+    fn kde_keeps_a_quote_inside_the_string() {
+        let quoted = PathBuf::from("/home/you/Today's sky');evil();('.jpg");
+        let script = Setter::Kde.steps(&quoted, Fit::Fill)[0]
+            .args
+            .last()
+            .unwrap()
+            .clone();
+
+        // The name only appears percent-encoded, inside one JSON string.
+        assert!(
+            script.contains(
+                "writeConfig('Image', \"file:///home/you/Today%27s%20sky%27%29%3Bevil%28%29%3B%28%27.jpg\")"
+            ),
+            "{script}"
+        );
+        assert!(!script.contains("evil();"), "{script}");
+    }
+
+    #[test]
+    fn a_uri_is_percent_encoded() {
+        assert_eq!(
+            file_uri("/home/you/My Pictures/été #1 100%.jpg"),
+            "file:///home/you/My%20Pictures/%C3%A9t%C3%A9%20%231%20100%25.jpg"
+        );
+        // An ordinary path is left as it was.
+        assert_eq!(
+            file_uri("/home/you/Pictures/dusk.jpg"),
+            "file:///home/you/Pictures/dusk.jpg"
         );
     }
 
