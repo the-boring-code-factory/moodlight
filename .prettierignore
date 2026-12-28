@@ -19,7 +19,7 @@
 
 # Generated — never reformat
 pnpm-lock.yaml
-/apps/synapse/src-tauri/Cargo.lock
+/Cargo.lock
 
 # Build output and caches
 /dist

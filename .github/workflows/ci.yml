@@ -5,6 +5,15 @@ on:
     branches:
       - '**'
   pull_request:
+  # Started by hand (Actions tab or `gh workflow run ci.yml --ref <branch>`),
+  # it checks the whole workspace rather than what the last commits touched.
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request makes the running one moot.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Every commit on main keeps its verdict; elsewhere a newer push supersedes.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   actions: read
@@ -14,12 +23,12 @@ jobs:
   main:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           filter: tree:0
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
         name: Install pnpm
         with:
           version: 10
@@ -32,17 +41,20 @@ jobs:
       # - run: pnpm dlx nx start-ci-run --distribute-on="3 linux-medium-js" --stop-agents-after="e2e-ci"
 
       # Cache node_modules
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: 'pnpm'
 
       - run: pnpm install --frozen-lockfile
-      - uses: nrwl/nx-set-shas@v4
+      # A manual run has no base to compare against and runs everything instead.
+      - uses: nrwl/nx-set-shas@3e9ad7370203c1e93d109be57f3b72eb0eb511b1 # v4.4.0
+        if: github.event_name != 'workflow_dispatch'
         with:
           main-branch-name: 'main'
 
-      - run: |
+      - if: github.event_name != 'workflow_dispatch'
+        run: |
           echo "BASE: ${{ env.NX_BASE }}"
           echo "HEAD: ${{ env.NX_HEAD }}"
 
@@ -52,8 +64,15 @@ jobs:
       # - run: pnpm exec nx-cloud record -- echo Hello World
       # As your workspace grows, you can change this to use Nx Affected to run only tasks affected by the changes in this PR/commit. Learn more: https://nx.dev/ci/features/affected
       # When you enable task distribution, run the e2e-ci task instead of e2e
-      - run: pnpm exec nx affected -t lint test build
-      - run: pnpm exec nx affected -t e2e
+      - if: github.event_name != 'workflow_dispatch'
+        run: pnpm exec nx affected -t lint test build
+      - if: github.event_name != 'workflow_dispatch'
+        run: pnpm exec nx affected -t e2e
+
+      - if: github.event_name == 'workflow_dispatch'
+        run: pnpm exec nx run-many -t lint test build
+      - if: github.event_name == 'workflow_dispatch'
+        run: pnpm exec nx run-many -t e2e
       # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/ci/features/self-healing-ci
       # - run: pnpm exec nx fix-ci
       #   if: always()
