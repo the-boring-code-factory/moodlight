@@ -6,7 +6,9 @@ pre-commit:
   commands:
     format-code:
       glob: '*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc}'
-      run: pnpm exec biome format --write {staged_files}
+      # --no-errors-on-unmatched: a commit whose only JSON is one Biome ignores
+      # (tauri.conf.json) must not fail on "no files were processed".
+      run: pnpm exec biome format --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
 
     format-markup:
