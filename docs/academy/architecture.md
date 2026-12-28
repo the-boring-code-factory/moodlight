@@ -31,7 +31,9 @@ MockCommerce (localStorage, validated) ──owned()──▶ which lessons open
 ```
 
 - The content (`apps/academy/.content`, the private repository or the demo —
-  see [`content.md`](content.md)) is copied to `/content` by the build. The catalogue is parsed
+  see [`content.md`](content.md)) is copied to `/content` by the build —
+  only the catalogue and the free lessons, in every configuration
+  ([Deploying](#deploying)). The catalogue is parsed
   with valibot at load time, and `catalogue.spec.ts` checks it before it ships:
   schema, unique slugs, a price on everything for sale, and the Markdown of
   every `ready` lesson in **both** languages.
@@ -62,35 +64,29 @@ anywhere.
 
 ## Deploying
 
-**No deployment before ACA-7.** Until a server checks the purchase, the build
-copies every lesson of the content in use into `dist/apps/academy/content`, and
-the paywall is `MockCommerce`, in the browser: a deployed build would serve the
-paid lessons as public files, and let anyone "buy" a course for free.
+**No build contains a paid lesson** — `production`, `development` and
+`nx serve academy` alike. Every file of a build is public and the paywall runs
+in the browser, so a paid lesson copied into `dist/` would be a paid lesson
+given away, to a visitor of a deployed site or to whoever gets a copy of a
+local build. Every configuration ships the catalogue and the **free** lessons
+only; paid lessons are read in `academy-content/` itself, or in the studio.
 
-No workflow deploys the academy yet. The day one does, it builds the `deploy`
-configuration, and that configuration refuses to build while this is true:
+- The `content` target links `.content` (`content.mjs link`) and then copies
+  what may ship to `apps/academy/.public-content` (`content.mjs public`): the
+  catalogue and each lesson the catalogue marks `free`, in every language
+  written. It then checks that folder and fails if it holds any Markdown that
+  is not a free lesson of the catalogue.
+- Every configuration takes its `/content` from `.public-content`, never
+  from `.content`. A paid lesson opened in the site is simply not there: the
+  page shows its load error.
+- This holds whatever content is cloned, the private `academy-content/`
+  included, so the pre-commit hook, `nx run-many -t build` and CI need no
+  exception.
 
-```sh
-pnpm exec nx run academy:build:deploy
-```
-
-- `academy:build:deploy` is `production` plus a guard. It depends on the
-  `content` target, and Nx runs a dependency in the configuration of the task
-  that asked for it when the dependency has one by that name: here
-  `content:deploy`, which links the content and then runs
-  `apps/academy/deploy-guard.mjs`.
-- The guard fails when `apps/academy/.content` does not resolve to
-  `apps/academy/demo-content`, or when an application source other than
-  `core/commerce/commerce.ts` (and the specs) still names `MockCommerce`. It
-  says which, and the build stops before Angular runs.
-- **It fails today, on purpose**: `app.config.ts` provides `MockCommerce`. It
-  passes once `PaddleCommerce` and the server of ACA-7 are in, on the demo
-  content — paid Markdown then goes to the server's storage, not to `dist/`.
-- `production` (the default) and `development` do not run it. That is what
-  keeps the pre-commit hook and `nx run-many -t build` green with
-  `academy-content/` cloned, and it is the escape hatch for a local preview of
-  the real content: `pnpm exec nx build academy`. Such a build is never
-  deployed — the deploy workflow names `build:deploy`, nothing else.
+**Still no deployment before ACA-7.** Paid lessons reach a buyer through the
+server of ACA-7 (Markdown in private storage, R2; videos through Mux with
+signed playback tokens), and `PaddleCommerce` replaces `MockCommerce`, which
+lets anyone "buy" a course for free. Until then, nothing deploys the academy.
 
 The lesson page binds the lesson's HTML through `[innerHTML]` and lets
 Angular's sanitizer strip scripts and handlers, which is enough while the

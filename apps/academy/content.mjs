@@ -11,16 +11,26 @@
 //
 // ACADEMY_CONTENT=<dir> overrides the choice.
 //
-//   node apps/academy/content.mjs link   points apps/academy/.content at it
-//   node apps/academy/content.mjs hash   prints a hash of it, for Nx's cache
+//   node apps/academy/content.mjs link     points apps/academy/.content at it
+//   node apps/academy/content.mjs public   copies what may ship to
+//                                          apps/academy/.public-content
+//   node apps/academy/content.mjs hash     prints a hash of it, for Nx's cache
+//
+// ⚠️ Every build ships `.public-content`, never `.content`: the catalogue and
+// the free lessons only — `production`, `development` and `nx serve` alike.
+// Every file of a build is public, and the paywall runs in the browser, so a
+// paid lesson copied into `dist/` is a paid lesson given away. Paid lessons
+// reach a reader through the server of ACA-7, never through the build.
 //
 // The site reads `.content` (a symlink) rather than either folder, so the build
 // configuration and the tests name one path whichever content is there.
 
 import { createHash } from 'node:crypto';
 import {
+	copyFileSync,
 	existsSync,
 	lstatSync,
+	mkdirSync,
 	readdirSync,
 	readFileSync,
 	rmSync,
@@ -35,6 +45,7 @@ const root = resolve(here, '../..');
 export const PRIVATE = join(root, 'academy-content');
 export const DEMO = join(here, 'demo-content');
 export const LINK = join(here, '.content');
+export const PUBLIC = join(here, '.public-content');
 
 /** The content folder in use: the override, the private one, or the demo. */
 export function contentRoot() {
@@ -54,6 +65,70 @@ function files(dir) {
 		.sort();
 }
 
+/**
+ * The lessons of `dir`'s catalogue, each with whether it is free:
+ * `courses/<course>/<lang>/<lesson>.md` relative paths, one per language
+ * folder the course has.
+ */
+export function lessons(dir) {
+	const catalogue = JSON.parse(
+		readFileSync(join(dir, 'catalogue.json'), 'utf8'),
+	);
+	const found = [];
+	for (const course of catalogue.courses ?? []) {
+		const courseDir = join(dir, 'courses', course.slug);
+		const langs = existsSync(courseDir)
+			? readdirSync(courseDir, { withFileTypes: true })
+					.filter((e) => e.isDirectory())
+					.map((e) => e.name)
+			: [];
+		for (const module of course.modules ?? []) {
+			for (const lesson of module.lessons ?? []) {
+				for (const lang of langs) {
+					found.push({
+						path: join('courses', course.slug, lang, `${lesson.slug}.md`),
+						free: lesson.free === true,
+					});
+				}
+			}
+		}
+	}
+	return found;
+}
+
+/**
+ * Copy what a build may ship — the catalogue and the free lessons — from
+ * `dir` to `PUBLIC`, then prove it: any Markdown there that is not a free
+ * lesson of the catalogue (a paid one, or one the catalogue does not name)
+ * fails it.
+ */
+function publish(dir) {
+	rmSync(PUBLIC, { recursive: true, force: true });
+	mkdirSync(PUBLIC, { recursive: true });
+	copyFileSync(join(dir, 'catalogue.json'), join(PUBLIC, 'catalogue.json'));
+
+	const written = lessons(dir).filter((l) => existsSync(join(dir, l.path)));
+	const free = written.filter((l) => l.free);
+	for (const lesson of free) {
+		mkdirSync(dirname(join(PUBLIC, lesson.path)), { recursive: true });
+		copyFileSync(join(dir, lesson.path), join(PUBLIC, lesson.path));
+	}
+
+	const allowed = new Set(free.map((l) => l.path));
+	const stray = files(PUBLIC)
+		.map((file) => relative(PUBLIC, file))
+		.filter((file) => file.endsWith('.md') && !allowed.has(file));
+	if (stray.length > 0) {
+		console.error(
+			`academy: refusing to ship lessons that are not free: ${stray.join(', ')}`,
+		);
+		process.exit(1);
+	}
+	console.log(
+		`academy public content: catalogue + ${free.length} free lesson file(s); ${written.length - free.length} paid kept out`,
+	);
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const dir = contentRoot();
 	switch (process.argv[2]) {
@@ -68,6 +143,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 			);
 			break;
 		}
+		case 'public': {
+			publish(dir);
+			break;
+		}
 		case 'hash': {
 			const hash = createHash('sha256').update(dir);
 			for (const file of files(dir)) {
@@ -77,7 +156,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 			break;
 		}
 		default:
-			console.error('usage: content.mjs link | hash');
+			console.error('usage: content.mjs link | public | hash');
 			process.exit(1);
 	}
 }

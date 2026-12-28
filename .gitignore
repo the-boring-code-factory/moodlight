@@ -76,6 +76,7 @@ documentation.json
 # site and the studio use apps/academy/demo-content.
 /academy-content
 /apps/academy/.content
+/apps/academy/.public-content
 
 # archify output: generated, in French, with local paths — kept on disk only
 /.archify
