@@ -38,7 +38,8 @@ MockCommerce (localStorage, validated) ──owned()──▶ which lessons open
 - `Commerce` is abstract. `MockCommerce` makes every purchase succeed and keeps
   it in this browser; the course page says so ("Demo mode").
 - A locked lesson is never fetched by the page — but its file is still public.
-  That is acceptable for the mock and **not** for production (ACA-7).
+  That is acceptable for the mock and **not** for production (ACA-7): see
+  [Deploying](#deploying), which blocks it.
 
 ## What production needs
 
@@ -58,6 +59,44 @@ MockCommerce (localStorage, validated) ──owned()──▶ which lessons open
 
 The mock stays: it is how the site is built and tested without an account
 anywhere.
+
+## Deploying
+
+**No deployment before ACA-7.** Until a server checks the purchase, the build
+copies every lesson of the content in use into `dist/apps/academy/content`, and
+the paywall is `MockCommerce`, in the browser: a deployed build would serve the
+paid lessons as public files, and let anyone "buy" a course for free.
+
+No workflow deploys the academy yet. The day one does, it builds the `deploy`
+configuration, and that configuration refuses to build while this is true:
+
+```sh
+pnpm exec nx run academy:build:deploy
+```
+
+- `academy:build:deploy` is `production` plus a guard. It depends on the
+  `content` target, and Nx runs a dependency in the configuration of the task
+  that asked for it when the dependency has one by that name: here
+  `content:deploy`, which links the content and then runs
+  `apps/academy/deploy-guard.mjs`.
+- The guard fails when `apps/academy/.content` does not resolve to
+  `apps/academy/demo-content`, or when an application source other than
+  `core/commerce/commerce.ts` (and the specs) still names `MockCommerce`. It
+  says which, and the build stops before Angular runs.
+- **It fails today, on purpose**: `app.config.ts` provides `MockCommerce`. It
+  passes once `PaddleCommerce` and the server of ACA-7 are in, on the demo
+  content — paid Markdown then goes to the server's storage, not to `dist/`.
+- `production` (the default) and `development` do not run it. That is what
+  keeps the pre-commit hook and `nx run-many -t build` green with
+  `academy-content/` cloned, and it is the escape hatch for a local preview of
+  the real content: `pnpm exec nx build academy`. Such a build is never
+  deployed — the deploy workflow names `build:deploy`, nothing else.
+
+The lesson page binds the lesson's HTML through `[innerHTML]` and lets
+Angular's sanitizer strip scripts and handlers, which is enough while the
+lessons are the author's own Markdown. It is never wrapped in
+`bypassSecurityTrustHtml`. Lessons coming from a server or from other authors
+go through DOMPurify first.
 
 ## Rights
 

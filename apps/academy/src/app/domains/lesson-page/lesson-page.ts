@@ -61,7 +61,12 @@ export class LessonPage {
 		);
 	});
 
-	/** Fetched only when readable: a locked lesson is never requested. */
+	/**
+	 * Fetched only when readable: a locked lesson is never requested.
+	 *
+	 * The HTML is left to Angular's sanitizer at the `[innerHTML]` binding —
+	 * never `bypassSecurityTrustHtml`. See the template for when DOMPurify is due.
+	 */
 	protected readonly html = resource({
 		params: () =>
 			this.readable()

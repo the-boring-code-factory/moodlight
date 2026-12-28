@@ -8,7 +8,12 @@
 		"content": {
 			"executor": "nx:run-commands",
 			"cache": false,
-			"options": { "command": "node apps/academy/content.mjs link" }
+			"options": { "command": "node apps/academy/content.mjs link" },
+			"configurations": {
+				"deploy": {
+					"command": "node apps/academy/content.mjs link && node apps/academy/deploy-guard.mjs"
+				}
+			}
 		},
 		"build": {
 			"executor": "@angular/build:application",
@@ -42,6 +47,21 @@
 			},
 			"configurations": {
 				"production": {
+					"budgets": [
+						{
+							"type": "initial",
+							"maximumWarning": "500kb",
+							"maximumError": "1mb"
+						},
+						{
+							"type": "anyComponentStyle",
+							"maximumWarning": "4kb",
+							"maximumError": "8kb"
+						}
+					],
+					"outputHashing": "all"
+				},
+				"deploy": {
 					"budgets": [
 						{
 							"type": "initial",
