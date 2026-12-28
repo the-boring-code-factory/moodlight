@@ -1,4 +1,11 @@
 import type { Decorator, Preview } from '@storybook/angular';
+
+// ⚠️ Angular 22.2 reads `ngDevMode || ngServerMode` when an application starts
+// (`@angular/core`, the providers of `bootstrapApplication`). The Angular
+// builder defines `ngServerMode` at compile time; Storybook's webpack build
+// does not, so in a production Storybook (ngDevMode false) every story threw
+// "ngServerMode is not defined". Stories are never server-rendered.
+(globalThis as { ngServerMode?: boolean }).ngServerMode ??= false;
 import {
 	createPalette,
 	paletteToCustomProperties,
