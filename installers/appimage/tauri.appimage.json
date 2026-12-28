@@ -4,6 +4,9 @@
 		"linux": {
 			"appimage": {
 				"bundleMediaFramework": false
+			},
+			"deb": {
+				"desktopTemplate": "../../../installers/linux/moodlight.desktop"
 			}
 		}
 	}

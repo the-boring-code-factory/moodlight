@@ -35,6 +35,13 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
 - **An AppImage runs only where glibc is at least as new as where it was
   built.** One built on Arch does not start on Ubuntu 22.04 — release
   AppImages come from the workflow, which builds on `ubuntu-22.04`.
+- **The AppImage takes its menu entry from the `deb` settings.** The bundler
+  builds it from the deb's tree, so `tauri.appimage.json` sets
+  `bundle.linux.deb.desktopTemplate` too; without it the entry is generated
+  from `productName` and reads `moodlight`, lowercase.
+- **A `@2x` PNG is a high-density icon.** `128x128@2x.png` is filed under
+  `hicolor/256x256@2/`, which no icon theme reads. `bundle.icon` lists
+  `256x256.png` instead.
 - **Paths in an overlay are relative to `src-tauri/`**, not to the overlay —
   hence `../../../installers/linux/…`.
 - **The `-bin` checksum is the release's `.deb`**, not your local one: the
