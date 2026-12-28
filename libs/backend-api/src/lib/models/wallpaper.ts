@@ -7,8 +7,24 @@ import {
 	optional,
 	pipe,
 	minLength,
+	startsWith,
 	string,
 } from 'valibot';
+
+/**
+ * A picture's thumbnail as the backend answers it: a base64 PNG `data:` URI,
+ * which `wallpapers::thumbnail` always writes.
+ *
+ * ⚠️ **Narrow on purpose.** It ends up in an `<img src>`, and the webview's
+ * CSP allows `data:` images and nothing else from outside the bundle. Taking
+ * any string would let a wrong answer put a `javascript:` or remote URL there;
+ * taking only a PNG keeps it to the one thing the backend sends.
+ */
+export const ThumbnailUri = pipe(
+	string(),
+	startsWith('data:image/png;base64,'),
+);
+export type ThumbnailUri = InferOutput<typeof ThumbnailUri>;
 
 /**
  * An image in the chosen folder, with the colours in it.
@@ -24,7 +40,7 @@ import {
 export const Wallpaper = object({
 	path: string(),
 	name: string(),
-	thumbnail: string(),
+	thumbnail: ThumbnailUri,
 	/**
 	 * Ordered by hue, because they are laid *along* a device: neighbours here
 	 * are neighbours on the strip. At least one — an image with no colour in it

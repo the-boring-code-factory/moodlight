@@ -5,7 +5,7 @@ import type { Mock } from './mock';
  *
  * There is no filesystem here and no native picker, so the folder is invented
  * and the images with it. What matters is that the *shape* is the one the
- * backend sends: a thumbnail as a `data:` URI and a palette of `#rrggbb`
+ * backend sends: a thumbnail as a PNG `data:` URI and a palette of `#rrggbb`
  * ordered by hue.
  *
  * ⚠️ The thumbnails are generated **from the palettes**, not the other way
@@ -40,28 +40,113 @@ const SAMPLES: Sample[] = [
 ];
 
 /**
- * A gradient of the palette, as an SVG `data:` URI.
+ * A gradient of the palette, as a base64 PNG `data:` URI.
  *
- * Inline SVG rather than a base64 PNG: it is readable in the source, weighs a
- * couple of hundred bytes, and needs nothing to encode it.
+ * ⚠️ **A PNG, because that is all the backend sends** and all the store takes
+ * (`ThumbnailUri`): an SVG here would be refused, and the browser path would
+ * show no thumbnails at all. One row of pixels is enough — the `<img>` scales
+ * it, and smoothing between the pixels is the gradient.
  */
 function thumbnail(palette: string[]): string {
-	const stops = palette
-		.map((colour, index) => {
-			const offset = (index / Math.max(1, palette.length - 1)) * 100;
-			return `<stop offset="${offset}%" stop-color="${colour}"/>`;
-		})
-		.join('');
+	return `data:image/png;base64,${base64(png(gradient(palette, 64)))}`;
+}
 
-	const svg =
-		`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="108">` +
-		`<defs><linearGradient id="g" x1="0" x2="1">${stops}</linearGradient></defs>` +
-		`<rect width="192" height="108" fill="url(#g)"/>` +
-		`</svg>`;
+/** `width` pixels from the first colour to the last, as RGB triples. */
+function gradient(palette: string[], width: number): number[] {
+	const rgb = palette.map((hex) =>
+		[1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)),
+	);
+	const pixels: number[] = [];
+	for (let x = 0; x < width; x++) {
+		const along = (x / Math.max(1, width - 1)) * Math.max(0, rgb.length - 1);
+		const from = rgb[Math.floor(along)] ?? [0, 0, 0];
+		const to = rgb[Math.ceil(along)] ?? from;
+		const t = along - Math.floor(along);
+		for (let channel = 0; channel < 3; channel++) {
+			pixels.push(
+				Math.round(from[channel] + (to[channel] - from[channel]) * t),
+			);
+		}
+	}
+	return pixels;
+}
 
-	// `encodeURIComponent` rather than base64: an SVG data URI takes the source
-	// as it is, and staying readable is worth the handful of extra bytes.
-	return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+/**
+ * A one-row, 8-bit RGB PNG, uncompressed — a "stored" deflate block needs no
+ * compressor, and the row is a couple of hundred bytes.
+ */
+function png(rgb: number[]): Uint8Array {
+	const width = rgb.length / 3;
+	const row = [0, ...rgb]; // filter type 0, then the pixels
+	const header = [...u32(width), ...u32(1), 8, 2, 0, 0, 0];
+	const stored = [
+		0x78,
+		0x01, // zlib, no compression
+		0x01, // the final block, stored
+		row.length & 0xff,
+		row.length >> 8,
+		~row.length & 0xff,
+		(~row.length >> 8) & 0xff,
+		...row,
+		...u32(adler32(row)),
+	];
+	return new Uint8Array([
+		0x89,
+		0x50,
+		0x4e,
+		0x47,
+		0x0d,
+		0x0a,
+		0x1a,
+		0x0a,
+		...chunk('IHDR', header),
+		...chunk('IDAT', stored),
+		...chunk('IEND', []),
+	]);
+}
+
+function chunk(type: string, data: number[]): number[] {
+	const typed = [...type].map((c) => c.charCodeAt(0));
+	return [
+		...u32(data.length),
+		...typed,
+		...data,
+		...u32(crc32([...typed, ...data])),
+	];
+}
+
+function u32(value: number): number[] {
+	return [
+		value >>> 24,
+		(value >>> 16) & 0xff,
+		(value >>> 8) & 0xff,
+		value & 0xff,
+	];
+}
+
+function crc32(bytes: number[]): number {
+	let crc = 0xffffffff;
+	for (const byte of bytes) {
+		crc ^= byte;
+		for (let bit = 0; bit < 8; bit++) {
+			crc = crc & 1 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+		}
+	}
+	return (crc ^ 0xffffffff) >>> 0;
+}
+
+function adler32(bytes: number[]): number {
+	let a = 1;
+	let b = 0;
+	for (const byte of bytes) {
+		a = (a + byte) % 65521;
+		b = (b + a) % 65521;
+	}
+	return ((b << 16) | a) >>> 0;
+}
+
+function base64(bytes: Uint8Array): string {
+	return btoa(String.fromCharCode(...bytes));
 }
 
 /** The path the bank would report for a sample. */

@@ -146,8 +146,20 @@ pub async fn watch_twinkly(
 #[tauri::command]
 pub async fn choose_wallpaper_folder(
     app: tauri::AppHandle,
+    grants: State<'_, crate::wallpapers::scope::Grants>,
 ) -> Result<Option<String>, BackendError> {
-    Ok(crate::wallpapers::choose_folder(&app))
+    let folder = crate::wallpapers::choose_folder(&app);
+    // The native dialog is the user choosing: what it answers may be read.
+    if let Some(folder) = &folder {
+        grants.grant(std::path::Path::new(folder));
+    }
+    Ok(folder)
+}
+
+/// A path the webview named, refused unless the user granted it — see
+/// `wallpapers::scope`.
+fn granted(check: Result<(), String>) -> Result<(), BackendError> {
+    check.map_err(BackendError::Protocol)
 }
 
 /// Every image in the folders given, by name — **nothing decoded**.
@@ -160,7 +172,11 @@ pub async fn choose_wallpaper_folder(
 #[tauri::command]
 pub async fn wallpaper_bank(
     folders: Vec<String>,
+    grants: State<'_, crate::wallpapers::scope::Grants>,
 ) -> Result<Vec<crate::wallpapers::Listed>, BackendError> {
+    for folder in &folders {
+        granted(grants.folder(std::path::Path::new(folder)))?;
+    }
     // Reading directory entries is cheap, but it is still the filesystem, and
     // a network mount can make it anything but.
     tokio::task::spawn_blocking(move || crate::wallpapers::bank(&folders))
@@ -173,7 +189,11 @@ pub async fn wallpaper_bank(
 /// ⚠️ `spawn_blocking`, because decoding a 4K photograph on a tokio worker
 /// stops every other command for as long as it takes.
 #[tauri::command]
-pub async fn wallpaper_thumbnail(path: String) -> Result<String, BackendError> {
+pub async fn wallpaper_thumbnail(
+    path: String,
+    grants: State<'_, crate::wallpapers::scope::Grants>,
+) -> Result<String, BackendError> {
+    granted(grants.picture(std::path::Path::new(&path)))?;
     tokio::task::spawn_blocking(move || crate::wallpapers::thumbnail(&path))
         .await
         .map_err(|error| BackendError::Protocol(error.to_string()))?
@@ -182,7 +202,11 @@ pub async fn wallpaper_thumbnail(path: String) -> Result<String, BackendError> {
 
 /// One image's palette, for the preview and for handing to a group.
 #[tauri::command]
-pub async fn wallpaper_palette(path: String) -> Result<Vec<String>, BackendError> {
+pub async fn wallpaper_palette(
+    path: String,
+    grants: State<'_, crate::wallpapers::scope::Grants>,
+) -> Result<Vec<String>, BackendError> {
+    granted(grants.picture(std::path::Path::new(&path)))?;
     tokio::task::spawn_blocking(move || crate::wallpapers::palette_of(&path))
         .await
         .map_err(|error| BackendError::Protocol(error.to_string()))?
@@ -219,13 +243,37 @@ pub async fn slideshow(
 /// order and the targets are read together by every tick, so setting them one
 /// at a time would let a rotation land between two of them and play an
 /// arrangement that never existed.
+///
+/// ⚠️ **Refused whole** when it names a folder or a picture the user did not
+/// grant (`wallpapers::scope`), or a command of their own they did not accept
+/// in the native dialog (`wallpapers::consent`). The webview proposes; only
+/// the user, through a window it cannot draw, disposes.
 #[tauri::command]
 pub async fn set_slideshow(
     show: crate::slideshow::state::Slideshow,
     service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
     state: State<'_, RazerState>,
+    grants: State<'_, crate::wallpapers::scope::Grants>,
+    app: tauri::AppHandle,
 ) -> Result<(), BackendError> {
-    let before = service.current().await.targets;
+    granted(grants.show(&show))?;
+
+    let held = service.current().await;
+    if crate::wallpapers::consent::to_confirm(&held.setter, &show.setter).is_some() {
+        let (before, after) = (held.setter.clone(), show.setter.clone());
+        let ask = app.clone();
+        // The dialog blocks until answered; not on an async worker.
+        tokio::task::spawn_blocking(move || {
+            crate::wallpapers::consent::confirm(&before, &after, |command| {
+                crate::wallpapers::consent::ask_natively(&ask, command)
+            })
+        })
+        .await
+        .map_err(|error| BackendError::Protocol(error.to_string()))?
+        .map_err(BackendError::Protocol)?;
+    }
+
+    let before = held.targets;
     service.set(show).await;
 
     // A group that starts following takes the picture on the desktop now,
@@ -290,7 +338,9 @@ pub async fn set_wallpaper(
     fit: Option<wallpaper::Fit>,
     service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
     app: tauri::AppHandle,
+    grants: State<'_, crate::wallpapers::scope::Grants>,
 ) -> Result<String, BackendError> {
+    granted(grants.picture(std::path::Path::new(&path)))?;
     // The same way the rotation sets it — the show's choice — or the button
     // and the show would disagree about what "the desktop" is.
     let choice = service.current().await.setter;

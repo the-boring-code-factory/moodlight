@@ -19,6 +19,7 @@ import {
 	type SlideshowStep,
 	type Slideshow,
 	SlideshowSchema,
+	ThumbnailUri,
 	unplayed,
 	WallpaperSetter,
 } from '@synapse-copycat/backend-api';
@@ -139,16 +140,21 @@ export const WallpapersStore = signalStore(
 	})),
 
 	withMethods((store, backendApi = inject(BackendApi)) => {
-		/** Send the arrangement and keep what was sent. */
-		async function save(show: Slideshow): Promise<void> {
+		/**
+		 * Send the arrangement and keep what was sent. Answers whether the
+		 * backend took it.
+		 */
+		async function save(show: Slideshow): Promise<boolean> {
 			patchState(store, { show });
 			try {
 				await backendApi.invoke('set_slideshow', { show });
+				return true;
 			} catch (error) {
 				// Kept in the interface anyway: the reader arranged something,
 				// and snapping it back would look like the click was ignored.
 				// The next read says what the backend really holds.
 				console.warn('[synapse] the slideshow could not be saved', error);
+				return false;
 			}
 		}
 
@@ -279,7 +285,14 @@ export const WallpapersStore = signalStore(
 			async thumbnail(path: string): Promise<void> {
 				if (store.thumbnails()[path]) return;
 				try {
-					const uri = await backendApi.invoke('wallpaper_thumbnail', { path });
+					// Validated before it reaches an `<img src>`: a base64 PNG and
+					// nothing else, which is all the backend ever sends.
+					const uri = parsedValue(
+						ThumbnailUri,
+						await backendApi.invoke('wallpaper_thumbnail', { path }),
+						'wallpaper_thumbnail',
+					);
+					if (!uri) return;
 					patchState(store, {
 						thumbnails: { ...store.thumbnails(), [path]: uri },
 					});
@@ -357,7 +370,14 @@ export const WallpapersStore = signalStore(
 					'slideshow',
 				);
 				if (!held) return;
-				await save({ ...held, setter });
+				if (!(await save({ ...held, setter }))) {
+					// ⚠️ Snapped back, unlike an arrangement: a command of the
+					// reader's own is refused when they decline it in the
+					// backend's native dialog, and showing it as saved would
+					// claim the rotation runs a program it never will.
+					patchState(store, { show: held });
+					return;
+				}
 				try {
 					patchState(store, {
 						fits: parsedList(
