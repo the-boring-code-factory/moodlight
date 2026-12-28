@@ -43,6 +43,8 @@ export function unusedCommands(): Mock {
 		set_slideshow: null,
 		step_slideshow: emptySlideshow(),
 		watch_twinkly: null,
+		// No binary in a browser, so no release number: say so in the number.
+		app_version: '0.0.0-browser',
 		// A browser has no session to read and no daemon to ask.
 		machine: {
 			desktop: { desktop: null, kind: null },

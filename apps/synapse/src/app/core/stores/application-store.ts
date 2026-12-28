@@ -18,6 +18,7 @@ import type {
 	ParticipantId,
 } from '@synapse-copycat/backend-api';
 import {
+	AppVersion,
 	attempt,
 	GroupStatus,
 	Displays,
@@ -270,6 +271,13 @@ export type ApplicationState = {
 	 */
 	machine: Machine | undefined;
 
+	/**
+	 * The application's version as the binary reports it; `undefined` until
+	 * asked, or when the answer was unreadable — the About panel then shows
+	 * no number rather than a wrong one.
+	 */
+	appVersion: string | undefined;
+
 	/** What the reaction channel can hear; `undefined` until asked. */
 	inputStatus: InputStatus | undefined;
 
@@ -316,6 +324,7 @@ export const INITIAL_STATE: ApplicationState = {
 	activeSection: {},
 	language: LANGUAGE_DEFAULT,
 	machine: undefined,
+	appVersion: undefined,
 	inputStatus: undefined,
 	theming: undefined,
 	displays: undefined,
@@ -460,6 +469,23 @@ export const ApplicationStore = signalStore(
 				if (machine) patchState(store, { machine });
 			} catch (error) {
 				console.warn('[synapse] could not read the machine', error);
+			}
+		},
+
+		/**
+		 * Ask the binary its version. Parsed before it is believed (§6); a
+		 * refused or unreadable answer leaves it unknown.
+		 */
+		async getAppVersion(): Promise<void> {
+			try {
+				const appVersion = parsedValue(
+					AppVersion,
+					await backendApi.invoke('app_version', {}),
+					'app_version',
+				);
+				if (appVersion) patchState(store, { appVersion });
+			} catch (error) {
+				console.warn('[synapse] could not read the version', error);
 			}
 		},
 

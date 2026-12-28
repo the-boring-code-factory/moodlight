@@ -4,6 +4,8 @@ import {
 	withMock,
 } from '@synapse-copycat/backend-api';
 import { render, screen, within } from '@testing-library/angular';
+import { TestBed } from '@angular/core/testing';
+import { ApplicationStore } from '../../core/stores/application-store';
 import { SettingsPage } from './settings-page';
 
 const setup = () =>
@@ -77,11 +79,19 @@ describe('SettingsPage', () => {
 		expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
 	});
 
-	it('shows no version, having none to show', async () => {
+	it('shows no version before the binary has said one', async () => {
 		await setup();
 
-		// `package.json` says 0.0.0 and neither it nor tauri.conf.json reaches
-		// the bundle; a wrong number would be worse than none.
+		// Asked by the route's resolver, not by the page: rendered alone, it
+		// has no number — and shows none rather than a wrong one.
 		expect(screen.queryByText(/Version/)).not.toBeInTheDocument();
+	});
+
+	it('shows the version the binary reports', async () => {
+		const { fixture } = await setup();
+		await TestBed.inject(ApplicationStore).getAppVersion();
+		fixture.detectChanges();
+
+		expect(screen.getByText('Version 0.0.0-browser')).toBeVisible();
 	});
 });

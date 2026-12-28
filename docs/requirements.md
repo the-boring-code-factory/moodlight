@@ -38,6 +38,7 @@ shown is what the hardware does, and what is missing says so.
 | DEC-12 | Track each participant's presence over time (present / unreadable / absent, since when) in the backend, and show an absent one dimmed in its group rather than as if it were driven                                                  | ❌ designed, not built                                                                                       |
 | DEC-13 | List the displays on the settings page — each with its connector, model, resolution, refresh and scale, and its state, a connected one that is switched off included. Asked of the compositor: the toolkit only sees enabled outputs | ✅ niri run on the bench; Hyprland, sway, KDE and X11 parsed from documented output, not run; GNOME not done |
 | DEC-14 | The compositor to ask for the displays is detected from the session, or chosen in the settings (saved); the page says which, and why there is no list when there is none                                                             | ✅                                                                                                           |
+| DEC-15 | Show the application's own version in the settings' About panel, as the binary reports it (`app_version`, from `tauri.conf.json`); none rather than a wrong one until it has answered, `0.0.0-browser` from the mock                 | ✅                                                                                                           |
 
 ## 3. Groups and ambiences
 

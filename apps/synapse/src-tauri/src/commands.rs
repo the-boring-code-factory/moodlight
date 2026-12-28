@@ -533,6 +533,13 @@ pub struct Machine {
     pub openrazer: DaemonStatus,
 }
 
+/// The application's own version, as `tauri.conf.json` gives it: the number
+/// the packages, the tag and the release carry. For the settings' About panel.
+#[tauri::command]
+pub fn app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
 /// The desktop the session reports, and the state of the OpenRazer daemon —
 /// what Polychromatic shows, so a reader can tell "no devices" from "nothing
 /// is listening for them".

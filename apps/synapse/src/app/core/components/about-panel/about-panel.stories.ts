@@ -20,12 +20,12 @@ export const Default: Story = {
 		await expect(
 			canvas.getByRole('link', { name: /the-boring-code-factory\/moodlight/ }),
 		).toHaveAttribute('rel', expect.stringContaining('noopener'));
-		// Nothing supplies a version, so none is claimed.
+		// No version given, so none is claimed.
 		await expect(canvas.queryByText(/Version/)).not.toBeInTheDocument();
 	},
 };
 
-/** What it will look like once something reports a version. */
+/** With the version the binary reports. */
 export const WithVersion: Story = {
 	name: 'With a version',
 	args: { version: '0.1.0' },

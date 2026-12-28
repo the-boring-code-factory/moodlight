@@ -177,6 +177,16 @@ export type BackendCommands = {
 	};
 
 	/**
+	 * The application's version, as `tauri.conf.json` gives it — the number
+	 * the packages and the release carry. For the settings' About panel.
+	 */
+	app_version: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: string;
+	};
+
+	/**
 	 * The machine underneath: the desktop the session reports, and whether the
 	 * OpenRazer daemon answers — with its version and device count, or the
 	 * reason it does not. For the settings page.

@@ -16,9 +16,8 @@ export class AboutPanel {
 	protected readonly projectUrl = PROJECT_URL;
 
 	/**
-	 * ⚠️ Nothing supplies this. `tauri.conf.json` carries a version and
-	 * `package.json` says `0.0.0`, but neither reaches the browser bundle, so
-	 * there is no honest number to show — and a wrong one is worse than none.
+	 * The version the binary reports (`app_version`, from `tauri.conf.json`).
+	 * Absent until it has answered: no number is better than a wrong one.
 	 */
 	readonly version = input<string | undefined>(undefined);
 }

@@ -141,6 +141,9 @@ export function makeAppConfig(config: Config) {
 				// The browser has no network to watch; the switch still answers.
 				watch_twinkly: null,
 
+				// No binary in a browser, so no release number: say so in the number.
+				app_version: '0.0.0-browser',
+
 				// What the bench machine reports, so the settings page is built
 				// against a running daemon — the case worth seeing.
 				machine: {
