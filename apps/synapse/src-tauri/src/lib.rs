@@ -88,6 +88,7 @@ pub fn run() {
             commands::input_access,
             commands::wallpaper_fits,
             commands::wallpaper_setters,
+            commands::app_version,
             commands::machine,
             commands::displays,
             commands::theming,

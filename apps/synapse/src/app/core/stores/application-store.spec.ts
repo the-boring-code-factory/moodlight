@@ -983,3 +983,37 @@ describe('ApplicationStore, machine', () => {
 		expect(store.machine()).toBeUndefined();
 	});
 });
+
+/** The binary's own version, for the About panel. */
+describe('ApplicationStore, app version', () => {
+	const setup = (version: unknown) => {
+		TestBed.configureTestingModule({
+			providers: [
+				provideBackendApi(
+					withMock({ ...unusedCommands(), app_version: version as never }),
+				),
+			],
+		});
+		return TestBed.inject(ApplicationStore);
+	};
+
+	it('holds the version once asked, and nothing before', async () => {
+		const store = setup('0.1.1');
+		expect(store.appVersion()).toBeUndefined();
+
+		await store.getAppVersion();
+
+		expect(store.appVersion()).toBe('0.1.1');
+	});
+
+	it('refuses an empty or non-string answer, and keeps none', async () => {
+		for (const answer of ['', 11, null]) {
+			TestBed.resetTestingModule();
+			const store = setup(answer);
+
+			await store.getAppVersion();
+
+			expect(store.appVersion(), String(answer)).toBeUndefined();
+		}
+	});
+});

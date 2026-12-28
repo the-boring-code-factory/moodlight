@@ -62,6 +62,7 @@ export class SettingsPage {
 	protected readonly language = this.#store.language;
 	protected readonly sources = this.#store.sources;
 	protected readonly machine = this.#store.machine;
+	protected readonly appVersion = this.#store.appVersion;
 	protected readonly displays = this.#store.displays;
 	protected readonly inputStatus = this.#store.inputStatus;
 	protected readonly theming = this.#store.theming;

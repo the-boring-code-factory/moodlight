@@ -48,6 +48,9 @@ export const groupsResolver: ResolveFn<GroupStatus[]> = () => {
 export const machineResolver: ResolveFn<Machine | undefined> = () => {
 	const store = inject(ApplicationStore);
 	store.getMachine();
+	// The version too, for the About panel: it cannot change while the app
+	// runs, but asking costs nothing and keeps one place that fetches.
+	store.getAppVersion();
 	// The displays too: a screen switched on or off since is just as much
 	// what someone opening the page is checking.
 	store.getDisplays();

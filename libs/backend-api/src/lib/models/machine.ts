@@ -4,6 +4,7 @@ import {
 	integer,
 	literal,
 	minValue,
+	nonEmpty,
 	nullable,
 	number,
 	object,
@@ -53,3 +54,11 @@ export const InputStatus = object({
 	devices: array(string()),
 });
 export type InputStatus = InferOutput<typeof InputStatus>;
+
+/**
+ * What the `app_version` command answers: the version `tauri.conf.json` gives
+ * the binary — `0.1.0`, or `0.0.0-browser` from the mock. Never empty: an
+ * empty number is no number, and the panel then shows none.
+ */
+export const AppVersion = pipe(string(), nonEmpty());
+export type AppVersion = InferOutput<typeof AppVersion>;
