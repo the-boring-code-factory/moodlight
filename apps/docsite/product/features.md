@@ -132,7 +132,8 @@ Code: `apps/synapse/src-tauri/src/wallpapers.rs`, `libs/palette`, `libs/wallpape
 
 ## 4. External control — MCP server
 
-`apps/synapse/src-tauri/src/mcp/mod.rs`. An MCP server bound to `127.0.0.1:8730`,
+`apps/synapse/src-tauri/src/mcp/mod.rs`. An MCP server bound to `127.0.0.1:8730`
+(path `/mcp`, bearer token from `~/.config/moodlight/mcp-token`),
 inside the same process as the window, sharing the same `RazerState` — so a
 change made by an assistant is immediately visible in the window and vice
 versa. **This is in scope for the stated goal** (a Linux app that manages room
@@ -140,13 +141,25 @@ ambience) if "an assistant can drive it" is part of what "manages" means for
 this team — flag to the lead if that's not the intent, otherwise it's a
 functioning feature worth a QA pass of its own.
 
-| Feature                                             | Browser/mock    | Tauri + fake    | Real hardware   | Notes                                                                                |
-| --------------------------------------------------- | --------------- | --------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `list_groups`, `list_unassigned`                    | —               | ✅              | ✅              | Same command as the window uses — `RazerState` methods, not a second implementation. |
-| `create_group`, `remove_group`, `set_group_members` | —               | ✅              | ✅              | Tested: `every_tool_is_registered_and_described` in `mcp/mod.rs`.                    |
-| `set_group_colour` (`#rrggbb` only)                 | —               | ✅              | ✅              | Refuses anything not `#rrggbb` rather than guessing — tested.                        |
-| `start_group`, `stop_group`                         | —               | ✅              | ✅              |                                                                                      |
-| Reachable outside this machine                      | — N/A by design | — N/A by design | — N/A by design | Bound to loopback deliberately — no auth story exists, and none is attempted.        |
+| Feature                                             | Browser/mock    | Tauri + fake    | Real hardware   | Notes                                                                                                                          |
+| --------------------------------------------------- | --------------- | --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `list_groups`, `list_unassigned`                    | —               | ✅              | ✅              | Same command as the window uses — `RazerState` methods, not a second implementation.                                           |
+| `create_group`, `remove_group`, `set_group_members` | —               | ✅              | ✅              | Tested: `every_tool_is_registered_and_described` in `mcp/mod.rs`.                                                              |
+| `set_group_colour` (`#rrggbb` only)                 | —               | ✅              | ✅              | Refuses anything not `#rrggbb` rather than guessing — tested.                                                                  |
+| `start_group`, `stop_group`                         | —               | ✅              | ✅              |                                                                                                                                |
+| Reachable outside this machine                      | — N/A by design | — N/A by design | — N/A by design | Bound to loopback deliberately; exposing it to a network is not attempted.                                                     |
+| Bearer token                                        | —               | ✅              | ✅              | `Authorization: Bearer <token>`, the token from `~/.config/moodlight/mcp-token` (0600, made at first start). 401 without it.   |
+| Origin and size limits                              | —               | ✅              | ✅              | Browser origins: `localhost` / `127.0.0.1` only. Group names ≤ 100 characters, ≤ 256 members — the window is held to the same. |
+
+Configuring a client means giving it the token once. For Claude Code:
+
+```sh
+claude mcp add --transport http moodlight http://127.0.0.1:8730/mcp \
+  --header "Authorization: Bearer $(cat ~/.config/moodlight/mcp-token)"
+```
+
+Deleting `mcp-token` revokes it; the next start writes a new one, and every
+client has to be given that one.
 
 ---
 

@@ -125,7 +125,20 @@ impl TwinklyPool {
         match devices.get(&participant) {
             // Same address: keep the handle, and with it the session.
             Some(known) if known.address() == address => {}
-            _ => {
+            // ⚠️ A MAC that answers from somewhere new. Usually a new DHCP
+            // lease, which is why the handle still moves: refusing would lose
+            // the device every time a router reshuffles. But the MAC is only
+            // what the answer *claims* — anything on the LAN can say it — so
+            // the move is said out loud, where a spoof would be noticed.
+            Some(known) => {
+                eprintln!(
+                    "warn: {participant} moved from {} to {address} — a new lease, or \
+                     something else answering with its MAC",
+                    known.address()
+                );
+                devices.insert(participant, twinkly::Device::new(address));
+            }
+            None => {
                 devices.insert(participant, twinkly::Device::new(address));
             }
         }
@@ -248,6 +261,23 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&answer).unwrap(),
             r##"{"type":"Lighting","value":{"on":true,"color":"#ff0000"}}"##
+        );
+    }
+
+    #[tokio::test]
+    async fn a_known_mac_at_a_new_address_moves_with_it() {
+        // The DHCP case must keep working: the warning is a warning, not a
+        // refusal, so the next command goes to where the device is now.
+        let pool = TwinklyPool::default();
+        let id = "twinkly-1c9dc285dd79".to_string();
+        pool.remember(id.clone(), Ipv4Addr::new(192, 168, 1, 10))
+            .await;
+        pool.remember(id.clone(), Ipv4Addr::new(192, 168, 1, 42))
+            .await;
+
+        assert_eq!(
+            pool.device(&id).await.unwrap().address(),
+            Ipv4Addr::new(192, 168, 1, 42)
         );
     }
 

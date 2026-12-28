@@ -243,6 +243,32 @@ that mirror is hand-written and nothing verifies it.
 
 ---
 
+## Bounds on what comes in
+
+Input from the network and the disk is bounded where it is read, so that
+nothing can make the app allocate without limit or reach a host it did not
+choose. Keep these when touching the code around them:
+
+- **Twinkly HTTP** (`libs/twinkly/src/device.rs`) — one client, built by
+  `client()`: 3 s timeout, **redirects not followed**. Bodies go through
+  `read_capped` (64 KiB, `MAX_BODY`), never `.text()` / `.json()`. A MAC that
+  answers from a new address is logged (`TwinklyPool::remember`) and still
+  followed — the DHCP case must keep working.
+- **Image decoding** (`libs/palette/src/extract.rs`) — every decode goes
+  through `decode()`: `image::ImageReader` with `Limits` (16384 px a side,
+  512 MiB), never `image::open`. A process-wide gate lets at most
+  `min(cores, 4)` decodes hold a picture at once; it is `std`, because decode
+  runs on blocking threads.
+- **Groups** (`razer/engine/group.rs`) — names ≤ 100 characters, ≤ 256
+  members, ids ≤ 128 bytes, checked in the `Conductor` so the window and MCP
+  share them; refused as `GroupError::TooLarge`, mirrored in
+  `libs/backend-api` (`GROUP_LIMITS`, the mock, the valibot union).
+- **MCP** (`src/mcp/`) — bearer token in `~/.config/moodlight/mcp-token`
+  (0600, `mcp/token.rs`), browser origins limited to `localhost` /
+  `127.0.0.1`, rmcp's loopback `Host` check kept. No token file, no server.
+
+---
+
 ## ⚠️ Known issues
 
 *Snapshot taken 2026-08-11 on branch `09-add-contents`.*

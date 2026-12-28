@@ -162,11 +162,14 @@ desktop's name.
 
 ## 7. External control (MCP)
 
-| ID    | Requirement                                                                                                                     | State |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| MCP-1 | An MCP server inside the process exposes the application's own commands (groups list/create/remove/members, colour, start/stop) | ✅    |
-| MCP-2 | Bound to loopback only — exposing it to a network is an authentication decision deliberately not taken                          | ✅    |
-| MCP-3 | A change made over MCP and one made in the window are immediately true for both (same `RazerState`, no second implementation)   | ✅    |
+| ID    | Requirement                                                                                                                                                                     | State                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| MCP-1 | An MCP server inside the process exposes the application's own commands (groups list/create/remove/members, colour, start/stop)                                                 | ✅                                                     |
+| MCP-2 | Bound to loopback only — exposing it to a network is an authentication decision deliberately not taken                                                                          | ✅                                                     |
+| MCP-3 | A change made over MCP and one made in the window are immediately true for both (same `RazerState`, no second implementation)                                                   | ✅                                                     |
+| MCP-4 | A client must send `Authorization: Bearer <token>`; the token is generated at the first start in `~/.config/moodlight/mcp-token` (0600) and kept — deleting the file revokes it | ✅ unit tests; ⚠️ not yet tried with a real MCP client |
+| MCP-5 | A browser request is accepted only from a `localhost` / `127.0.0.1` origin; the `Host` must be a loopback name                                                                  | ✅ (rmcp's checks, configured)                         |
+| MCP-6 | A group name is at most 100 characters, a group at most 256 members, a participant id at most 128 bytes — over MCP and in the window alike, refused as `tooLarge`               | ✅ unit tests, mock spec                               |
 
 ## 8. Appearance and lifecycle
 

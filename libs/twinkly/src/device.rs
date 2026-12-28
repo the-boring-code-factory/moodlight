@@ -45,6 +45,72 @@ impl Mode {
 /// Every application-level reply carries this; anything else is a fault.
 const CODE_OK: i64 = 1000;
 
+/// The most a reply may weigh before reading stops.
+///
+/// Every reply this library reads is a small JSON object — `gestalt`, the
+/// largest, is under 2 KB. Anything on the LAN can answer at a Twinkly's
+/// address, though, and `.text()` would buffer whatever it sent until memory
+/// ran out. 64 KB is thirty times the real thing and still nothing to hold.
+pub(crate) const MAX_BODY: usize = 64 * 1024;
+
+/// How long a device has to answer. A device on the local network either
+/// answers at once or is not there; waiting thirty seconds for one is a hung
+/// interface, not patience.
+const TIMEOUT: Duration = Duration::from_secs(3);
+
+/// The HTTP client every device uses.
+///
+/// ⚠️ **Redirects are not followed.** The protocol has none, so a 3xx can only
+/// come from something that is not a Twinkly — and following it would let
+/// whatever answered on the LAN send the application, with its auth token, to
+/// a host it never chose. A redirect surfaces as an unexpected status instead.
+pub(crate) fn client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        // Building fails only when a TLS backend cannot initialise, and then
+        // `Client::new()` — what `unwrap_or_default()` used to fall back to,
+        // without the timeout — panics just the same.
+        .expect("an HTTP client without TLS always builds")
+}
+
+/// A reply's body as text, refusing to read past `limit` bytes.
+///
+/// Streamed chunk by chunk, so an oversized body costs at most one chunk past
+/// the limit rather than the whole of it. A declared `Content-Length` above
+/// the limit is refused before reading anything.
+pub(crate) async fn read_capped(
+    mut response: reqwest::Response,
+    limit: usize,
+    address: Ipv4Addr,
+) -> Result<String> {
+    let too_large = || Error::Unexpected {
+        address,
+        detail: format!("the reply is larger than {limit} bytes; reading stopped"),
+    };
+
+    if response
+        .content_length()
+        .is_some_and(|length| length > limit as u64)
+    {
+        return Err(too_large());
+    }
+
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if body.len() + chunk.len() > limit {
+            return Err(too_large());
+        }
+        body.extend_from_slice(&chunk);
+    }
+
+    String::from_utf8(body).map_err(|error| Error::Unexpected {
+        address,
+        detail: format!("the reply is not UTF-8: {error}"),
+    })
+}
+
 /// What a device says about itself.
 ///
 /// Only the fields something here actually needs. The endpoint returns a good
@@ -90,13 +156,7 @@ impl Device {
     pub fn new(address: Ipv4Addr) -> Self {
         Self {
             address,
-            client: reqwest::Client::builder()
-                // A device on the local network either answers at once or is
-                // not there. Waiting thirty seconds for one is a hung
-                // interface, not patience.
-                .timeout(Duration::from_secs(3))
-                .build()
-                .unwrap_or_default(),
+            client: client(),
             token: Arc::new(Mutex::new(None)),
             socket: Arc::new(OnceCell::new()),
         }
@@ -111,13 +171,8 @@ impl Device {
     /// The one call that needs no token, which is what makes it the right
     /// question to ask a freshly discovered address.
     pub async fn gestalt(&self) -> Result<Gestalt> {
-        let body = self
-            .client
-            .get(self.url("gestalt"))
-            .send()
-            .await?
-            .text()
-            .await?;
+        let response = self.client.get(self.url("gestalt")).send().await?;
+        let body = self.body(response).await?;
 
         self.parse(&body)
     }
@@ -232,7 +287,7 @@ impl Device {
         };
 
         let status = response.status();
-        let text = response.text().await?;
+        let text = self.body(response).await?;
         if !status.is_success() {
             // Not `Network`: the device is there and talking, it just refused
             // — an old firmware missing the endpoint answers here, for one.
@@ -317,9 +372,8 @@ impl Device {
             .post(self.url("login"))
             .json(&serde_json::json!({ "challenge": challenge }))
             .send()
-            .await?
-            .text()
             .await?;
+        let text = self.body(text).await?;
         let reply: LoginReply = self.parse(&text)?;
         if reply.code != CODE_OK {
             return Err(Error::Unexpected {
@@ -336,9 +390,8 @@ impl Device {
             .header("X-Auth-Token", &reply.authentication_token)
             .json(&serde_json::json!({ "challenge-response": reply.challenge_response }))
             .send()
-            .await?
-            .text()
             .await?;
+        let text = self.body(text).await?;
         let verified: CodeOnly = self.parse(&text)?;
         if verified.code != CODE_OK {
             return Err(Error::Unexpected {
@@ -351,6 +404,11 @@ impl Device {
         }
 
         Ok(reply.authentication_token)
+    }
+
+    /// A reply's body, no larger than [`MAX_BODY`].
+    async fn body(&self, response: reqwest::Response) -> Result<String> {
+        read_capped(response, MAX_BODY, self.address).await
     }
 
     fn url(&self, path: &str) -> String {
@@ -398,6 +456,108 @@ fn realtime_datagrams(token: &[u8], frame: &[u8]) -> Vec<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    /// A one-request HTTP server on loopback that answers `reply` verbatim
+    /// and counts the requests it saw. Enough to exercise the client without
+    /// a device — or a dependency for a mock server.
+    async fn serve(reply: Vec<u8>) -> (std::net::SocketAddr, Arc<std::sync::atomic::AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let seen = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = seen.clone();
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let mut request = [0u8; 4096];
+                let _ = stream.read(&mut request).await;
+                let _ = stream.write_all(&reply).await;
+                let _ = stream.shutdown().await;
+            }
+        });
+        (address, seen)
+    }
+
+    #[tokio::test]
+    async fn a_redirect_is_not_followed() {
+        // Where the redirect points. Reaching it would count a request.
+        let (target, reached) =
+            serve(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}".to_vec()).await;
+        let redirect = format!(
+            "HTTP/1.1 302 Found\r\nlocation: http://{target}/\r\ncontent-length: 0\r\n\r\n"
+        );
+        let (origin, _) = serve(redirect.into_bytes()).await;
+
+        let response = client()
+            .get(format!("http://{origin}/xled/v1/gestalt"))
+            .send()
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), reqwest::StatusCode::FOUND);
+        assert_eq!(reached.load(std::sync::atomic::Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_body_past_the_cap_is_refused() {
+        // No Content-Length: the server just keeps talking until it closes,
+        // which is the case a declared length cannot catch.
+        let mut reply = b"HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n".to_vec();
+        reply.extend(vec![b'x'; MAX_BODY + 1]);
+        let (address, _) = serve(reply).await;
+
+        let response = client()
+            .get(format!("http://{address}/"))
+            .send()
+            .await
+            .unwrap();
+        let error = read_capped(response, MAX_BODY, Ipv4Addr::LOCALHOST)
+            .await
+            .unwrap_err();
+
+        assert!(error.to_string().contains("larger than"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_declared_length_past_the_cap_is_refused_before_reading() {
+        let reply = format!(
+            "HTTP/1.1 200 OK\r\ncontent-length: {}\r\n\r\n{{}}",
+            MAX_BODY + 1
+        );
+        let (address, _) = serve(reply.into_bytes()).await;
+
+        let response = client()
+            .get(format!("http://{address}/"))
+            .send()
+            .await
+            .unwrap();
+
+        assert!(read_capped(response, MAX_BODY, Ipv4Addr::LOCALHOST)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn a_body_under_the_cap_is_read_whole() {
+        let (address, _) =
+            serve(b"HTTP/1.1 200 OK\r\ncontent-length: 13\r\n\r\n{\"code\":1000}"[..].to_vec())
+                .await;
+
+        let response = client()
+            .get(format!("http://{address}/"))
+            .send()
+            .await
+            .unwrap();
+
+        assert_eq!(
+            read_capped(response, MAX_BODY, Ipv4Addr::LOCALHOST)
+                .await
+                .unwrap(),
+            r#"{"code":1000}"#
+        );
+    }
 
     #[test]
     fn modes_travel_lowercase() {

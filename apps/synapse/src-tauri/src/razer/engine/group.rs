@@ -39,6 +39,19 @@ pub type GroupId = u32;
 /// Nothing here may assume its shape.
 pub type ParticipantId = String;
 
+/// The longest group name accepted, in characters. A card shows a dozen; this
+/// is room for a sentence, not for a file — the name is written to
+/// `groups.json` and sent to the window on every refresh.
+pub const MAX_NAME: usize = 100;
+
+/// The most participants one group may hold. A desk has a handful; a whole
+/// house of strips is still far below this.
+pub const MAX_MEMBERS: usize = 256;
+
+/// The longest participant identifier accepted, in bytes. A Razer serial is
+/// about 15, `twinkly-<mac>` 20; a `twinkly-at-<ip>` fallback 26.
+pub const MAX_PARTICIPANT: usize = 128;
+
 /// A group at rest: what it is, not what it is doing.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -90,6 +103,15 @@ pub enum GroupError {
         participant: ParticipantId,
         by: GroupId,
     },
+    /// A name, a member list or an identifier past its limit — `what` says
+    /// which (`name`, `members`, `participant`), `limit` how far it may go.
+    ///
+    /// Checked here, the one place every caller goes through, so the MCP
+    /// server and the window are held to the same bounds.
+    TooLarge {
+        what: &'static str,
+        limit: usize,
+    },
 }
 
 impl std::fmt::Display for GroupError {
@@ -99,6 +121,7 @@ impl std::fmt::Display for GroupError {
             Self::AlreadyTaken { participant, by } => {
                 write!(f, "{participant} already belongs to group {by}")
             }
+            Self::TooLarge { what, limit } => write!(f, "the {what} is over its limit of {limit}"),
         }
     }
 }
@@ -191,11 +214,14 @@ impl Conductor {
         members: Vec<ParticipantId>,
         ambience: Ambience,
     ) -> Result<GroupId, GroupError> {
+        let name = name.into();
+        check_name(&name)?;
+        check_members(&members)?;
         self.check_free(&members, None)?;
         let id = self.next_id();
         self.groups.push(Group {
             id,
-            name: name.into(),
+            name,
             members,
             ambience,
             composition: None,
@@ -225,6 +251,7 @@ impl Conductor {
         members: Vec<ParticipantId>,
     ) -> Result<(), GroupError> {
         self.require(id)?;
+        check_members(&members)?;
         self.check_free(&members, Some(id))?;
         self.group_mut(id).members = members;
         Ok(())
@@ -280,7 +307,9 @@ impl Conductor {
 
     pub fn rename(&mut self, id: GroupId, name: impl Into<String>) -> Result<(), GroupError> {
         self.require(id)?;
-        self.group_mut(id).name = name.into();
+        let name = name.into();
+        check_name(&name)?;
+        self.group_mut(id).name = name;
         Ok(())
     }
 
@@ -402,6 +431,32 @@ impl Conductor {
     }
 }
 
+fn check_name(name: &str) -> Result<(), GroupError> {
+    if name.chars().count() > MAX_NAME {
+        return Err(GroupError::TooLarge {
+            what: "name",
+            limit: MAX_NAME,
+        });
+    }
+    Ok(())
+}
+
+fn check_members(members: &[ParticipantId]) -> Result<(), GroupError> {
+    if members.len() > MAX_MEMBERS {
+        return Err(GroupError::TooLarge {
+            what: "members",
+            limit: MAX_MEMBERS,
+        });
+    }
+    if members.iter().any(|member| member.len() > MAX_PARTICIPANT) {
+        return Err(GroupError::TooLarge {
+            what: "participant",
+            limit: MAX_PARTICIPANT,
+        });
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -423,6 +478,65 @@ mod tests {
         assert_eq!(group.members, ids(&["kbd", "mouse"]));
         assert!(group.started, "it draws from the first open");
         assert!(conductor.unassigned(&ids(&["kbd", "mouse"])).is_empty());
+    }
+
+    #[test]
+    fn a_name_past_the_limit_is_refused_on_create_and_on_rename() {
+        let mut conductor = Conductor::default();
+        let long = "x".repeat(MAX_NAME + 1);
+        let too_large = GroupError::TooLarge {
+            what: "name",
+            limit: MAX_NAME,
+        };
+
+        assert_eq!(
+            conductor.create(long.clone(), Vec::new(), red()),
+            Err(too_large.clone())
+        );
+
+        // Counted in characters, not bytes: a name in a script that takes
+        // several bytes a letter gets the same room as one in ASCII.
+        let id = conductor
+            .create("é".repeat(MAX_NAME), Vec::new(), red())
+            .unwrap();
+        assert_eq!(conductor.rename(id, long), Err(too_large));
+    }
+
+    #[test]
+    fn a_member_list_past_the_limits_is_refused() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", Vec::new(), red()).unwrap();
+
+        let crowd: Vec<ParticipantId> = (0..=MAX_MEMBERS).map(|n| n.to_string()).collect();
+        assert_eq!(
+            conductor.set_members(id, crowd),
+            Err(GroupError::TooLarge {
+                what: "members",
+                limit: MAX_MEMBERS,
+            })
+        );
+
+        assert_eq!(
+            conductor.create("Evening", vec!["x".repeat(MAX_PARTICIPANT + 1)], red()),
+            Err(GroupError::TooLarge {
+                what: "participant",
+                limit: MAX_PARTICIPANT,
+            })
+        );
+        assert!(conductor.group(id).unwrap().members.is_empty());
+    }
+
+    #[test]
+    fn a_size_refusal_keeps_the_tagged_shape() {
+        // What the window's valibot schema reads.
+        assert_eq!(
+            serde_json::to_string(&GroupError::TooLarge {
+                what: "name",
+                limit: MAX_NAME,
+            })
+            .unwrap(),
+            r#"{"kind":"tooLarge","what":"name","limit":100}"#
+        );
     }
 
     #[test]
