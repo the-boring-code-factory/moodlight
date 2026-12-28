@@ -28,8 +28,11 @@ rm -rf dist/apps/website/docs && cp -r dist/apps/docsite dist/apps/website/docs
 pnpm dlx serve dist/apps/website -l 4301
 ```
 
-The same steps as the workflow. `--parallel=1`: building both at once
-occasionally fails with "failed to resolve import vue/server-renderer".
+The same steps as the workflow. Building both at once occasionally fails
+with "failed to resolve import vue/server-renderer", in CI and in the
+pre-commit hook alike; `docsite:build` therefore depends on `website:build`
+(`apps/docsite/project.json`), so Nx never runs the two together. Keep
+`--parallel=1` anyway when building by hand.
 
 ## Related
 

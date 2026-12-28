@@ -11,7 +11,13 @@
 			"outputs": ["{workspaceRoot}/dist/apps/docsite"],
 			"options": {
 				"command": "vitepress build apps/docsite"
-			}
+			},
+			"dependsOn": [
+				{
+					"projects": ["website"],
+					"target": "build"
+				}
+			]
 		},
 		"serve": {
 			"executor": "nx:run-commands",
