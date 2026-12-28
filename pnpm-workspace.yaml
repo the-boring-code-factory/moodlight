@@ -15,3 +15,8 @@ onlyBuiltDependencies:
   - lefthook
   - lmdb
   - nx
+overrides:
+  # Nx 23.1 deep-imports `@angular-devkit/architect/node/index`, which the
+  # exports map added in architect 0.2203 (Angular CLI 22.3) forbids. Keep the
+  # 22.3 line out until Nx is 23.3 or later, then delete this entry.
+  '@angular-devkit/architect@>=0.2203.0': 0.2202.8
