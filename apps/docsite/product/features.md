@@ -28,6 +28,10 @@ on screen."
 
 ## 1. Groups and the ambience engine — the core feature
 
+> ⚠️ The **effect studio** rows below describe code that is **hidden** in the
+> application until the studio is mature (#150, #3): the bar has no entry for
+> it and a group card no longer links to it.
+
 This is the one thing in the application that is fully wired, tested on both
 ends, and matches the product's actual goal. Everything else is either
 supporting cast (discovery, wallpapers, theming) or a legacy stub (§5).

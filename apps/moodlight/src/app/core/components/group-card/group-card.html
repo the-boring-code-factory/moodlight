@@ -158,12 +158,14 @@
       @if (group().composition; as composition) {
         <p class="group-card__composition">
           Composed in the studio — {{ layerCount() }}.
-          <a routerLink="/studio" [queryParams]="{ group: group().id }">
-            Open it in the studio
-          </a>
+          @if (studioShown) {
+            <a routerLink="/studio" [queryParams]="{ group: group().id }">
+              Open it in the studio
+            </a>
+          }
           · Changing the ambience below goes back to a single one.
         </p>
-      } @else {
+      } @else if (studioShown) {
         <p class="group-card__composition">
           <a routerLink="/studio" [queryParams]="{ group: group().id }">
             Build on it in the studio

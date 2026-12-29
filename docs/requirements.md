@@ -64,6 +64,11 @@ shown is what the hardware does, and what is missing says so.
 
 Asked 2026-12-22. Design: [the effect studio](../apps/docsite/design/studio-flow.md).
 
+⚠️ **Hidden in the application since 2026-12-29 (#150)**, as it already was on
+the website: no entry in the bar, no link from a group card, until it is
+mature (#3). The page, its route and its stories remain, and the states below
+describe that code; `STUDIO_SHOWN` in `core/models/place.ts` brings it back.
+
 | ID    | Requirement                                                                                                                                                                                                                                        | State                                                                                                                                                                                                                                                                    |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | STU-1 | A composition is a stack of **layers** (calques), bottom to top; each layer stacks **effects** — an effect is today's ambience: colour × motion × brightness, plus a reaction                                                                      | ✅ model and engine (Rust and TypeScript, same tests), the studio page                                                                                                                                                                                                   |
