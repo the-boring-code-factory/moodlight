@@ -48,7 +48,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       # A manual run has no base to compare against and runs everything instead.
-      - uses: nrwl/nx-set-shas@3e9ad7370203c1e93d109be57f3b72eb0eb511b1 # v4.4.0
+      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
         if: github.event_name != 'workflow_dispatch'
         with:
           main-branch-name: 'main'
