@@ -26,7 +26,7 @@ calls the page done at that.
 
 ## What actually happens when you drive it
 
-Tested end to end against the real mock (`pnpm exec nx serve synapse`, own
+Tested end to end against the real mock (`pnpm exec nx serve moodlight`, own
 instance on a separate port so as not to disturb the shared one) — choosing
 a folder, reading it, picking a wallpaper, setting it, giving its palette to
 a group, then coming back later. Three things happened that the earlier,

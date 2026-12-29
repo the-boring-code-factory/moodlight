@@ -12,9 +12,9 @@ it would still make sense in a project that has nothing to do with Razer
 peripherals.
 
 - ✅ `button`, `card`, `checkbox`, `slider`, `switch`
-- ❌ anything importing `@synapse-copycat/backend-api`
+- ❌ anything importing `@moodlight/backend-api`
 - ❌ anything that knows what a `Device` or a DPI setting is — that goes to
-  `apps/synapse/src/app/core/components/`
+  `apps/moodlight/src/app/core/components/`
 
 In [atomic design](../../AGENTS.md#atomic-design) terms, this library holds
 **every atom** and the **generic molecules**. Organisms, templates and pages
@@ -101,7 +101,7 @@ export class SwitchComponent {
 
 - **Dual selector** — `'syn-switch, label[syn-switch]'`. Components are usable
   both as an element and as an attribute on a native element. `button` does the
-  same with `'syn-button, button[synapse-button]'`. Keep this pattern: it lets
+  same with `'syn-button, button[moodlight-button]'`. Keep this pattern: it lets
   consumers keep native semantics and accessibility.
 - **`model()`** for two-way state, **`input()` / `output()`** otherwise. No
   `@Input()` / `@Output()` decorators in new code.
@@ -141,7 +141,7 @@ included _globally_, so it selects on the component's selectors, not `:host`.
   $primary: map.get($theme, primary);
 
   syn-button,
-  button[synapse-button] {
+  button[moodlight-button] {
     background-color: $primary;
     color: black;
 
@@ -168,7 +168,7 @@ Themes are built by `create-theme-light()` / `create-theme-dark()` in
 ## Stories
 
 Every component needs one. The Storybook config that picks them up lives in
-`apps/synapse/.storybook/main.ts`, which globs `libs/ui/src/lib/**`.
+`apps/moodlight/.storybook/main.ts`, which globs `libs/ui/src/lib/**`.
 
 ```ts
 import type { Meta, StoryObj } from '@storybook/angular-vite';
@@ -185,7 +185,7 @@ type Story = StoryObj<Button>;
 export const ButtonPrimary: Story = {
   name: 'Button primary',
   render: () => ({
-    template: '<syn-button synapse-button>Primary</syn-button>',
+    template: '<syn-button moodlight-button>Primary</syn-button>',
   }),
 };
 ```
@@ -195,7 +195,7 @@ export const ButtonPrimary: Story = {
   `render: () => ({ template })` rather than `args`.
 - One story per variant, with a human-readable `name`.
 
-Run it with `pnpm exec nx run synapse:storybook` (port 4400). Chromatic picks up
+Run it with `pnpm exec nx run moodlight:storybook` (port 4400). Chromatic picks up
 visual diffs on PRs.
 
 ---
@@ -243,7 +243,7 @@ await expect(bubble()).toHaveTextContent('85');
 
 `play` functions run in the Storybook UI's Interactions panel.
 `@storybook/addon-vitest` is installed but **not registered** in
-`apps/synapse/.storybook/main.ts`, so they do not yet run in CI.
+`apps/moodlight/.storybook/main.ts`, so they do not yet run in CI.
 
 ```sh
 pnpm exec nx test ui

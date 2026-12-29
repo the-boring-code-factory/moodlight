@@ -6,12 +6,12 @@
 #
 # ⚠️ The workspace root is the repository root, which is what lets a member sit
 # in `libs/` while the application sits in `apps/`. Cargo puts the build output
-# in `<root>/target` as a result — `apps/synapse/src-tauri/target` is no longer
+# in `<root>/target` as a result — `apps/moodlight/src-tauri/target` is no longer
 # where anything lands.
 [workspace]
 resolver = "2"
 members = [
-	"apps/synapse/src-tauri",
+	"apps/moodlight/src-tauri",
 	"libs/openrazer",
 	"libs/palette",
 	"libs/theming",

@@ -135,7 +135,7 @@ over the same seam.
 ## 6. The CLI as a third channel
 
 **The facts.** `backend` proposed adding a plain HTTP route beside the
-existing MCP server on `:8730`, so a `synapse <command>` CLI gets real
+existing MCP server on `:8730`, so a `moodlight <command>` CLI gets real
 replies and exit codes instead of the current single-instance/argv
 forwarding (which is one-way — the second process never learns whether its
 command succeeded). Explicitly **not** a proposal to change the activation

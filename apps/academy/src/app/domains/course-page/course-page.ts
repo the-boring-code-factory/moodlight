@@ -7,7 +7,7 @@ import {
 	signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button } from '@synapse-copycat/ui';
+import { Button } from '@moodlight/ui';
 import { Commerce } from '../../core/commerce/commerce';
 import { InstructorCard } from '../../core/components/instructor-card/instructor-card';
 import { LessonOutline } from '../../core/components/lesson-outline/lesson-outline';

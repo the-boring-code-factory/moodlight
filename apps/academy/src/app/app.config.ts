@@ -11,7 +11,7 @@ import {
 	withInMemoryScrolling,
 	withRouterConfig,
 } from '@angular/router';
-import { ThemeService } from '@synapse-copycat/ui';
+import { ThemeService } from '@moodlight/ui';
 import { appRoutes } from './app.routes';
 import { Commerce, MockCommerce } from './core/commerce/commerce';
 

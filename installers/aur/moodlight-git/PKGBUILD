@@ -38,7 +38,7 @@ build() {
   # --ignore-scripts: the postinstall fetches Playwright's Chromium for the
   # Storybook tests, which a package build has no use for.
   pnpm install --frozen-lockfile --ignore-scripts
-  cd apps/synapse/src-tauri
+  cd apps/moodlight/src-tauri
   # beforeBuildCommand builds the Angular frontend first. What follows `--`
   # goes to cargo: --locked refuses to build if Cargo.lock would change.
   CARGO_TARGET_DIR=target pnpm exec tauri build --ci --no-bundle -- --locked
@@ -46,7 +46,7 @@ build() {
 
 package() {
   cd moodlight
-  local tauri=apps/synapse/src-tauri
+  local tauri=apps/moodlight/src-tauri
   install -Dm755 "${tauri}/target/release/moodlight" "${pkgdir}/usr/bin/moodlight"
   sed -e '/{{[#/]if/d' \
     -e 's/{{comment}}/RGB lighting for Razer peripherals on Linux/' \

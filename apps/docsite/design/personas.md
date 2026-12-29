@@ -44,7 +44,7 @@ a device tinkerer.
   lit the way they left it, or they drag a photo's colours onto the desk and
   it matches.
 - **Where the product already serves them well**: the first-run behaviour
-  (`Conductor::with_everything` — see `apps/synapse/src-tauri/src/razer/state.rs`)
+  (`Conductor::with_everything` — see `apps/moodlight/src-tauri/src/razer/state.rs`)
   puts every found device in one running group with no setup. The ambience
   panel's three independent channels match how they'd describe a mood in
   words ("green, still, full brightness") rather than in a raymarching shader
@@ -77,7 +77,7 @@ ambience model has nothing to say about.
   battery status.
 - **Where the product fails them today, specifically**: every one of the
   controls above (§13.7, and confirmed directly — nothing under
-  `apps/synapse/src/app/domains/devices/**` calls the backend except the strip
+  `apps/moodlight/src/app/domains/devices/**` calls the backend except the strip
   page) writes to Angular component state and nowhere else. Battery is a
   hardcoded stand-in (`mouse-page.ts`, `battery = signal({ level: 62 })`,
   commented as such). None of this is disclosed in the running interface —

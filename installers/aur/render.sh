@@ -13,7 +13,7 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
-version=$(sed -n 's/^\t"version": "\(.*\)",$/\1/p' "${root}/apps/synapse/src-tauri/tauri.conf.json")
+version=$(sed -n 's/^\t"version": "\(.*\)",$/\1/p' "${root}/apps/moodlight/src-tauri/tauri.conf.json")
 deb="${root}/dist/apps/.target/release/bundle/deb/moodlight_${version}_amd64.deb"
 out="${root}/dist/installers/aur"
 local=false

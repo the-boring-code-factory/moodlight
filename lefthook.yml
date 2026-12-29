@@ -37,4 +37,4 @@ pre-commit:
 pre-push:
   commands:
     test-storybook:
-      run: pnpm nx run synapse:test-storybook --outputStyle=stream
+      run: pnpm nx run moodlight:test-storybook --outputStyle=stream

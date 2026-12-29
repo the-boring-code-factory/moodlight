@@ -1,6 +1,6 @@
 ---
 name: new-ui-component
-description: Create a new design-system component in libs/ui with the full house convention — component class, structure stylesheet, theme mixin, story, docs page, spec, and the two registrations (index.ts barrel + ui.scss theme aggregator) that are silently easy to forget. Use whenever adding a reusable widget to libs/ui, or when a component renders unthemed / cannot be imported from @synapse-copycat/ui.
+description: Create a new design-system component in libs/ui with the full house convention — component class, structure stylesheet, theme mixin, story, docs page, spec, and the two registrations (index.ts barrel + ui.scss theme aggregator) that are silently easy to forget. Use whenever adding a reusable widget to libs/ui, or when a component renders unthemed / cannot be imported from @moodlight/ui.
 ---
 
 # New `libs/ui` component
@@ -14,7 +14,7 @@ error.
 
 Confirm it belongs in `libs/ui`: the component must be **product-agnostic**. If
 it knows what a `Device`, a DPI value or a Razer peripheral is, it belongs in
-`apps/synapse/src/app/core/components/` instead — stop and put it there.
+`apps/moodlight/src/app/core/components/` instead — stop and put it there.
 
 Read `libs/ui/AGENTS.md` if you have not already.
 
@@ -65,7 +65,7 @@ Non-negotiable in this library:
 
 - **Dual selector** — element form _and_ attribute form on a sensible native
   element, so consumers keep native semantics and accessibility
-  (`'syn-button, button[synapse-button]'`, `'syn-switch, label[syn-switch]'`).
+  (`'syn-button, button[moodlight-button]'`, `'syn-switch, label[syn-switch]'`).
 - **`model()`** for two-way state, `input()` / `output()` otherwise. No
   `@Input()` / `@Output()` decorators.
 - **`OnPush`**, always.
@@ -171,7 +171,7 @@ coverage. Use `@testing-library/angular` and test:
 ```sh
 pnpm exec nx test ui
 pnpm exec nx lint ui                  # note: biome --write, it rewrites files
-pnpm exec nx run synapse:storybook    # port 4400 — check it renders *themed*
+pnpm exec nx run moodlight:storybook    # port 4400 — check it renders *themed*
 ```
 
 The Storybook check is the one that catches a missed step 5: the component

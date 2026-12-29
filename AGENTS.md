@@ -11,12 +11,13 @@ they win over this one inside their directory.
 **Moodlight** is a Linux replacement for Razer Synapse: a desktop application that
 manages RGB lighting and settings for Razer peripherals.
 
-⚠️ **Moodlight is the product name; `synapse` stays the internal one.** The
-application was called Synapse until 2026-12-25. What a user can see carries
-the new name — window, binary, packages, identifier, `~/.config/moodlight`.
-The Nx project (`apps/synapse`), the `@synapse-copycat/*` aliases, the
-`localStorage` keys and the Storybook titles keep the old one. Do not mix a
-rename of those into another change.
+The application was called Synapse until 2026-12-25; since #129 nothing in
+the repository carries that name any more — the Nx projects (`moodlight`,
+`moodlight-e2e`), the `@moodlight/*` aliases, the `localStorage` keys and the
+Storybook titles included. What still says "Synapse" means Razer's own
+software, or is a dated record in the docsite (QA reports, handovers,
+tickets) left as it was written. `src-tauri/src/legacy.rs` still reads the
+former identifier's folder, to copy settings saved under the old name.
 
 The repository is
 [`the-boring-code-factory/moodlight`](https://github.com/the-boring-code-factory/moodlight)
@@ -39,7 +40,7 @@ The app runs in three modes and all three must keep working:
 | Tauri + **fake daemon**           | Tauri, with `openrazer-fake.sh` running | real Rust backend, real DBus | OpenRazer's fake sysfs tree |
 | Tauri + hardware                  | Tauri, with the distribution's daemon   | real Rust backend, real DBus | real                        |
 
-The frontend detection lives in `apps/synapse/src/app/app.config.ts` and only
+The frontend detection lives in `apps/moodlight/src/app/app.config.ts` and only
 separates the first row from the other two — the Rust backend cannot tell a fake
 daemon from a real one, which is exactly the point.
 
@@ -51,7 +52,7 @@ interface and says nothing about the Rust ↔ OpenRazer conversation — §13.7
 exists because nothing could see that conversation. Start it with:
 
 ```sh
-apps/synapse/src-tauri/scripts/openrazer-fake.sh start
+apps/moodlight/src-tauri/scripts/openrazer-fake.sh start
 ```
 
 ⚠️ A fake device says yes to everything. It proves the shape of the calls and
@@ -64,14 +65,14 @@ or what a frame actually looks like. See `src-tauri/AGENTS.md`.
 
 ```
 apps/
-  synapse/            Angular application + Tauri shell
+  moodlight/          Angular application + Tauri shell
     src/app/
       core/           app-wide plumbing: layout, stores, shared components
       domains/        feature pages (dashboard, devices/mouse, devices/mousemat…)
       models/         app-local valibot schemas (runtime config)
     src/config/       static runtime config, fetched at bootstrap
-    src-tauri/        Rust backend  → see apps/synapse/src-tauri/AGENTS.md
-  synapse-e2e/        Playwright end-to-end tests
+    src-tauri/        Rust backend  → see apps/moodlight/src-tauri/AGENTS.md
+  moodlight-e2e/      Playwright end-to-end tests
   docsite/            VitePress documentation site, for developers
   website/            the public product website (VitePress, own theme)
 installers/           one Nx project per Linux installer → see installers/AGENTS.md
@@ -84,8 +85,8 @@ docs/                 (currently empty; target of deepdocs.yml)
 Import aliases (declared in `tsconfig.base.json`):
 
 ```ts
-import { Button } from '@synapse-copycat/ui';
-import { BackendApi, type Device } from '@synapse-copycat/backend-api';
+import { Button } from '@moodlight/ui';
+import { BackendApi, type Device } from '@moodlight/backend-api';
 ```
 
 Both libs are **non-buildable**: they are consumed directly through tsconfig
@@ -97,10 +98,10 @@ without a reason.
 | I am adding…                                              | Location                                        |
 | --------------------------------------------------------- | ----------------------------------------------- |
 | A generic, product-agnostic widget (button, slider, card) | `libs/ui/src/lib/<name>/`                       |
-| A component that knows about Razer devices                | `apps/synapse/src/app/core/components/`         |
-| A whole page / feature                                    | `apps/synapse/src/app/domains/<name>/`          |
-| A layout shell                                            | `apps/synapse/src/app/core/layout/`             |
-| Application state                                         | `apps/synapse/src/app/core/stores/`             |
+| A component that knows about Razer devices                | `apps/moodlight/src/app/core/components/`       |
+| A whole page / feature                                    | `apps/moodlight/src/app/domains/<name>/`        |
+| A layout shell                                            | `apps/moodlight/src/app/core/layout/`           |
+| Application state                                         | `apps/moodlight/src/app/core/stores/`           |
 | A new backend call                                        | `libs/backend-api` **and** `src-tauri` (see §7) |
 
 Rule of thumb: if it would still make sense in a project that has nothing to do
@@ -118,7 +119,7 @@ deciding where a component goes:
 | **Molecule** | a few atoms with one job: a folder row, a playlist entry   | `libs/ui` if generic, the application if it knows the product            |
 | **Organism** | a whole section: the wallpaper bank, the show's playlist   | the application — `core/components/` if reused, else inside its `domain` |
 | **Template** | a page layout with no content                              | the application — none exists yet; add one when two pages share a layout |
-| **Page**     | a route: the template filled with organisms and their data | `apps/synapse/src/app/domains/<name>/`                                   |
+| **Page**     | a route: the template filled with organisms and their data | `apps/moodlight/src/app/domains/<name>/`                                 |
 
 Two rules that follow from it, both learned on the backgrounds page:
 
@@ -150,33 +151,33 @@ pnpm exec nx run-many -t lint test build  # everything
 
 # a single project
 pnpm exec nx test ui
-pnpm exec nx lint synapse
-pnpm exec nx build synapse
+pnpm exec nx lint moodlight
+pnpm exec nx build moodlight
 
 # run things
-pnpm exec nx serve synapse            # Angular dev server, browser + mock backend
-pnpm exec nx run synapse:tauri        # full desktop app, real Rust backend
-pnpm exec nx run synapse:storybook    # Storybook on :4400
-pnpm exec nx run synapse:test-storybook  # every story's play, in a real Chromium
+pnpm exec nx serve moodlight            # Angular dev server, browser + mock backend
+pnpm exec nx run moodlight:tauri        # full desktop app, real Rust backend
+pnpm exec nx run moodlight:storybook    # Storybook on :4400
+pnpm exec nx run moodlight:test-storybook  # every story's play, in a real Chromium
 pnpm docs:dev                         # VitePress docs
 pnpm exec nx serve website            # the product website, on :4300
 pnpm exec nx run website:capture      # retake its screenshots from the app
-pnpm exec tauri icon apps/synapse/src-tauri/icons/icon.svg -o <tmp>  # then copy over icons/
+pnpm exec tauri icon apps/moodlight/src-tauri/icons/icon.svg -o <tmp>  # then copy over icons/
 pnpm exec nx run installer-deb:package   # an installer — see installers/AGENTS.md
 
 # e2e (targets are inferred by the @nx/playwright plugin)
-pnpm exec nx e2e synapse-e2e
+pnpm exec nx e2e moodlight-e2e
 
 # Rust — nx does not wrap these
-cd apps/synapse/src-tauri
+cd apps/moodlight/src-tauri
 cargo check
 cargo clippy --all-targets
 cargo test
 
 # the OpenRazer daemon against fake devices: no hardware, no kernel module,
 # no root. This is what lets the Rust backend be developed at all here.
-apps/synapse/src-tauri/scripts/openrazer-fake.sh start
-apps/synapse/src-tauri/scripts/openrazer-fake.sh stop
+apps/moodlight/src-tauri/scripts/openrazer-fake.sh start
+apps/moodlight/src-tauri/scripts/openrazer-fake.sh stop
 ```
 
 Formatting is two tools with disjoint scopes (§11):
@@ -192,7 +193,7 @@ is now harmless — `.prettierignore` keeps it off Biome's files — but prefer
 
 `test-storybook` is the only target that needs a browser. It runs every
 story's play in a real Chromium through `@storybook/addon-vitest` and Vitest's
-browser mode (`apps/synapse/vitest.storybook.config.mts`): the plugin compiles
+browser mode (`apps/moodlight/vitest.storybook.config.mts`): the plugin compiles
 the stories itself, so there is no Storybook to build or serve first and no
 port to guard. Storybook uses `@storybook/angular-vite` (Vite and Analog's
 compiler) since Storybook 11, which dropped `@storybook/test-runner`, the
@@ -217,11 +218,11 @@ jsdom, which has no layout, and these exist precisely to measure it.
 There is **no `typecheck` target**. Until one exists, typecheck with:
 
 ```sh
-pnpm exec tsc -p apps/synapse/tsconfig.app.json --noEmit
+pnpm exec tsc -p apps/moodlight/tsconfig.app.json --noEmit
 ```
 
 Targets are not uniform across projects. `ui` and `backend-api` are
-non-buildable and expose only `test` and `lint`; `synapse-e2e` declares none at
+non-buildable and expose only `test` and `lint`; `moodlight-e2e` declares none at
 all (they are inferred by the `@nx/playwright` plugin); `src-tauri` is outside
 Nx entirely. **Use the `validate` skill** rather than guessing what to run.
 
@@ -289,7 +290,7 @@ platform.** Any drag must be doubled by something reachable without a pointer.
 The dashboard does it with a handle on each tile that picks a participant up
 and a button on each target that puts it down.
 
-Its styles are not automatic: `apps/synapse/src/styles.scss` includes
+Its styles are not automatic: `apps/moodlight/src/styles.scss` includes
 `cdk.overlay()` and `cdk.a11y-visually-hidden()`, and paints `.syn-dialog-panel`
 and the drag preview. A dialog opened without `panelClass: 'syn-dialog-panel'`
 renders unstyled.
@@ -313,7 +314,7 @@ files rather than the `project.json` value.
 `@ngrx/signals` **signal stores** — not the classic ngrx store/actions/reducers/
 effects triad. There is exactly one store today:
 
-`apps/synapse/src/app/core/stores/application-store.ts`
+`apps/moodlight/src/app/core/stores/application-store.ts`
 
 ```ts
 export const ApplicationStore = signalStore(
@@ -346,7 +347,7 @@ The README states the rule and it is the project's core principle:
 lie until it is validated. This covers: the JSON config file, anything returned
 by a Tauri `invoke`, anything read from disk or network.
 
-The canonical example is `apps/synapse/src/main.ts`:
+The canonical example is `apps/moodlight/src/main.ts`:
 
 ```ts
 const validation = safeParse(ApplicationConfig, maybeConfig);
@@ -399,7 +400,7 @@ so a typo or a wrong argument shape is a compile error.
 Adding a backend call means touching **three** places, in this order:
 
 1. **Rust** — implement the command and register it in the `invoke_handler!` in
-   `apps/synapse/src-tauri/src/lib.rs` (see `src-tauri/AGENTS.md`).
+   `apps/moodlight/src-tauri/src/lib.rs` (see `src-tauri/AGENTS.md`).
 2. **`BackendCommands`** — add the entry with its `args` / `returnType`. Use the
    raw wire shape here (snake_case, `vendor_id: number`), not the app-facing type.
 3. **Mapping + validation** — convert the wire shape into the domain type
@@ -441,7 +442,7 @@ jobs.
   $primary: map.get($theme, primary);
 
   syn-button,
-  button[synapse-button] {
+  button[moodlight-button] {
     background-color: $primary;
   }
 }
@@ -454,7 +455,7 @@ Registration differs by location — miss this and your theme silently never app
 
 - **`libs/ui` component** → add a `@use` + `@include` in
   `libs/ui/src/styles/sdk/ui.scss`
-- **app component** → add a `@use` + `@include` in `apps/synapse/src/styles.scss`
+- **app component** → add a `@use` + `@include` in `apps/moodlight/src/styles.scss`
 
 ### Where this is heading — read before touching a theme file
 
@@ -501,8 +502,8 @@ properties — Android's wallpaper-driven theming is the same problem.
 ## 9. Storybook
 
 Every `libs/ui` component and every visual app component gets a `.stories.ts`
-beside it. The Storybook config lives in `apps/synapse/.storybook/main.ts` and
-globs **both** `apps/synapse/src/app/**` and `libs/ui/src/lib/**`.
+beside it. The Storybook config lives in `apps/moodlight/.storybook/main.ts` and
+globs **both** `apps/moodlight/src/app/**` and `libs/ui/src/lib/**`.
 
 ```ts
 const meta: Meta<Button> = { component: Button, title: 'UI library / Button' };
@@ -510,7 +511,7 @@ export default meta;
 
 export const ButtonPrimary: StoryObj<Button> = {
   name: 'Button primary',
-  render: () => ({ template: '<syn-button synapse-button>Primary</syn-button>' }),
+  render: () => ({ template: '<syn-button moodlight-button>Primary</syn-button>' }),
 };
 ```
 
@@ -550,7 +551,7 @@ and `libs/ui/src/lib/button/button.spec.ts` is a placeholder asserting
 behaviour, add the missing test rather than assuming one exists; do not treat a
 green test run as proof that nothing broke.
 
-E2E is Playwright in `apps/synapse-e2e`, currently the generated example only.
+E2E is Playwright in `apps/moodlight-e2e`, currently the generated example only.
 
 ---
 
@@ -625,7 +626,7 @@ maintainer should not have to repeat it.
 
 - Branch naming is `short-description` (`show-app-version`), with no number in
   front. Changes reach `main` through a pull request, squash-merged.
-- Conventional commits: `feat(synapse): …`, `fix(pnpm): …`, `docs(agents): …`.
+- Conventional commits: `feat(moodlight): …`, `fix(pnpm): …`, `docs(agents): …`.
 - `lefthook.yml` installs a `pre-commit` hook running format, lint, test and
   build (~3-5 s, Nx caches). Do not bypass it with `--no-verify` to work around
   a failure — fix the failure. If bypassing is genuinely warranted, say so and
@@ -674,8 +675,8 @@ worse than no list._
 3. **Leftover `.husky/`** directory although lefthook is the real hook manager.
    `core.hooksPath` points at `.husky/_`, where lefthook has installed its own
    shim over husky's (the original is kept as `pre-commit.old`).
-4. **Empty CSS custom properties** in `apps/synapse/src/styles.scss`:
-   `--synapse-background-color: ;` and `--synapse-foreground-color: ;`.
+4. **Empty CSS custom properties** in `apps/moodlight/src/styles.scss`:
+   `--moodlight-background-color: ;` and `--moodlight-foreground-color: ;`.
 5. **Commented-out code** left in `app.routes.ts` (keyboard / accessory /
    streaming routes) and `src-tauri/src/lib.rs` (`devices`, `modules` commands).
    They are intent, not dead code — ask before deleting.

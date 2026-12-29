@@ -38,14 +38,14 @@ side serialised, and trusting its shape would give the interface a group id of
 
 ## Where things live
 
-| Path                     | What                                                 |
-| ------------------------ | ---------------------------------------------------- |
-| `apps/synapse/src`       | the Angular application                              |
-| `apps/synapse/src-tauri` | the Tauri shell, the engine, the groups, persistence |
-| `libs/ui`                | product-agnostic components and the theming SDK      |
-| `libs/backend-api`       | the only gateway to the Rust backend, and its mock   |
-| `libs/openrazer`         | the OpenRazer daemon client — DBus and REST          |
-| `libs/twinkly`           | discovery and control of Twinkly light strings       |
+| Path                       | What                                                 |
+| -------------------------- | ---------------------------------------------------- |
+| `apps/moodlight/src`       | the Angular application                              |
+| `apps/moodlight/src-tauri` | the Tauri shell, the engine, the groups, persistence |
+| `libs/ui`                  | product-agnostic components and the theming SDK      |
+| `libs/backend-api`         | the only gateway to the Rust backend, and its mock   |
+| `libs/openrazer`           | the OpenRazer daemon client — DBus and REST          |
+| `libs/twinkly`             | discovery and control of Twinkly light strings       |
 
 Read on: [the rendering engine](/technical/engine),
 [the protocol libraries](/technical/protocols),

@@ -61,7 +61,7 @@ jobs:
       - name: The tag matches tauri.conf.json
         id: version
         run: |
-          version=$(jq -r .version apps/synapse/src-tauri/tauri.conf.json)
+          version=$(jq -r .version apps/moodlight/src-tauri/tauri.conf.json)
           if [[ "v${version}" != "${TAG}" ]]; then
             echo "::error::tag ${TAG} but tauri.conf.json says ${version}"
             exit 1

@@ -1,0 +1,185 @@
+{
+	"name": "moodlight",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "application",
+	"prefix": "app",
+	"sourceRoot": "apps/moodlight/src",
+	"tags": [],
+	"targets": {
+		"build": {
+			"executor": "@angular/build:application",
+			"outputs": ["{options.outputPath}"],
+			"defaultConfiguration": "production",
+			"options": {
+				"outputPath": "dist/apps/moodlight",
+				"browser": "apps/moodlight/src/main.ts",
+				"polyfills": [],
+				"tsConfig": "apps/moodlight/tsconfig.app.json",
+				"inlineStyleLanguage": "scss",
+				"assets": [
+					{
+						"glob": "**/public",
+						"input": "apps/moodlight/public"
+					},
+					"apps/moodlight/src/config",
+					"apps/moodlight/src/assets"
+				],
+				"styles": ["apps/moodlight/src/styles.scss"]
+			},
+			"configurations": {
+				"production": {
+					"budgets": [
+						{
+							"type": "initial",
+							"maximumWarning": "500kb",
+							"maximumError": "1mb"
+						},
+						{
+							"type": "anyComponentStyle",
+							"maximumWarning": "4kb",
+							"maximumError": "8kb"
+						}
+					],
+					"outputHashing": "all",
+					"optimization": {
+						"scripts": true,
+						"styles": {
+							"minify": true,
+							"inlineCritical": false
+						},
+						"fonts": true
+					},
+					"fileReplacements": [
+						{
+							"replace": "apps/moodlight/src/config/app.json",
+							"with": "apps/moodlight/src/config/app.production.json"
+						}
+					]
+				},
+				"development": {
+					"optimization": false,
+					"extractLicenses": false,
+					"sourceMap": true
+				}
+			}
+		},
+		"tauri": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "CARGO_TARGET_DIR=../../../dist/apps/.target pnpm exec tauri dev"
+			}
+		},
+		"serve": {
+			"continuous": true,
+			"executor": "@angular/build:dev-server",
+			"defaultConfiguration": "development",
+			"readyWhen": {
+				"signal": true
+			},
+			"configurations": {
+				"production": {
+					"buildTarget": "moodlight:build:production"
+				},
+				"development": {
+					"buildTarget": "moodlight:build:development"
+				}
+			}
+		},
+		"extract-i18n": {
+			"executor": "@angular/build:extract-i18n",
+			"options": {
+				"buildTarget": "moodlight:build"
+			}
+		},
+		"test": {
+			"outputs": [
+				"{projectRoot}/{options.coverage.reportsDirectory}",
+				"{workspaceRoot}/coverage/apps/moodlight"
+			],
+			"options": {
+				"coverage.reportsDirectory": "../../coverage/apps/moodlight"
+			}
+		},
+		"serve-static": {
+			"continuous": true,
+			"executor": "@nx/web:file-server",
+			"readyWhen": {
+				"signal": true
+			},
+			"dependsOn": ["build"],
+			"options": {
+				"buildTarget": "moodlight:build",
+				"port": 4200,
+				"staticFilePath": "dist/apps/moodlight/browser",
+				"spa": true
+			}
+		},
+		"storybook": {
+			"executor": "@storybook/angular-vite:start-storybook",
+			"continuous": true,
+			"options": {
+				"port": 4400,
+				"configDir": "apps/moodlight/.storybook",
+				"browserTarget": "moodlight:build",
+				"styles": ["apps/moodlight/src/styles.scss"]
+			},
+			"configurations": {
+				"ci": {
+					"quiet": true
+				}
+			},
+			"readyWhen": {
+				"port": "{env.SBCONFIG_PORT ?? options.port ?? 9009}",
+				"host": "{env.SBCONFIG_HOSTNAME ?? options.host ?? localhost}"
+			}
+		},
+		"build-storybook": {
+			"executor": "@storybook/angular-vite:build-storybook",
+			"outputs": ["{options.outputDir}"],
+			"options": {
+				"outputDir": "dist/storybook/moodlight",
+				"configDir": "apps/moodlight/.storybook",
+				"browserTarget": "moodlight:build",
+				"styles": ["apps/moodlight/src/styles.scss"]
+			},
+			"configurations": {
+				"ci": {
+					"quiet": true
+				}
+			}
+		},
+		"serve-storybook-static": {
+			"executor": "@nx/web:file-server",
+			"readyWhen": {
+				"signal": true
+			},
+			"options": {
+				"staticFilePath": "dist/storybook/moodlight",
+				"host": "127.0.0.1",
+				"port": 6006,
+				"spa": true,
+				"watch": false
+			}
+		},
+		"test-storybook": {
+			"executor": "nx:run-commands",
+			"cache": false,
+			"options": {
+				"command": "vitest run --config apps/moodlight/vitest.storybook.config.mts",
+				"cwd": "."
+			}
+		},
+		"typecheck": {
+			"executor": "nx:run-commands",
+			"cache": true,
+			"inputs": ["default", "^default"],
+			"options": {
+				"cwd": "{projectRoot}",
+				"commands": [
+					"../../node_modules/.bin/tsc -p tsconfig.app.json --noEmit"
+				],
+				"parallel": false
+			}
+		}
+	}
+}

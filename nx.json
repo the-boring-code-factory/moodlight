@@ -53,7 +53,7 @@
 			},
 			"include": [
 				"apps/academy/**/*",
-				"apps/synapse/**/*",
+				"apps/moodlight/**/*",
 				"libs/backend-api/**/*",
 				"libs/ui/**/*"
 			]
@@ -67,7 +67,7 @@
 			"include": [
 				"apps/academy/**/*",
 				"apps/docsite/**/*",
-				"apps/synapse/**/*",
+				"apps/moodlight/**/*",
 				"apps/website/**/*",
 				"libs/backend-api/**/*",
 				"libs/ui/**/*"

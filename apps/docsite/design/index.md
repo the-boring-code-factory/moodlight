@@ -1,6 +1,6 @@
 # Design
 
-This section is the UX design record for Synapse: who it is for, the flows
+This section is the UX design record for Moodlight: who it is for, the flows
 it needs to support, what the current build already gets right, and what it
 does not yet. It is written to be read start to finish once, then kept as a
 reference — each page stands alone and cross-links the others.
@@ -19,7 +19,7 @@ interviews or surveys happened — there is no panel to run them against.
 Every claim below was produced one of three ways, and each page says which:
 reading the actual Rust and TypeScript source rather than assuming from a
 template; driving the real running application (`pnpm exec nx serve
-synapse`, the mock backend, a real headless Chromium via Playwright) and
+moodlight`, the mock backend, a real headless Chromium via Playwright) and
 recording what happened, including two screenshots' worth of real console
 errors; or, for the personas only, reasoning from the competitive landscape
 (Razer Synapse, OpenRazer, Polychromatic, Razer Axon) and labelling the

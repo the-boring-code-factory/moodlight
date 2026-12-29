@@ -10,10 +10,10 @@ Dockerfile and no container registry — the distributable artifacts are the
 Linux packages produced by the Tauri bundler.
 
 The pipeline is cross-toolchain and the two halves are wired together through
-`apps/synapse/src-tauri/tauri.conf.json`, not through Nx:
+`apps/moodlight/src-tauri/tauri.conf.json`, not through Nx:
 
 ```
-nx run synapse:build:production      Angular → dist/apps/synapse/browser
+nx run moodlight:build:production      Angular → dist/apps/moodlight/browser
             ↓  (tauri.conf.json → build.frontendDist)
 cargo build --release                Rust  → dist/apps/.target
             ↓
@@ -34,7 +34,7 @@ pnpm exec nx run installer-aur:verify     # renders the PKGBUILDs, makepkg's the
 ```
 
 Each is `tauri build --bundles <format> --config installers/<format>/tauri.<format>.json`
-from `apps/synapse/src-tauri`, with `CARGO_TARGET_DIR=dist/apps/.target`.
+from `apps/moodlight/src-tauri`, with `CARGO_TARGET_DIR=dist/apps/.target`.
 `beforeBuildCommand` runs the Angular production build first; the production
 configuration swaps `src/config/app.json` for `app.production.json`, and a bad
 value there boots to `APPLICATION CONFIG NOT FOUND` and nothing on screen.
@@ -52,7 +52,7 @@ bsdtar xf <the .deb> && bsdtar tf data.tar.gz     # /usr/bin/moodlight, not /usr
 ```
 
 A bundle that builds but shows a blank window is the signature of a wrong
-`frontendDist` (today `../../../dist/apps/synapse/browser`, verified by a
+`frontendDist` (today `../../../dist/apps/moodlight/browser`, verified by a
 build). ⚠️ Launching while another instance runs only reveals that one —
 single-instance — and proves nothing.
 

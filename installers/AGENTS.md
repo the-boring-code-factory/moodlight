@@ -2,7 +2,7 @@
 
 One Nx project per Linux installer. Each owns what makes its format
 different; what every format shares stays in
-`apps/synapse/src-tauri/tauri.conf.json` (name, binary, description, icons).
+`apps/moodlight/src-tauri/tauri.conf.json` (name, binary, description, icons).
 
 | Project              | Produces                         | Owns                                                  |
 | -------------------- | -------------------------------- | ----------------------------------------------------- |
@@ -60,7 +60,7 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
    (`tools/release-version.mjs`). It rejects anything but semver (`1.2` and
    `v0.1.2` fail), writes the version into `tauri.conf.json`, `Cargo.toml`,
    the root `Cargo.lock` (through `cargo update --workspace --offline`) and
-   `apps/synapse/src-tauri/Cargo.lock` if that file still exists, then proves
+   `apps/moodlight/src-tauri/Cargo.lock` if that file still exists, then proves
    they agree with `cargo metadata --locked`. Any failure puts all four files
    back. Commit them as `chore(release): <x.y.z>`, label the PR `release` (it
    keeps the PR out of the notes) and squash-merge it.

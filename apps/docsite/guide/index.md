@@ -15,8 +15,8 @@ To install a package rather than build from the sources, see
 
 ```sh
 pnpm install
-pnpm exec nx run synapse:tauri     # the desktop application
-pnpm exec nx serve synapse         # the interface alone, in a browser
+pnpm exec nx run moodlight:tauri     # the desktop application
+pnpm exec nx serve moodlight         # the interface alone, in a browser
 ```
 
 The browser command needs no daemon and no device: it runs against an in-memory
@@ -116,7 +116,7 @@ into the desktop's colours — and how it decided, line by line.
 
 Two ways, both real:
 
-**In a browser.** `nx serve synapse` runs the whole interface against an
+**In a browser.** `nx serve moodlight` runs the whole interface against an
 in-memory backend. Every feature has to work there; it is the primary
 development mode.
 
@@ -125,8 +125,8 @@ a script that runs the real daemon against it — no hardware, no kernel module,
 no root:
 
 ```sh
-apps/synapse/src-tauri/scripts/openrazer-fake.sh start
-pnpm exec nx run synapse:tauri
+apps/moodlight/src-tauri/scripts/openrazer-fake.sh start
+pnpm exec nx run moodlight:tauri
 ```
 
 ⚠️ A fake device says yes to everything. It proves the shape of the calls and

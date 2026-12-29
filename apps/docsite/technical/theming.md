@@ -95,7 +95,7 @@ In the window, `AmbienceTheme` gives `ThemeService` the desktop's accent when
 the reader chose it and there is one, else the group's colour (APP-8). Both go
 through the same palette — hue and chroma only, the tone ladder keeps the
 lightness (APP-1) — so nothing about contrast changes. The choice is a window
-preference (`synapse.interfaceColour`), `desktop` by default.
+preference (`moodlight.interfaceColour`), `desktop` by default.
 
 ## Adding a strategy
 

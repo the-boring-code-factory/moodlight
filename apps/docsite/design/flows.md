@@ -8,7 +8,7 @@ and [usability findings](/design/usability-findings) for what is broken in it
 today.
 
 Every flow below was walked in a real Chromium against the mock backend
-(`pnpm exec nx serve synapse`) while writing this page, not inferred from
+(`pnpm exec nx serve moodlight`) while writing this page, not inferred from
 templates alone.
 
 ---
@@ -19,7 +19,7 @@ templates alone.
 Razer hardware plugged in and, in the worst case, no OpenRazer daemon running
 either.
 
-**What happens**: `initial_conductor` (`apps/synapse/src-tauri/src/razer/state.rs`)
+**What happens**: `initial_conductor` (`apps/moodlight/src-tauri/src/razer/state.rs`)
 asks the backend for devices. If there is no backend handle, or the daemon
 answers with zero devices, it returns `Conductor::default()` — **no groups at
 all**, not a group with nothing in it. The dashboard then renders its two
@@ -339,7 +339,7 @@ which of those three happened.
 **The flow that matters more than any single control**: for every kind
 except `strip`, **every control on every one of these tabs writes to
 Angular component state and nothing else** — confirmed directly, not
-inferred: no file under `apps/synapse/src/app/domains/devices/**` other than
+inferred: no file under `apps/moodlight/src/app/domains/devices/**` other than
 `strip-page.ts` references `backendApi` or calls `invoke(...)`. A user
 remaps a key, sees the new binding reflected in the list, closes the dialog,
 and nothing on the hardware has changed. **The interface gives no signal that

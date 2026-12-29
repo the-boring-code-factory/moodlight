@@ -1,4 +1,4 @@
-import { HexColor } from '@synapse-copycat/ui';
+import { HexColor } from '@moodlight/ui';
 import {
 	array,
 	boolean,
