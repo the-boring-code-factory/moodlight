@@ -21,7 +21,7 @@ zbus = { version = "5.12.0", features = ["tokio"] }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 # Reading the introspection XML for capability discovery. Already in the tree
 # through zbus, which parses the same documents to build its proxies.
-quick-xml = "0.41.0"
+quick-xml = "0.43.0"
 
 # Windows only
 [target.'cfg(target_os = "windows")'.dependencies]
