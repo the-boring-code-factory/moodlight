@@ -5,6 +5,7 @@ description = "Set the desktop wallpaper, through whatever the desktop actually 
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 serde = { workspace = true }

@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea for Moodlight, or a device you would like it to support.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you would like to do
+      description: The situation and the need, before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you picture it
+      description: Optional. A sketch, another application that does it well…
+  - type: input
+    id: device
+    attributes:
+      label: Devices involved
+      placeholder: Razer Basilisk V3, Twinkly Squares…

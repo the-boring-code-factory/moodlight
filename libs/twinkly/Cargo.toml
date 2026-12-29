@@ -5,6 +5,7 @@ description = "Discover and drive Twinkly LED devices over their local network A
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 serde = { workspace = true }
