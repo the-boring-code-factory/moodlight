@@ -36,6 +36,26 @@ That includes **rejections**: a refused command arrives as whatever the Rust
 side serialised, and trusting its shape would give the interface a group id of
 `undefined` and an offer to move a participant into "group undefined".
 
+The same rule covers the **static configuration** the interface fetches at
+start-up (`apps/moodlight/src/config/`): it is validated before the
+application is even bootstrapped, and a configuration that does not parse
+never starts it.
+
+## State lives in stores
+
+Application state sits in `@ngrx/signals` stores, filled by route resolvers
+and read by components as signals. A component does not fetch for itself, so
+two views of the same thing cannot disagree.
+
+## Components wrap the platform
+
+`libs/ui` is a small design system: every button, switch and slider the
+application uses is one of its components, themed from one place. Changing a
+look, a dependency or a behaviour then happens once, not in every page that
+draws a button. It is organised by atomic design — atoms and generic
+molecules in the library, everything that knows about devices in the
+application.
+
 ## Where things live
 
 | Path                       | What                                                 |
