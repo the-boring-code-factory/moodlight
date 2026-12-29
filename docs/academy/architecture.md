@@ -31,14 +31,17 @@ MockCommerce (localStorage, validated) ──owned()──▶ which lessons open
 ```
 
 - The content (`apps/academy/.content`, the private repository or the demo —
-  see [`content.md`](content.md)) is copied to `/content` by the build. The catalogue is parsed
+  see [`content.md`](content.md)) is copied to `/content` by the build —
+  only the catalogue and the free lessons, in every configuration
+  ([Deploying](#deploying)). The catalogue is parsed
   with valibot at load time, and `catalogue.spec.ts` checks it before it ships:
   schema, unique slugs, a price on everything for sale, and the Markdown of
   every `ready` lesson in **both** languages.
 - `Commerce` is abstract. `MockCommerce` makes every purchase succeed and keeps
   it in this browser; the course page says so ("Demo mode").
 - A locked lesson is never fetched by the page — but its file is still public.
-  That is acceptable for the mock and **not** for production (ACA-7).
+  That is acceptable for the mock and **not** for production (ACA-7): see
+  [Deploying](#deploying), which blocks it.
 
 ## What production needs
 
@@ -58,6 +61,38 @@ MockCommerce (localStorage, validated) ──owned()──▶ which lessons open
 
 The mock stays: it is how the site is built and tested without an account
 anywhere.
+
+## Deploying
+
+**No build contains a paid lesson** — `production`, `development` and
+`nx serve academy` alike. Every file of a build is public and the paywall runs
+in the browser, so a paid lesson copied into `dist/` would be a paid lesson
+given away, to a visitor of a deployed site or to whoever gets a copy of a
+local build. Every configuration ships the catalogue and the **free** lessons
+only; paid lessons are read in `academy-content/` itself, or in the studio.
+
+- The `content` target links `.content` (`content.mjs link`) and then copies
+  what may ship to `apps/academy/.public-content` (`content.mjs public`): the
+  catalogue and each lesson the catalogue marks `free`, in every language
+  written. It then checks that folder and fails if it holds any Markdown that
+  is not a free lesson of the catalogue.
+- Every configuration takes its `/content` from `.public-content`, never
+  from `.content`. A paid lesson opened in the site is simply not there: the
+  page shows its load error.
+- This holds whatever content is cloned, the private `academy-content/`
+  included, so the pre-commit hook, `nx run-many -t build` and CI need no
+  exception.
+
+**Still no deployment before ACA-7.** Paid lessons reach a buyer through the
+server of ACA-7 (Markdown in private storage, R2; videos through Mux with
+signed playback tokens), and `PaddleCommerce` replaces `MockCommerce`, which
+lets anyone "buy" a course for free. Until then, nothing deploys the academy.
+
+The lesson page binds the lesson's HTML through `[innerHTML]` and lets
+Angular's sanitizer strip scripts and handlers, which is enough while the
+lessons are the author's own Markdown. It is never wrapped in
+`bypassSecurityTrustHtml`. Lessons coming from a server or from other authors
+go through DOMPurify first.
 
 ## Rights
 

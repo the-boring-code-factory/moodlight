@@ -8,7 +8,9 @@
 		"content": {
 			"executor": "nx:run-commands",
 			"cache": false,
-			"options": { "command": "node apps/academy/content.mjs link" }
+			"options": {
+				"command": "node apps/academy/content.mjs link && node apps/academy/content.mjs public"
+			}
 		},
 		"build": {
 			"executor": "@angular/build:application",
@@ -16,7 +18,9 @@
 			"inputs": [
 				"production",
 				"^production",
-				{ "runtime": "node apps/academy/content.mjs hash" }
+				{
+					"runtime": "node apps/academy/content.mjs hash"
+				}
 			],
 			"outputs": ["{options.outputPath}"],
 			"options": {
@@ -26,15 +30,18 @@
 				"tsConfig": "apps/academy/tsconfig.app.json",
 				"inlineStyleLanguage": "scss",
 				"assets": [
-					{ "glob": "**/*", "input": "apps/academy/public" },
+					{
+						"glob": "**/*",
+						"input": "apps/academy/public"
+					},
 					{
 						"glob": "catalogue.json",
-						"input": "apps/academy/.content",
+						"input": "apps/academy/.public-content",
 						"output": "content"
 					},
 					{
 						"glob": "courses/**/*.md",
-						"input": "apps/academy/.content",
+						"input": "apps/academy/.public-content",
 						"output": "content"
 					}
 				],
@@ -68,10 +75,16 @@
 			"continuous": true,
 			"executor": "@angular/build:dev-server",
 			"dependsOn": ["content"],
-			"options": { "port": 4500 },
+			"options": {
+				"port": 4500
+			},
 			"configurations": {
-				"production": { "buildTarget": "academy:build:production" },
-				"development": { "buildTarget": "academy:build:development" }
+				"production": {
+					"buildTarget": "academy:build:production"
+				},
+				"development": {
+					"buildTarget": "academy:build:development"
+				}
 			},
 			"defaultConfiguration": "development"
 		},
@@ -84,7 +97,9 @@
 			"inputs": [
 				"default",
 				"^production",
-				{ "runtime": "node apps/academy/content.mjs hash" }
+				{
+					"runtime": "node apps/academy/content.mjs hash"
+				}
 			],
 			"outputs": ["{options.reportsDirectory}"],
 			"options": {

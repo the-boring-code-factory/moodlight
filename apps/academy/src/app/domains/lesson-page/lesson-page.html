@@ -23,6 +23,12 @@
         @if (html.error()) {
           <p role="alert">{{ i18n.t('loadError') }}</p>
         } @else if (html.hasValue()) {
+          <!--
+            Bound as is: Angular's sanitizer strips scripts and handlers, which
+            is enough while every lesson is the author's own Markdown. Never wrap
+            it in bypassSecurityTrustHtml. Once lessons come from a server or
+            from other authors, sanitize them with DOMPurify first.
+          -->
           <div class="prose" [innerHTML]="html.value()"></div>
         }
       } @else {
