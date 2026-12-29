@@ -37,8 +37,11 @@ pre-commit hook alike; `docsite:build` therefore depends on `website:build`
 ## Related
 
 - `pnpm exec nx run website:capture` retakes the site's screenshots from the app.
-- Publishing is by hand: GitHub → Actions → Website → Run workflow. Do not run
-  it without the user asking — the site is public.
+- Publishing starts by itself on a push to `main` touching `apps/website` or
+  `apps/docsite`, on a published release, or by hand (GitHub → Actions →
+  Website → Run workflow), and then waits for the maintainer's approval in the
+  `website` environment. Never approve a deployment, nor run the workflow,
+  without the user asking — the site is public.
 
 ## Stop
 

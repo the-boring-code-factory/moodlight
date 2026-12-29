@@ -11,7 +11,10 @@ allowBuilds:
   lmdb: false
   msgpackr-extract: false
   nx: true
+  # sharp and workerd come with wrangler; `pages deploy` needs neither.
+  sharp: false
   unrs-resolver: true
+  workerd: false
 onlyBuiltDependencies:
   - unrs-resolver
   - esbuild
