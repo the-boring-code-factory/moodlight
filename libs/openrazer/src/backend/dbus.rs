@@ -535,7 +535,7 @@ fn parse_methods(xml: &str) -> Result<std::collections::BTreeSet<String>, Backen
     use quick_xml::events::{BytesStart, Event};
     use quick_xml::Reader;
 
-    fn attribute(element: &BytesStart<'_>, wanted: &[u8]) -> Option<String> {
+    fn attribute(element: &BytesStart<'_>, wanted: &str) -> Option<String> {
         element
             .attributes()
             .flatten()
@@ -563,12 +563,12 @@ fn parse_methods(xml: &str) -> Result<std::collections::BTreeSet<String>, Backen
 
             Ok(Event::Start(element)) | Ok(Event::Empty(element)) => {
                 match element.name().as_ref() {
-                    b"interface" => interface = attribute(&element, b"name"),
-                    b"method" => {
+                    "interface" => interface = attribute(&element, "name"),
+                    "method" => {
                         // A method outside any interface is not addressable,
                         // so it is dropped rather than recorded namelessly.
                         if let (Some(interface), Some(method)) =
-                            (&interface, attribute(&element, b"name"))
+                            (&interface, attribute(&element, "name"))
                         {
                             methods.insert(format!("{interface}.{method}"));
                         }
@@ -577,7 +577,7 @@ fn parse_methods(xml: &str) -> Result<std::collections::BTreeSet<String>, Backen
                 }
             }
 
-            Ok(Event::End(element)) if element.name().as_ref() == b"interface" => interface = None,
+            Ok(Event::End(element)) if element.name().as_ref() == "interface" => interface = None,
 
             Ok(_) => {}
 
