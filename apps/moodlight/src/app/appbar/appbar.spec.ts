@@ -28,10 +28,11 @@ describe('AppBar', () => {
 	it('lists every fixed place', async () => {
 		await setup();
 
-		// Three places and the settings gear.
-		expect(screen.getAllByRole('button')).toHaveLength(4);
+		// Two places and the settings gear: the effect studio is hidden until
+		// it is mature (#150).
+		expect(screen.getAllByRole('button')).toHaveLength(3);
 		expect(entry('Moodlight')).toBeVisible();
-		expect(entry('Effect studio')).toBeVisible();
+		expect(screen.queryByRole('button', { name: 'Effect studio' })).toBeNull();
 		expect(entry('Background manager')).toBeVisible();
 	});
 
@@ -42,13 +43,16 @@ describe('AppBar', () => {
 			// aria-current is what a screen reader announces, and what the theme
 			// file selects on to recolour the label.
 			expect(entry('Moodlight')).toHaveAttribute('aria-current', 'page');
-			expect(entry('Effect studio')).not.toHaveAttribute('aria-current');
+			expect(entry('Background manager')).not.toHaveAttribute('aria-current');
 		});
 
 		it('marks a workspace', async () => {
-			await setup({ place: 'studio' });
+			await setup({ place: 'backgrounds' });
 
-			expect(entry('Effect studio')).toHaveAttribute('aria-current', 'page');
+			expect(entry('Background manager')).toHaveAttribute(
+				'aria-current',
+				'page',
+			);
 			expect(entry('Moodlight')).not.toHaveAttribute('aria-current');
 		});
 
@@ -71,11 +75,11 @@ describe('AppBar', () => {
 			on: { placeRequested: (place: string) => asked.push(place) },
 		});
 
-		entry('Effect studio').click();
+		entry('Background manager').click();
 		entry('Moodlight').click();
 		screen.getByRole('button', { name: 'Settings' }).click();
 
-		expect(asked).toEqual(['studio', 'home', 'settings']);
+		expect(asked).toEqual(['backgrounds', 'home', 'settings']);
 	});
 
 	it('offers the settings, at the far end', async () => {

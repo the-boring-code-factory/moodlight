@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { type Place, PLACES, SETTINGS, pathOf } from '../models/place';
+import { DESTINATIONS, type Place, SETTINGS, pathOf } from '../models/place';
 import { filter, map } from 'rxjs';
 
 /** Where the application is, read back from the address. */
@@ -22,7 +22,7 @@ export function locationOf(url: string): AppLocation {
 
 	// Matched against the table rather than a chain of comparisons, so a page
 	// added there is recognised here without anyone remembering to come back.
-	const place = [...PLACES, SETTINGS].find(
+	const place = [...DESTINATIONS, SETTINGS].find(
 		(entry) => entry.path === `/${first}`,
 	);
 

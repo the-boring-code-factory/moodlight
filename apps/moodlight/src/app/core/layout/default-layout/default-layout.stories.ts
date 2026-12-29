@@ -76,7 +76,7 @@ export const Default: Story = {
 			canvas.getByRole('button', { name: 'Moodlight' }),
 		).toBeVisible();
 		await expect(
-			canvas.getByRole('button', { name: 'Effect studio' }),
+			canvas.getByRole('button', { name: 'Background manager' }),
 		).toBeVisible();
 
 		// ⚠️ The devices are enumerated above and none of them is in the bar —

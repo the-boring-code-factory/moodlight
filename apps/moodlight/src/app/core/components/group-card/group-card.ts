@@ -12,6 +12,7 @@ import {
 	viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { STUDIO_SHOWN } from '../../models/place';
 import type {
 	Ambience,
 	Cadence,
@@ -90,6 +91,8 @@ const ARROWS: Record<Direction, string> = {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupCard {
+	/** The studio is hidden until it is mature (#150): its links go with it. */
+	protected readonly studioShown = STUDIO_SHOWN;
 	protected readonly cadences = CADENCES;
 
 	readonly status = input.required<GroupStatus>();
