@@ -84,14 +84,14 @@ The design spec is written against CSS variables; they are mapped onto the Sass
 | `--accent-dim`     | accent, lightness `-8`           | thumb active      |
 
 Derived shades use **CSS relative colour syntax**, not `sass:color`. The
-application passes `accent` as `var(--synapse-primary-color)` — a runtime
+application passes `accent` as `var(--moodlight-primary-color)` — a runtime
 reference, not a Sass colour — so `color.adjust()` and friends cannot operate on
 it. `hsl(from … )` resolves in the browser and works with both forms.
 
 This is the first component to consume the `contrast` key.
 `create-theme-dark()` defaults it to the base colour, which would paint the
 bubble primary-on-primary; the application now passes an explicit
-`--synapse-contrast-color` (white).
+`--moodlight-contrast-color` (white).
 
 ## Usage
 

@@ -5,10 +5,10 @@
 // release workflow checks (tauri.conf.json), the crate (Cargo.toml) and the
 // lock files agree:
 //
-//   apps/synapse/src-tauri/tauri.conf.json   "version"
-//   apps/synapse/src-tauri/Cargo.toml        [package] version
+//   apps/moodlight/src-tauri/tauri.conf.json   "version"
+//   apps/moodlight/src-tauri/Cargo.toml        [package] version
 //   Cargo.lock                               package "app" — through Cargo
-//   apps/synapse/src-tauri/Cargo.lock        package "app" — only if present
+//   apps/moodlight/src-tauri/Cargo.lock        package "app" — only if present
 //
 // Then `cargo metadata --locked` proves the workspace and its lock file agree.
 // Any failure puts every file back as it was.
@@ -18,7 +18,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const tauriDir = join(root, 'apps/synapse/src-tauri');
+const tauriDir = join(root, 'apps/moodlight/src-tauri');
 
 // semver.org's grammar: MAJOR.MINOR.PATCH, an optional pre-release and build.
 const SEMVER =

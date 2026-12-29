@@ -2,12 +2,12 @@
 
 Four suites, each covering something the others structurally cannot.
 
-| Suite                           | Runs in       | Catches                                 |
-| ------------------------------- | ------------- | --------------------------------------- |
-| `nx run-many -t test`           | jsdom         | logic, state, component behaviour       |
-| `nx run synapse:test-storybook` | real Chromium | layout, focus, drag, computed styles    |
-| `cargo test`                    | native        | the engine, the compositor, persistence |
-| the fake daemon                 | native + DBus | the Rust ↔ OpenRazer conversation       |
+| Suite                             | Runs in       | Catches                                 |
+| --------------------------------- | ------------- | --------------------------------------- |
+| `nx run-many -t test`             | jsdom         | logic, state, component behaviour       |
+| `nx run moodlight:test-storybook` | real Chromium | layout, focus, drag, computed styles    |
+| `cargo test`                      | native        | the engine, the compositor, persistence |
+| the fake daemon                   | native + DBus | the Rust ↔ OpenRazer conversation       |
 
 ## Why Storybook is a second suite
 
@@ -50,7 +50,7 @@ OpenRazer ships a fake driver. `scripts/openrazer-fake.sh` runs the _real_
 daemon against it — no hardware, no kernel module, no root:
 
 ```sh
-apps/synapse/src-tauri/scripts/openrazer-fake.sh start
+apps/moodlight/src-tauri/scripts/openrazer-fake.sh start
 ```
 
 This is what made the Rust backend developable at all, and it immediately found

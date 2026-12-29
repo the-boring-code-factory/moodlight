@@ -48,7 +48,7 @@ export function parsedValue<TSchema extends AnySchema>(
 	if (result.success) return result.output;
 
 	console.warn(
-		`[synapse] ${what} answered in a shape this build does not read — ${describe(result.issues[0])}`,
+		`[moodlight] ${what} answered in a shape this build does not read — ${describe(result.issues[0])}`,
 		value,
 	);
 	return undefined;
@@ -73,7 +73,7 @@ export function parsedList<TSchema extends AnySchema>(
 ): InferOutput<TSchema>[] {
 	if (!Array.isArray(value)) {
 		console.warn(
-			`[synapse] ${what} answered ${value === null ? 'null' : typeof value} where a list was expected`,
+			`[moodlight] ${what} answered ${value === null ? 'null' : typeof value} where a list was expected`,
 			value,
 		);
 		return [];
@@ -95,7 +95,7 @@ export function parsedList<TSchema extends AnySchema>(
 		// The count first, because "3 of 8" is the number that says whether
 		// this is one odd record or the contract having moved underneath us.
 		console.warn(
-			`[synapse] dropped ${dropped.length} of ${value.length} from ${what} — ${dropped.join('; ')}`,
+			`[moodlight] dropped ${dropped.length} of ${value.length} from ${what} — ${dropped.join('; ')}`,
 		);
 	}
 

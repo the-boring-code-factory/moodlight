@@ -2,14 +2,14 @@
 
 Thin, deliberately. These six cover the group/ambience engine end to end —
 the one feature that's actually finished (see `features.md` §1). Written
-against the browser/mock path first, since that's what `synapse-e2e` runs
+against the browser/mock path first, since that's what `moodlight-e2e` runs
 against; Tauri+fake-daemon equivalents noted where behaviour differs.
 Refine as needed — a criterion that turns out wrong is cheap to fix; you
 sitting idle waiting for the full inventory is not.
 
-Source for all of this: `apps/synapse/src/app/domains/dashboard-page/`,
+Source for all of this: `apps/moodlight/src/app/domains/dashboard-page/`,
 `core/components/{group-card,participant-card,new-group-dialog,device-dialog}`,
-`core/stores/application-store.ts`, `apps/synapse/src-tauri/src/razer/state.rs`.
+`core/stores/application-store.ts`, `apps/moodlight/src-tauri/src/razer/state.rs`.
 
 ---
 
@@ -31,7 +31,7 @@ Source for all of this: `apps/synapse/src/app/domains/dashboard-page/`,
 - [ ] Submitting a non-empty name creates the group; it appears on the dashboard, empty and **stopped**, with a still colour ambience (`still('#00ff00')` is the default set by `dashboard-page.ts`).
 - [ ] Submitting an empty name is refused (the dialog's submit is disabled, and `onSubmit` no-ops on a blank/whitespace-only name) — no group is created.
 - [ ] Cancelling the dialog creates nothing.
-- [ ] The new group persists across a reload (Tauri+fake daemon only — written to `$XDG_CONFIG_HOME/synapse/groups.json` on every change; not applicable in browser/mock, which has no persistence).
+- [ ] The new group persists across a reload (Tauri+fake daemon only — written to `$XDG_CONFIG_HOME/moodlight/groups.json` on every change; not applicable in browser/mock, which has no persistence).
 
 ## 3. Assign a participant to a group, and move it between groups
 

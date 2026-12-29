@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const site = join(root, 'dist/apps/synapse/browser');
+const site = join(root, 'dist/apps/moodlight/browser');
 const out = join(root, 'apps/website/public/screenshots');
 
 const types = {

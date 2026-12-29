@@ -37,9 +37,9 @@ You need Git, Node.js 22 or later, pnpm, Rust and the [system libraries Tauri as
 
 ```sh
 git clone https://github.com/the-boring-code-factory/moodlight.git
-cd synapse-copycat
+cd moodlight
 pnpm install
-pnpm exec nx run synapse:tauri
+pnpm exec nx run moodlight:tauri
 ```
 
-To look around without any device, run `pnpm exec nx serve synapse` instead and open `http://localhost:4200`.
+To look around without any device, run `pnpm exec nx serve moodlight` instead and open `http://localhost:4200`.

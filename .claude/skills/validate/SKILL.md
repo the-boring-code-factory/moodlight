@@ -33,7 +33,7 @@ change. Do not work around it by editing code.
 | Anything in `src-tauri/`         | the Rust block below — **Nx will not run it**                |
 | A backend contract (either side) | Rust block **and** TS block **and** both run modes           |
 | SCSS / theming                   | Storybook — tests will not catch an unthemed component       |
-| Routing, bootstrap, config       | `pnpm exec nx serve synapse` and load the page               |
+| Routing, bootstrap, config       | `pnpm exec nx serve moodlight` and load the page             |
 
 `affected` compares against the base branch. On a branch with no upstream yet it
 can behave oddly — fall back to `run-many` if the affected set looks empty when
@@ -65,7 +65,7 @@ pnpm exec tsc -p libs/ui/tsconfig.lib.json --noEmit
 report green on a change that does not compile.
 
 ```sh
-cd apps/synapse/src-tauri
+cd apps/moodlight/src-tauri
 cargo check
 cargo clippy --all-targets
 cargo test                # currently no tests exist in this crate
@@ -80,10 +80,10 @@ explicitly in your report instead of implying the change is verified.
 ## 4. Visual and runtime checks
 
 ```sh
-pnpm exec nx run synapse:storybook   # :4400 — the only check for theming
-pnpm exec nx serve synapse           # :4200 — browser mode, mock backend
-pnpm exec nx run synapse:tauri       # desktop mode, real backend + OpenRazer daemon
-pnpm exec nx e2e synapse-e2e         # Playwright (targets inferred by plugin)
+pnpm exec nx run moodlight:storybook   # :4400 — the only check for theming
+pnpm exec nx serve moodlight           # :4200 — browser mode, mock backend
+pnpm exec nx run moodlight:tauri       # desktop mode, real backend + OpenRazer daemon
+pnpm exec nx e2e moodlight-e2e         # Playwright (targets inferred by plugin)
 ```
 
 A component missing its entry in `libs/ui/src/styles/sdk/ui.scss` renders with

@@ -15,8 +15,8 @@
 		"skipDefaultLibCheck": true,
 		"baseUrl": ".",
 		"paths": {
-			"@synapse-copycat/backend-api": ["libs/backend-api/src/index.ts"],
-			"@synapse-copycat/ui": ["libs/ui/src/index.ts"]
+			"@moodlight/backend-api": ["libs/backend-api/src/index.ts"],
+			"@moodlight/ui": ["libs/ui/src/index.ts"]
 		},
 		"strict": false,
 		"noUncheckedSideEffectImports": false,

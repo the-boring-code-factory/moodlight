@@ -10,7 +10,7 @@ side do not check each other — `BackendCommands` is hand-written and nothing
 verifies it against the Rust handlers. That divergence has already happened once
 in this repo (see the warning at the end), so follow every step.
 
-Read `apps/synapse/src-tauri/AGENTS.md` for the architecture before starting.
+Read `apps/moodlight/src-tauri/AGENTS.md` for the architecture before starting.
 
 ## The pipeline
 
@@ -146,7 +146,7 @@ export type BackendCommands = {
 ```
 
 `Mock` is derived from `BackendCommands`, so TypeScript will now point at the
-mock in `apps/synapse/src/app/app.config.ts` if it is incomplete. Fill it in —
+mock in `apps/moodlight/src/app/app.config.ts` if it is incomplete. Fill it in —
 that mock is what keeps the app developable in a browser without a device.
 
 ### 7. Validate at runtime — mandatory
@@ -160,14 +160,14 @@ two `// TODO: write wrapper here + validator` comments.
 ## Verify
 
 ```sh
-cd apps/synapse/src-tauri
+cd apps/moodlight/src-tauri
 cargo check
 cargo clippy --all-targets
 
 cd -
-pnpm exec nx test synapse backend-api
-pnpm exec nx run synapse:tauri     # real backend — needs the OpenRazer daemon
-pnpm exec nx serve synapse         # mock path — must still work
+pnpm exec nx test moodlight backend-api
+pnpm exec nx run moodlight:tauri     # real backend — needs the OpenRazer daemon
+pnpm exec nx serve moodlight         # mock path — must still work
 ```
 
 Both modes must pass. A capability that works in Tauri but breaks the browser

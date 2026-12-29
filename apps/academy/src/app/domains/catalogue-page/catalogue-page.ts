@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button } from '@synapse-copycat/ui';
+import { Button } from '@moodlight/ui';
 import { InstructorCard } from '../../core/components/instructor-card/instructor-card';
 import { I18n } from '../../core/i18n/i18n';
 import { CatalogueStore } from '../../core/stores/catalogue-store';

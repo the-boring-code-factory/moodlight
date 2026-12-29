@@ -16,7 +16,7 @@ machine, with no Razer peripheral and no OpenRazer daemon.
 A feature that only works in Tauri mode is **not done**. Concretely, before you
 call anything finished:
 
-- `pnpm exec nx serve synapse` renders and behaves correctly in a plain browser
+- `pnpm exec nx serve moodlight` renders and behaves correctly in a plain browser
 - the Storybook story renders with real data flowing through the store
 - the specs run without a daemon
 
@@ -109,7 +109,7 @@ likely to be wrong.
 
 Three steps, in this order:
 
-1. **Rust** — implement and register it (`apps/synapse/src-tauri/AGENTS.md`).
+1. **Rust** — implement and register it (`apps/moodlight/src-tauri/AGENTS.md`).
 2. **`models/backend-commands.ts`** — add the entry using the wire shape:
 
 ```ts
@@ -139,7 +139,7 @@ _Snapshot 2026-08-11. These are design limits to be aware of, not bugs to fix
 en masse. Fix one when a feature actually needs it._
 
 1. **The fixture is duplicated five times** — inline in
-   `apps/synapse/src/app/app.config.ts`, and again in `application-store.spec.ts`,
+   `apps/moodlight/src/app/app.config.ts`, and again in `application-store.spec.ts`,
    `app.spec.ts`, `default-layout.spec.ts`, `backend-api.spec.ts`. They have
    already diverged (different devices, different shapes, one of them invalid).
    When you next touch two of them, extract a shared fixture instead.
@@ -147,7 +147,7 @@ en masse. Fix one when a feature actually needs it._
 2. **Storybook bypasses the mock entirely.** `dashboard-page.stories.ts`
    substitutes `ApplicationStore` with a hand-built `signalStore`, so no story
    currently exercises `withMock` or the store's mapping. Note that
-   `apps/synapse/.storybook/preview.ts` is **empty** — a global
+   `apps/moodlight/.storybook/preview.ts` is **empty** — a global
    `applicationConfig` decorator providing `provideBackendApi(withMock(…))`
    there would give every story the mock for free.
 
@@ -175,4 +175,4 @@ en masse. Fix one when a feature actually needs it._
 
 5. **The declared commands do not exist in Rust.** `devices` and `modules` are
    registered nowhere — `lib.rs` exposes `run_capability` and `list_devices`.
-   Mock mode works; Tauri mode does not. See `apps/synapse/src-tauri/AGENTS.md`.
+   Mock mode works; Tauri mode does not. See `apps/moodlight/src-tauri/AGENTS.md`.

@@ -1,5 +1,5 @@
 {
-	"name": "@synapse-copycat/source",
+	"name": "@moodlight/source",
 	"version": "0.0.0",
 	"license": "MIT",
 	"scripts": {
@@ -10,8 +10,8 @@
 		"docs:dev": "vitepress dev apps/docsite",
 		"docs:build": "vitepress build apps/docsite",
 		"docs:preview": "vitepress preview apps/docsite",
-		"build-storybook": "nx run synapse:build-storybook",
-		"test-storybook": "nx run synapse:test-storybook",
+		"build-storybook": "nx run moodlight:build-storybook",
+		"test-storybook": "nx run moodlight:test-storybook",
 		"chromatic": "chromatic",
 		"release:version": "node tools/release-version.mjs"
 	},
