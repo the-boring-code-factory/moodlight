@@ -73,3 +73,11 @@ pnpm exec nx run moodlight:tauri
 ```
 
 To look around without any device, run `pnpm exec nx serve moodlight` instead and open `http://localhost:4200`.
+
+## Support Moodlight
+
+Moodlight is free and will stay free. If it lights up your desk, a donation pays for the time it takes: more devices, testing on real hardware, and keeping the packages up to date.
+
+<!-- Liberapay's own button, served from this site rather than theirs, so a visit makes no request to anyone else. -->
+
+<a href="https://liberapay.com/Ahryman40k/donate"><img src="/liberapay-donate.svg" alt="Donate using Liberapay" width="83" height="30"></a>

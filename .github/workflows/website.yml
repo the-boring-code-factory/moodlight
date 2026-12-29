@@ -3,20 +3,19 @@ name: Website
 # Publishes the product website to Cloudflare Pages (project "moodlight", served at moodlight.pages.dev or
 # the address Cloudflare assigned it).
 #
-# Automatic, but gated (#13): a push to main that touches the site or the docs,
-# a published release (so the download page follows it), or a run by hand all
+# Automatic, but gated (#13): a push to main that touches the site, a
+# published release (so the download page follows it), or a run by hand all
 # start it, and the job then waits in the "website" environment until its
 # required reviewer approves — GitHub notifies them by e-mail. Nothing goes
 # live without that approval, so an intermediate state of the site is never
-# published by accident. Needs two repository secrets: CLOUDFLARE_API_TOKEN, a
-# token with the single permission "Cloudflare Pages: Edit", and
-# CLOUDFLARE_ACCOUNT_ID.
+# published by accident. Needs two secrets of that environment, readable by
+# no other job (#81): CLOUDFLARE_API_TOKEN, a token with the single
+# permission "Cloudflare Pages: Edit", and CLOUDFLARE_ACCOUNT_ID.
 on:
   push:
     branches: [main]
     paths:
       - 'apps/website/**'
-      - 'apps/docsite/**'
       - '.github/workflows/website.yml'
   release:
     types: [published]
