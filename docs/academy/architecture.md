@@ -6,26 +6,23 @@ The paid-courses site: `apps/academy`. Requirements ACA-1 to ACA-14 in
 
 ## Decisions
 
-Taken with the maintainer on 2026-12-25.
+Taken with the maintainer on 2026-12-25. The business ones — the model, the
+payment provider and why, the legal notes — are in the private
+`academy-content` repository, as `business.md` ([`content.md`](content.md)).
+What the code needs to know: courses are sold one at a time, through
+**Paddle** as merchant of record (`core/commerce/commerce.ts`).
 
-| Decision          | Choice                                   | Why                                                                                                                                                                                                                   |
-| ----------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Business model    | One course at a time, plus bundles later | The model of Total TypeScript and Decoded Frontend. A course sells for years; a subscription asks for new content every month.                                                                                        |
-| Payments          | **Paddle**, as merchant of record        | The seller is in Alberta. EU VAT is owed from the first sale to an EU consumer (no threshold for a non-EU seller), and US sales tax varies by state. A merchant of record is the legal seller and collects all of it. |
-| Not Lemon Squeezy | —                                        | Stripe closes it on 2027-03-31; it takes no new stores.                                                                                                                                                               |
-| Not Patreon       | Possible later as a support channel only | 10 % platform fee plus processing, no course structure (progress, exercises), the audience stays on Patreon.                                                                                                          |
-| Languages         | French and English from the start        | Runtime switching (`core/i18n/i18n.ts`), not Angular's build-time i18n: one build, and switching keeps the page.                                                                                                      |
-| Format            | Video + full text + exercise, per lesson | The text stands alone; a lesson can ship before its video.                                                                                                                                                            |
-| Location          | A new Nx app in this monorepo            | It reuses `libs/ui` (buttons, `ThemeService`) and the brand of `apps/website`.                                                                                                                                        |
-
-⚠️ Not legal advice. Before the first sale: confirm the GST small-supplier
-status with an accountant, and write the privacy policy (Alberta PIPA) and the
-newsletter consent (CASL).
+| Decision  | Choice                                   | Why                                                                                                              |
+| --------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Languages | French and English from the start        | Runtime switching (`core/i18n/i18n.ts`), not Angular's build-time i18n: one build, and switching keeps the page. |
+| Format    | Video + full text + exercise, per lesson | The text stands alone; a lesson can ship before its video.                                                       |
+| Location  | A new Nx app in this monorepo            | It reuses `libs/ui` (buttons, `ThemeService`) and the brand of `apps/website`.                                   |
 
 ## How it works today (browser/mock)
 
 ```
 catalogue.json ──valibot──▶ CatalogueStore ──▶ catalogue / course / lesson pages
+instructor.json ─valibot──▶ CatalogueStore ──▶ instructor card, About page
 <course>/<lang>/<lesson>.md ──fetch──▶ lesson page (marked → HTML)
 MockCommerce (localStorage, validated) ──owned()──▶ which lessons open
 ```

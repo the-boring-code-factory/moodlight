@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../i18n/i18n';
-import { INSTRUCTOR } from '../../../models/instructor';
+import { CatalogueStore } from '../../stores/catalogue-store';
 
 /** Who teaches, in a few lines, with a link to the whole story. */
 @Component({
@@ -13,5 +13,5 @@ import { INSTRUCTOR } from '../../../models/instructor';
 })
 export class InstructorCard {
 	protected readonly i18n = inject(I18n);
-	protected readonly me = INSTRUCTOR;
+	protected readonly me = inject(CatalogueStore).instructor;
 }

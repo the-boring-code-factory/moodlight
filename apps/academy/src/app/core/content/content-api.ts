@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { safeParse, summarize } from 'valibot';
 import { Catalogue, type Lang } from '../../models/catalogue';
+import { Instructor } from '../../models/instructor';
 
 /**
  * The only gateway to the course content.
@@ -21,6 +22,19 @@ export class ContentApi {
 		const result = safeParse(Catalogue, await response.json());
 		if (!result.success) {
 			throw new Error(`catalogue: invalid\n${summarize(result.issues)}`);
+		}
+		return result.output;
+	}
+
+	/** Who teaches: shipped beside the catalogue, from the same content. */
+	async instructor(): Promise<Instructor> {
+		const response = await fetch('/content/instructor.json');
+		if (!response.ok) {
+			throw new Error(`instructor: HTTP ${response.status}`);
+		}
+		const result = safeParse(Instructor, await response.json());
+		if (!result.success) {
+			throw new Error(`instructor: invalid\n${summarize(result.issues)}`);
 		}
 		return result.output;
 	}

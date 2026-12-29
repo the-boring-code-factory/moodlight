@@ -41,6 +41,11 @@
 						"output": "content"
 					},
 					{
+						"glob": "instructor.json",
+						"input": "apps/academy/.public-content",
+						"output": "content"
+					},
+					{
 						"glob": "courses/**/*.md",
 						"input": "apps/academy/.public-content",
 						"output": "content"
