@@ -1,6 +1,6 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { StorybookConfig } from '@storybook/angular';
+import type { StorybookConfig } from '@storybook/angular-vite';
 
 const config: StorybookConfig = {
 	stories: [
@@ -10,15 +10,23 @@ const config: StorybookConfig = {
 	addons: [
 		await getAbsolutePath('@chromatic-com/storybook'),
 		await getAbsolutePath('@storybook/addon-docs'),
-		await getAbsolutePath('@storybook/addon-coverage'),
+		await getAbsolutePath('@storybook/addon-vitest'),
 	],
 	framework: {
-		name: await getAbsolutePath('@storybook/angular'),
+		name: await getAbsolutePath('@storybook/angular-vite'),
 		options: {
-			builder: {
-				viteConfigPath: 'vite.config.mts',
-			},
+			// Relative to the workspace root, where Nx runs the builder.
+			tsconfig: 'apps/synapse/.storybook/tsconfig.json',
+			// `vite.config.mts` next to this folder is the unit tests' (jsdom);
+			// the framework brings its own Angular compiler, so load none.
+			builder: { viteConfigPath: null },
 		},
+	},
+	// The framework does not read tsconfig `paths`: without this, the
+	// `@synapse-copycat/*` aliases do not resolve.
+	viteFinal: async (config) => {
+		const { mergeConfig } = await import('vite');
+		return mergeConfig(config, { resolve: { tsconfigPaths: true } });
 	},
 	// ⚠️ `'../public'`, **not** `'..'`. Serving the project root swept the whole
 	// of `apps/synapse/` into the static build — including `src-tauri/target/`,
@@ -33,10 +41,6 @@ const config: StorybookConfig = {
 };
 
 export default config;
-
-// To customize your Vite configuration you can use the viteFinal field.
-// Check https://storybook.js.org/docs/react/builders/vite#configuration
-// and https://nx.dev/recipes/storybook/custom-builder-configs
 
 async function getAbsolutePath(value: string): Promise<string> {
 	if (!import.meta.resolve) {

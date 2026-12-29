@@ -8,8 +8,8 @@ import {
 	withMock,
 } from '@synapse-copycat/backend-api';
 import type { Device } from '@synapse-copycat/backend-api';
-import { applicationConfig, moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import { applicationConfig, moduleMetadata } from '@storybook/angular-vite';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { type DeviceDetail, DeviceDialog } from './device-dialog';
 
@@ -22,7 +22,7 @@ import { type DeviceDetail, DeviceDialog } from './device-dialog';
 	selector: 'device-dialog-story-host',
 	template: '<button type="button" (click)="show()">Inspect</button>',
 })
-export class DeviceDialogStoryHost {
+class DeviceDialogStoryHost {
 	readonly #dialog = inject(Dialog);
 	detail!: DeviceDetail;
 

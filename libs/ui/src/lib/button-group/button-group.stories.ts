@@ -1,6 +1,9 @@
 import { Component, signal } from '@angular/core';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import {
+	componentWrapperDecorator,
+	moduleMetadata,
+} from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { ButtonGroup, type ButtonGroupOption } from './button-group';
 
@@ -79,7 +82,7 @@ export const Disabled: Story = {
 		</p>
 	`,
 })
-export class ButtonGroupStoryHost {
+class ButtonGroupStoryHost {
 	readonly rates = RATES;
 	readonly rate = signal('1000');
 }

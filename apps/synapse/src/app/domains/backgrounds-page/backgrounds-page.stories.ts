@@ -5,7 +5,7 @@ import {
 	type Meta,
 	moduleMetadata,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import {
 	type Mock,
 	mockGroups,
@@ -47,7 +47,7 @@ const backend = (show: Partial<Slideshow> = {}): Mock => ({
 	imports: [BackgroundsPage],
 	template: '@if (ready()) { <backgrounds-page /> }',
 })
-export class BackgroundsPageStoryHost {
+class BackgroundsPageStoryHost {
 	readonly #store = inject(ApplicationStore);
 	protected readonly ready = signal(false);
 

@@ -1,5 +1,9 @@
 import { Component, signal } from '@angular/core';
-import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular';
+import {
+	type Meta,
+	moduleMetadata,
+	type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { CellGrid } from './cell-grid';
 
@@ -17,7 +21,7 @@ import { CellGrid } from './cell-grid';
 		<p data-testid="count">{{ count() }} chosen</p>
 	`,
 })
-export class CellGridStoryHost {
+class CellGridStoryHost {
 	readonly labels = [
 		...'QWERTYUI'.split(''),
 		...'ASDFGHJK'.split(''),

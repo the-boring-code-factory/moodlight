@@ -1,5 +1,9 @@
 import { Component } from '@angular/core';
-import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular';
+import {
+	type Meta,
+	moduleMetadata,
+	type StoryObj,
+} from '@storybook/angular-vite';
 // `storybook/test` re-exports @testing-library/dom, but *instrumented*: each
 // query and event shows up as a replayable step in the Interactions panel.
 // Importing @testing-library/angular directly here loses that, which is what
@@ -11,19 +15,19 @@ import { PageBarComponent, type PageBarDescriptor } from './page-bar';
 	selector: 'customize-panel',
 	template: '<p>Customize panel</p>',
 })
-export class CustomizePanelStub {}
+class CustomizePanelStub {}
 
 @Component({
 	selector: 'lighting-panel',
 	template: '<p>Lighting panel</p>',
 })
-export class LightingPanelStub {}
+class LightingPanelStub {}
 
 @Component({
 	selector: 'power-panel',
 	template: '<p>Power panel</p>',
 })
-export class PowerPanelStub {}
+class PowerPanelStub {}
 
 const DESCRIPTOR: PageBarDescriptor = [
 	{ title: 'customize', component: CustomizePanelStub },
@@ -156,7 +160,7 @@ export const Keyboard: Story = {
 		</div>
 	`,
 })
-export class PageBarStoryHost {
+class PageBarStoryHost {
 	readonly descriptor = DESCRIPTOR;
 }
 

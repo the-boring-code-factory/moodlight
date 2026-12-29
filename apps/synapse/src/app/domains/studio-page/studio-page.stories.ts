@@ -9,7 +9,7 @@ import {
 	applicationConfig,
 	type Meta,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { StudioPage } from './studio-page';
 

@@ -1,6 +1,9 @@
 import { Component, signal } from '@angular/core';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import {
+	componentWrapperDecorator,
+	moduleMetadata,
+} from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { TemperatureSlider } from './temperature-slider';
 
@@ -54,7 +57,7 @@ export const Disabled: Story = { args: { disabled: true } };
 		</p>
 	`,
 })
-export class TemperatureStoryHost {
+class TemperatureStoryHost {
 	readonly kelvin = signal(5000);
 }
 

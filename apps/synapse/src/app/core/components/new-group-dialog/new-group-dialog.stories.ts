@@ -1,7 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Component, inject, signal } from '@angular/core';
-import { moduleMetadata } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import { moduleMetadata } from '@storybook/angular-vite';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { NewGroupDialog } from './new-group-dialog';
 
@@ -17,7 +17,7 @@ import { NewGroupDialog } from './new-group-dialog';
 		<pre data-testid="answer">{{ answer() }}</pre>
 	`,
 })
-export class NewGroupDialogStoryHost {
+class NewGroupDialogStoryHost {
 	readonly #dialog = inject(Dialog);
 	readonly answer = signal('—');
 

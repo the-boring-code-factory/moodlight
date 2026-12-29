@@ -4,8 +4,8 @@ import {
 	computed,
 	signal,
 } from '@angular/core';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { contrastRatio } from './oklch';
 import { createPalette, type ThemeRole, type ThemeTone } from './palette';
 
@@ -89,7 +89,7 @@ const SWATCHES: ReadonlyArray<ThemeRole> = [
 		.pair { display: flex; justify-content: space-between; padding: 0.5rem 0.75rem; border-radius: 0.25rem; }
 	`,
 })
-export class PaletteStoryHost {
+class PaletteStoryHost {
 	protected readonly swatches = SWATCHES;
 
 	protected readonly source = signal('#00ff00');

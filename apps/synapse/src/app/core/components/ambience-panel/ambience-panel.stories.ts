@@ -5,8 +5,8 @@ import {
 	type Ambience,
 	still,
 } from '@synapse-copycat/backend-api';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AmbiencePanel } from './ambience-panel';
 
@@ -121,7 +121,7 @@ export const Disabled: Story = {
 		>
 	`,
 })
-export class AmbiencePanelStoryHost {
+class AmbiencePanelStoryHost {
 	readonly ambience = signal<Ambience>(still('#00ff00'));
 }
 

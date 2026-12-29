@@ -3,7 +3,7 @@ import {
 	applicationConfig,
 	type Meta,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { MEDIA_DEVICES } from '../../media/media-devices';
 import { CameraPanel } from './camera-panel';

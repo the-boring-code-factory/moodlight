@@ -10,7 +10,7 @@ import {
 	applicationConfig,
 	type Meta,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { ApplicationStore } from '../../stores/application-store';
 import { DefaultLayout } from './default-layout';

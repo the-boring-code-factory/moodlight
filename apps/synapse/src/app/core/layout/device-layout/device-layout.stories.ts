@@ -1,7 +1,7 @@
 import type { Device } from '@synapse-copycat/backend-api';
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Component, signal } from '@angular/core';
-import { moduleMetadata } from '@storybook/angular';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { BrightnessPanelComponent } from '../../components/brightness-panel/brightness-panel';
 import { EffectsPanel } from '../../components/effects-panel/effects-panel';
@@ -103,7 +103,7 @@ export const OnePanel: Story = {
 		</device-layout>
 	`,
 })
-export class DeviceLayoutStoryHost {
+class DeviceLayoutStoryHost {
 	readonly device = DEVICE;
 	readonly effect = signal<'spectrum' | 'breathe'>('spectrum');
 }

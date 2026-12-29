@@ -61,8 +61,6 @@ vitest.config.*.timestamp*
 
 storybook-static
 
-documentation.json
-
 .nx/migrate-runs
 
 .claude/worktrees

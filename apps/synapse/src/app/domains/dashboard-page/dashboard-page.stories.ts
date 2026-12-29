@@ -13,7 +13,7 @@ import {
 	moduleMetadata,
 	type Meta,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { DashboardPage } from './dashboard-page';
@@ -72,7 +72,7 @@ const backend = (participants: string[]): Mock => ({
 	imports: [DashboardPage],
 	template: '@if (ready()) { <dashboard-page /> }',
 })
-export class DashboardPageStoryHost {
+class DashboardPageStoryHost {
 	readonly #store = inject(ApplicationStore);
 	protected readonly ready = signal(false);
 
