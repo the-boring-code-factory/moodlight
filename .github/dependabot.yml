@@ -1,0 +1,41 @@
+# Weekly update PRs for the three dependency trees. Minor and patch bumps are
+# grouped into one PR per ecosystem; a major bump keeps its own PR, because it
+# is the one that needs reading.
+version: 2
+
+updates:
+  # The actions are pinned by commit SHA; Dependabot moves the SHA and the
+  # `# vX.Y.Z` comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      npm:
+        update-types:
+          - minor
+          - patch
+
+  # The root Cargo.toml is the workspace; its Cargo.lock covers every crate.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      cargo:
+        update-types:
+          - minor
+          - patch

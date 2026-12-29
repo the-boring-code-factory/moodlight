@@ -631,6 +631,17 @@ maintainer should not have to repeat it.
 - Keep unrelated concerns in separate commits. A reformat and a behaviour change
   in the same diff cannot be reviewed.
 
+### CI and dependency updates
+
+- `.github/workflows/ci.yml` runs `nx affected` on every push and pull request.
+  Started by hand (`gh workflow run ci.yml --ref <branch>`), it runs
+  `nx run-many` over the whole workspace instead. It runs no Rust.
+- Every action is pinned to a full commit SHA with a `# vX.Y.Z` comment. Never
+  write `@v4` or `@main` — copy the SHA of the release you mean.
+- `.github/dependabot.yml` opens weekly PRs for Actions, npm and cargo, minor
+  and patch bumps grouped per ecosystem. The root `Cargo.lock` is the only one:
+  `src-tauri` is a workspace member and has none of its own.
+
 ---
 
 ## 13. Known issues — do not be surprised by these
