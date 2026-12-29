@@ -80,7 +80,7 @@
 		"@vitest/coverage-v8": "4.1.10",
 		"@vitest/ui": "4.1.10",
 		"angular-eslint": "22.1.0",
-		"chromatic": "^18.2.0",
+		"chromatic": "^19.0.3",
 		"eslint": "^9.39.5",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-biome": "^0.9.21",
