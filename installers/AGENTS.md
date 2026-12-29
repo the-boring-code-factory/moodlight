@@ -56,6 +56,9 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
 
 ## Releasing
 
+The whole sequence, from the milestone to the bookkeeping after, and the
+traps met on the way: the `release` skill (`.claude/skills/release/`).
+
 1. `pnpm release:version <x.y.z>` on a branch from `main`
    (`tools/release-version.mjs`). It rejects anything but semver (`1.2` and
    `v0.1.2` fail), writes the version into `tauri.conf.json`, `Cargo.toml`,
