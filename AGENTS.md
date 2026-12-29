@@ -667,10 +667,12 @@ _Snapshot taken 2026-08-13 on branch `10-integrate-ai`. Fix them deliberately,
 not as drive-by changes. Delete an entry once it is resolved — a stale list is
 worse than no list._
 
-1. **Node and pnpm versions are not pinned** — local Node `v26` / pnpm `v11`,
-   `engines` says node `>=22` and pnpm `>=10.13.0`, CI pins node `24` and
-   pnpm `10`, and `@types/node` is `18.16.9`. No `.nvmrc`, no `packageManager`
-   field.
+1. **Node and pnpm versions are only loosely pinned** — `engines` says node
+   `>=24.24.0` and pnpm `>=10.13.0`, CI pins node `24.24` and pnpm `10`, and
+   `@types/node` is 26. No `.nvmrc`, no `packageManager` field. ⚠️ Node 24.24
+   is a real floor: below it, `util.inspect` loops on the source-map paths of
+   Analog 3 and three store specs fail with `RangeError: Invalid string
+length` (nodejs/node#64022).
 2. **Type-aware linting is off** — see §11.
 3. **Leftover `.husky/`** directory although lefthook is the real hook manager.
    `core.hooksPath` points at `.husky/_`, where lefthook has installed its own

@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 24.24
           cache: 'pnpm'
 
       # --ignore-scripts: the postinstall only fetches Playwright's browser.
