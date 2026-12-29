@@ -9,6 +9,7 @@
 		"build": {
 			"executor": "@angular/build:application",
 			"outputs": ["{options.outputPath}"],
+			"defaultConfiguration": "production",
 			"options": {
 				"outputPath": "dist/apps/synapse",
 				"browser": "apps/synapse/src/main.ts",
@@ -42,7 +43,10 @@
 					"outputHashing": "all",
 					"optimization": {
 						"scripts": true,
-						"styles": { "minify": true, "inlineCritical": false },
+						"styles": {
+							"minify": true,
+							"inlineCritical": false
+						},
 						"fonts": true
 					},
 					"fileReplacements": [
@@ -57,8 +61,7 @@
 					"extractLicenses": false,
 					"sourceMap": true
 				}
-			},
-			"defaultConfiguration": "production"
+			}
 		},
 		"tauri": {
 			"executor": "nx:run-commands",
@@ -69,6 +72,10 @@
 		"serve": {
 			"continuous": true,
 			"executor": "@angular/build:dev-server",
+			"defaultConfiguration": "development",
+			"readyWhen": {
+				"signal": true
+			},
 			"configurations": {
 				"production": {
 					"buildTarget": "synapse:build:production"
@@ -76,8 +83,7 @@
 				"development": {
 					"buildTarget": "synapse:build:development"
 				}
-			},
-			"defaultConfiguration": "development"
+			}
 		},
 		"extract-i18n": {
 			"executor": "@angular/build:extract-i18n",
@@ -85,19 +91,22 @@
 				"buildTarget": "synapse:build"
 			}
 		},
-		"lint": {
-			"executor": "@nx/eslint:lint"
-		},
 		"test": {
-			"executor": "@nx/vitest:test",
-			"outputs": ["{options.reportsDirectory}"],
+			"outputs": [
+				"{projectRoot}/{options.coverage.reportsDirectory}",
+				"{workspaceRoot}/coverage/apps/synapse"
+			],
 			"options": {
-				"reportsDirectory": "{projectRoot}/../../coverage/apps/synapse"
+				"coverage.reportsDirectory": "../../coverage/apps/synapse"
 			}
 		},
 		"serve-static": {
 			"continuous": true,
 			"executor": "@nx/web:file-server",
+			"readyWhen": {
+				"signal": true
+			},
+			"dependsOn": ["build"],
 			"options": {
 				"buildTarget": "synapse:build",
 				"port": 4200,
@@ -107,6 +116,7 @@
 		},
 		"storybook": {
 			"executor": "@storybook/angular:start-storybook",
+			"continuous": true,
 			"options": {
 				"port": 4400,
 				"configDir": "apps/synapse/.storybook",
@@ -126,6 +136,10 @@
 				"ci": {
 					"quiet": true
 				}
+			},
+			"readyWhen": {
+				"port": "{env.SBCONFIG_PORT ?? options.port ?? 9009}",
+				"host": "{env.SBCONFIG_HOSTNAME ?? options.host ?? localhost}"
 			}
 		},
 		"build-storybook": {
@@ -154,6 +168,9 @@
 		},
 		"serve-storybook-static": {
 			"executor": "@nx/web:file-server",
+			"readyWhen": {
+				"signal": true
+			},
 			"options": {
 				"staticFilePath": "dist/storybook/synapse",
 				"host": "127.0.0.1",

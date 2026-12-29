@@ -7,7 +7,7 @@ Angular 22  ──IPC──▶  Rust (Tauri 2)  ──▶  libs/openrazer  ─�
                             └──▶  the rendering engine
 ```
 
-Nx 22 and pnpm hold the TypeScript side; a Cargo workspace at the repository
+Nx 24 and pnpm hold the TypeScript side; a Cargo workspace at the repository
 root holds the Rust side. Both put their libraries in `libs/`, because the split
 that matters is what a piece of code is _for_, not what it is written in.
 

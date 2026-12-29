@@ -31,7 +31,7 @@ underlying UI implementation without touching feature code.
 
 Only the selector prefix is specific to this library — `syn-`, enforced by
 `@angular-eslint/component-selector` in `libs/ui/eslint.config.mjs`. Tooling is
-now identical to the other four projects: `@nx/eslint:lint` for linting, and
+now identical to the other four projects: the inferred `lint` target, and
 the repo-wide formatter split (Biome owns `.ts`, Prettier owns `.scss` and
 `.html` — root `AGENTS.md` §11).
 
