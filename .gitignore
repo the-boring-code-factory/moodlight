@@ -80,3 +80,12 @@ documentation.json
 
 # archify output: generated, in French, with local paths — kept on disk only
 /.archify
+
+# Secrets: environment files, keys and certificates never go in the
+# repository. A committed template, if one is ever added, is named
+# `.env.example`.
+.env*
+!.env.example
+*.pem
+*.key
+*.p12

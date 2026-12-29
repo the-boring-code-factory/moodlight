@@ -47,7 +47,7 @@ daemon from a real one, which is exactly the point.
 testable without a Razer device plugged in.
 
 **The middle mode is what catches contract drift.** The mock validates the
-interface and says nothing about the Rust ↔ OpenRazer conversation — §13.8
+interface and says nothing about the Rust ↔ OpenRazer conversation — §13.7
 exists because nothing could see that conversation. Start it with:
 
 ```sh
@@ -658,15 +658,13 @@ worse than no list._
 3. **Leftover `.husky/`** directory although lefthook is the real hook manager.
    `core.hooksPath` points at `.husky/_`, where lefthook has installed its own
    shim over husky's (the original is kept as `pre-commit.old`).
-4. **`apps/synapse/src-tauri/src/__commands.zip`** is committed inside the Rust
-   sources.
-5. **Empty CSS custom properties** in `apps/synapse/src/styles.scss`:
+4. **Empty CSS custom properties** in `apps/synapse/src/styles.scss`:
    `--synapse-background-color: ;` and `--synapse-foreground-color: ;`.
-6. **Commented-out code** left in `app.routes.ts` (keyboard / accessory /
+5. **Commented-out code** left in `app.routes.ts` (keyboard / accessory /
    streaming routes) and `src-tauri/src/lib.rs` (`devices`, `modules` commands).
    They are intent, not dead code — ask before deleting.
-7. **`docs/` is empty** while `deepdocs.yml` targets it.
-8. **The TS ↔ Rust contract has diverged.** `libs/backend-api` declares commands
+6. **`docs/` is empty** while `deepdocs.yml` targets it.
+7. **The TS ↔ Rust contract has diverged.** `libs/backend-api` declares commands
    `devices` and `modules` and the store calls `invoke('devices', {})`, but
    `src-tauri/src/lib.rs` registers only `run_capability` and `list_devices` —
    the other two are commented out. Only the browser/mock path works today.

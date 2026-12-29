@@ -76,7 +76,7 @@ ambience model has nothing to say about.
 - **Goal**: replace Synapse 1:1 — macros, sensitivity stages, per-key RGB,
   battery status.
 - **Where the product fails them today, specifically**: every one of the
-  controls above (§13.8, and confirmed directly — nothing under
+  controls above (§13.7, and confirmed directly — nothing under
   `apps/synapse/src/app/domains/devices/**` calls the backend except the strip
   page) writes to Angular component state and nowhere else. Battery is a
   hardcoded stand-in (`mouse-page.ts`, `battery = signal({ level: 62 })`,
@@ -127,7 +127,7 @@ disabled switch.
 Naming this is as useful as naming who it is for:
 
 - **Competitive players who live in per-key macros and DPI stages** — the
-  migration persona above, until §13.8 and the per-device wiring gap close.
+  migration persona above, until §13.7 and the per-device wiring gap close.
 - **Govee, Hue or Nanoleaf owners** — a labelled, disabled switch and nothing
   more. Correctly honest; still a wall.
 - **Anyone whose devices are Bluetooth-only** — out of scope for this round

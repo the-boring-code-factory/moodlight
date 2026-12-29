@@ -2,8 +2,10 @@
 //!
 //! ⚠️ **This reads the keyboard.** OpenRazer does not tell a client about key
 //! presses, so the only way to react to one is to read the device's own input
-//! node, `/dev/input/eventN` — which takes membership of the `input` group,
-//! the same right a key logger needs. What keeps that honest here:
+//! node, `/dev/input/eventN` — the same right a key logger needs. The settings
+//! page asks for it through a udev rule that hands the Razer (`1532`) event
+//! nodes to the logged-in user, rather than the `input` group, which opens
+//! every keyboard on the machine. What keeps that honest here:
 //!
 //! - **Nothing is opened unless a running group reacts.** [`want`] is called
 //!   by the runners drawing a reaction; when none has for a few seconds, the
@@ -67,8 +69,8 @@ pub enum InputState {
     Idle,
     /// Reading the devices listed.
     Reading,
-    /// A Razer input node exists and could not be opened — the `input` group
-    /// is missing.
+    /// A Razer input node exists and could not be opened — no udev rule (or
+    /// group) gives this user access to it.
     Denied,
     /// Something reacts, and no Razer device with an input node was found.
     NoDevice,
