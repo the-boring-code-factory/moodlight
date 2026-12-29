@@ -638,9 +638,16 @@ maintainer should not have to repeat it.
   `nx run-many` over the whole workspace instead. It runs no Rust.
 - Every action is pinned to a full commit SHA with a `# vX.Y.Z` comment. Never
   write `@v4` or `@main` — copy the SHA of the release you mean.
-- `.github/dependabot.yml` opens weekly PRs for Actions, npm and cargo, minor
-  and patch bumps grouped per ecosystem. The root `Cargo.lock` is the only one:
-  `src-tauri` is a workspace member and has none of its own.
+- `.github/dependabot.yml` opens weekly PRs for Actions, npm and cargo,
+  grouped: one PR per family that must move as one (Nx, Angular, Storybook,
+  Vitest, Tauri; all actions together), one per ecosystem for the other minor
+  and patch bumps, and its own PR for any other major. Nx and Angular majors
+  are ignored: they go through `nx migrate`. The root `Cargo.lock` is the only
+  one: `src-tauri` is a workspace member and has none of its own.
+- Reading a Dependabot PR: the `chromatic` check always fails on it, because
+  GitHub gives Dependabot no repository secrets — only `main` is required. And
+  `main` runs no Rust, so a cargo PR is green whatever it does: run
+  `cargo test --workspace --locked` on it before merging.
 
 ---
 
