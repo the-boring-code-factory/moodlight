@@ -33,7 +33,7 @@ Light strings do not need it.
 
 ## Run it from the source
 
-You need Git, Node.js 22 or later, pnpm, Rust and the [system libraries Tauri asks for](https://tauri.app/start/prerequisites/#linux).
+You need Git, Node.js 24.24 or later, pnpm, Rust and the [system libraries Tauri asks for](https://tauri.app/start/prerequisites/#linux).
 
 ```sh
 git clone https://github.com/the-boring-code-factory/moodlight.git

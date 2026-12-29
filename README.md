@@ -57,7 +57,7 @@ feature. Reports from real hardware are very welcome in the
 
 ## Build from source
 
-You need Git, Node.js 22 or later, pnpm 10, Rust and the
+You need Git, Node.js 24.24 or later, pnpm 10, Rust and the
 [system libraries Tauri asks for](https://tauri.app/start/prerequisites/#linux).
 
 ```sh
