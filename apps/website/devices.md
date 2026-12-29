@@ -4,7 +4,7 @@ title: Devices
 
 # Will it work with my devices?
 
-Moodlight lights Razer devices that OpenRazer supports, and is learning to drive Twinkly light strings.
+For now, Moodlight supports two brands only: **Razer** devices, through OpenRazer, and **Twinkly** light strings. Govee, Nanoleaf and OpenRGB are being studied, and nothing else is supported yet.
 
 ## Razer
 
@@ -22,6 +22,14 @@ Most testing so far uses OpenRazer’s simulated devices, so reports from real o
 
 Strings on your local network are found automatically and can join a group like any other device. This part is new and has not been confirmed on a real string yet.
 
+## Being studied
+
+These are not supported yet. They are being looked at, with no date promised:
+
+- **Govee** lamps and strips.
+- **Nanoleaf** panels.
+- **[OpenRGB](https://openrgb.org)**, which would bring the keyboards, memory, fans and motherboards of many other brands.
+
 ## Not supported
 
-Govee, Philips Hue and Nanoleaf. For other brands of keyboards, memory and fans, have a look at [OpenRGB](https://openrgb.org).
+Everything else, Philips Hue included.

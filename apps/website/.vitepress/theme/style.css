@@ -120,7 +120,19 @@ img {
   flex-wrap: wrap;
   gap: 0 22px;
 }
-.top nav a:hover,
+.top__icons {
+  display: inline-flex;
+  gap: 0 6px;
+}
+/* 44 px wide too, so each icon is a full touch target. */
+.top__icons a {
+  justify-content: center;
+  min-width: 44px;
+}
+.top__icons a:hover {
+  color: var(--accent);
+}
+.top nav a:not(.top__icons a):hover,
 .top nav a[aria-current] {
   text-decoration: underline;
   text-decoration-color: var(--accent);
