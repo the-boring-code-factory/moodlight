@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/angular';
-import { componentWrapperDecorator } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { componentWrapperDecorator } from '@storybook/angular-vite';
 import { expect, fn, within } from 'storybook/test';
 import { Card } from './card';
 

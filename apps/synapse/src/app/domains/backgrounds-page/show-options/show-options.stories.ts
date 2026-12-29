@@ -13,7 +13,7 @@ import {
 	type Meta,
 	moduleMetadata,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { WallpapersStore } from '../../../core/stores/wallpapers-store';
 import { ShowOptions } from './show-options';
@@ -29,7 +29,7 @@ import { ShowOptions } from './show-options';
 		<show-options />
 	}`,
 })
-export class ShowOptionsStoryHost {
+class ShowOptionsStoryHost {
 	readonly #library = inject(WallpapersStore);
 	protected readonly ready = signal(false);
 

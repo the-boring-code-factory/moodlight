@@ -13,7 +13,7 @@ import {
 	type Meta,
 	moduleMetadata,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { WallpapersStore } from '../../../core/stores/wallpapers-store';
 import { WallpaperBank } from './wallpaper-bank';
@@ -32,7 +32,7 @@ const FOLDER = '/home/you/Pictures/Wallpapers';
 		}
 	`,
 })
-export class WallpaperBankStoryHost {
+class WallpaperBankStoryHost {
 	readonly #library = inject(WallpapersStore);
 	protected readonly ready = signal(false);
 

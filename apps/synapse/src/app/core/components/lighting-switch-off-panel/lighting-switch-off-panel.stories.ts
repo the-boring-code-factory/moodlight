@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { LightingSwitchOffPanelComponent } from './lighting-switch-off-panel';
 
 const meta: Meta<LightingSwitchOffPanelComponent> = {

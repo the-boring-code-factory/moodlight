@@ -171,7 +171,7 @@ Every component needs one. The Storybook config that picks them up lives in
 `apps/synapse/.storybook/main.ts`, which globs `libs/ui/src/lib/**`.
 
 ```ts
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Button } from './button';
 
 const meta: Meta<Button> = {

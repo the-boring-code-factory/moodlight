@@ -4,7 +4,6 @@
 # An urgent fix younger than that goes in minimumReleaseAgeExclude.
 minimumReleaseAge: 1440
 allowBuilds:
-  '@compodoc/compodoc': true
   '@parcel/watcher': false
   '@swc/core': false
   esbuild: true
@@ -14,7 +13,6 @@ allowBuilds:
   nx: true
   unrs-resolver: true
 onlyBuiltDependencies:
-  - '@compodoc/compodoc'
   - unrs-resolver
   - esbuild
   - lefthook

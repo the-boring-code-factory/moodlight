@@ -12,11 +12,11 @@ import {
 import {
 	applicationConfig,
 	componentWrapperDecorator,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { provideRouter } from '@angular/router';
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Component, signal } from '@angular/core';
-import { moduleMetadata } from '@storybook/angular';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { GroupCard } from './group-card';
 
@@ -116,7 +116,7 @@ const desk: GroupStatus = {
 		<pre data-testid="taken">{{ taken() }}</pre>
 	`,
 })
-export class GroupCardStoryHost {
+class GroupCardStoryHost {
 	readonly status = desk;
 	readonly catalogue = CATALOGUE;
 	readonly taken = signal('');

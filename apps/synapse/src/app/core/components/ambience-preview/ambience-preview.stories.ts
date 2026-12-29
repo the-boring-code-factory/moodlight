@@ -1,5 +1,5 @@
-import { componentWrapperDecorator } from '@storybook/angular';
-import type { Meta, StoryObj } from '@storybook/angular';
+import { componentWrapperDecorator } from '@storybook/angular-vite';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import {
 	rainbowColour,
 	type Ambience,

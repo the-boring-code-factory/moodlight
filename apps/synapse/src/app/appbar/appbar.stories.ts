@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { Component, signal } from '@angular/core';
-import { moduleMetadata } from '@storybook/angular';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, fn, within } from 'storybook/test';
 import { AppBar } from './appbar';
 
@@ -69,7 +69,7 @@ export const All: Story = {
 		</p>
 	`,
 })
-export class AppBarStoryHost {
+class AppBarStoryHost {
 	readonly place = signal<string | undefined>('home');
 
 	go(place: string): void {

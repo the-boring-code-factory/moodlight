@@ -9,7 +9,7 @@ import {
 	applicationConfig,
 	type Meta,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { ApplicationStore } from '../../../core/stores/application-store';
 import { MousePageComponent } from './mouse-page';

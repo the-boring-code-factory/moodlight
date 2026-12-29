@@ -10,7 +10,7 @@ import {
 	applicationConfig,
 	type Meta,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { ApplicationStore } from '../../../core/stores/application-store';
 import { StripPage } from './strip-page';
 

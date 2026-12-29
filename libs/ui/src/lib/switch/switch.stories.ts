@@ -1,6 +1,9 @@
 import { Component, signal } from '@angular/core';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import {
+	componentWrapperDecorator,
+	moduleMetadata,
+} from '@storybook/angular-vite';
 import { expect, within } from 'storybook/test';
 import { SwitchComponent } from './switch';
 
@@ -101,7 +104,7 @@ export const WithoutLabel: Story = {
 		</p>
 	`,
 })
-export class SwitchStoryHost {
+class SwitchStoryHost {
 	readonly brightness = signal(false);
 }
 

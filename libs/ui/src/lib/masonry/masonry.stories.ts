@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import { moduleMetadata } from '@storybook/angular-vite';
 import { expect, waitFor } from 'storybook/test';
 import { Masonry } from './masonry';
 
@@ -31,7 +31,7 @@ import { Masonry } from './masonry';
 		</div>
 	`,
 })
-export class MasonryStoryHost {
+class MasonryStoryHost {
 	readonly heights = [160, 80, 60, 120];
 }
 

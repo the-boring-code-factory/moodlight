@@ -1,5 +1,9 @@
 import { Component, signal } from '@angular/core';
-import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular';
+import {
+	type Meta,
+	moduleMetadata,
+	type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { StackList, type StackItem, type StackMove } from './stack-list';
 
@@ -21,7 +25,7 @@ import { StackList, type StackItem, type StackMove } from './stack-list';
 		></stack-list>
 	`,
 })
-export class StackListStoryHost {
+class StackListStoryHost {
 	readonly items = signal<StackItem[]>([
 		{ name: 'Base breathing', visible: true },
 		{ name: 'Stars', visible: true },

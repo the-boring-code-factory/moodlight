@@ -136,7 +136,7 @@ export * from './lib/<name>/<name>';
 ### 6. Story
 
 ```ts
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { <Name> } from './<name>';
 
 const meta: Meta<<Name>> = {

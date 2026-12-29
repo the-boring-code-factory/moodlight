@@ -1,5 +1,9 @@
 import { Component, signal } from '@angular/core';
-import { type Meta, moduleMetadata, type StoryObj } from '@storybook/angular';
+import {
+	type Meta,
+	moduleMetadata,
+	type StoryObj,
+} from '@storybook/angular-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { NumberField } from './number-field';
 
@@ -13,7 +17,7 @@ import { NumberField } from './number-field';
 		<p data-testid="speed">{{ speed() }}</p>
 	`,
 })
-export class NumberFieldStoryHost {
+class NumberFieldStoryHost {
 	readonly speed = signal(0.5);
 }
 

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { BrightnessPanelComponent } from './brightness-panel';
 
 const meta: Meta<BrightnessPanelComponent> = {

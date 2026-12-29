@@ -13,7 +13,7 @@ import {
 	type Meta,
 	moduleMetadata,
 	type StoryObj,
-} from '@storybook/angular';
+} from '@storybook/angular-vite';
 import { expect, waitFor, within } from 'storybook/test';
 import { WallpapersStore } from '../../stores/wallpapers-store';
 import { WallpaperPlaylist } from './wallpaper-playlist';
@@ -38,7 +38,7 @@ const path = (name: string) =>
 		}
 	`,
 })
-export class WallpaperPlaylistStoryHost {
+class WallpaperPlaylistStoryHost {
 	readonly #library = inject(WallpapersStore);
 	protected readonly ready = signal(false);
 	/** Pinned, so the story looks the same on any monitor. */

@@ -1,6 +1,9 @@
 import { Component, signal } from '@angular/core';
-import type { Meta, StoryObj } from '@storybook/angular';
-import { componentWrapperDecorator, moduleMetadata } from '@storybook/angular';
+import type { Meta, StoryObj } from '@storybook/angular-vite';
+import {
+	componentWrapperDecorator,
+	moduleMetadata,
+} from '@storybook/angular-vite';
 import { expect, fireEvent, waitFor, within } from 'storybook/test';
 import { SliderComponent } from './slider';
 
@@ -218,7 +221,7 @@ export const BubbleOnDemand: Story = {
 		</p>
 	`,
 })
-export class SliderStoryHost {
+class SliderStoryHost {
 	readonly brightness = signal(40);
 }
 
