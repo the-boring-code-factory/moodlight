@@ -1,28 +1,71 @@
-# Weekly update PRs for the three dependency trees. Minor and patch bumps are
-# grouped into one PR per ecosystem; a major bump keeps its own PR, because it
-# is the one that needs reading.
+# Weekly update PRs for the three dependency trees, grouped so that a week
+# brings a handful of PRs rather than one per package:
+#
+# - a family that has to move as one (Nx, Angular, Storybook, Vitest, Tauri)
+#   gets one PR, so its packages never end up on different versions;
+# - everything else gets one PR per ecosystem for minor and patch bumps;
+# - a major bump outside the families keeps its own PR, because it is the one
+#   that needs reading.
+#
+# Nx and Angular majors are ignored: they go through `nx migrate`, which also
+# rewrites the code and the configuration — a version bump alone breaks the
+# workspace.
+#
+# A group is matched in order: a package goes in the first group it fits.
 version: 2
 
 updates:
   # The actions are pinned by commit SHA; Dependabot moves the SHA and the
-  # `# vX.Y.Z` comment together.
+  # `# vX.Y.Z` comment together. One PR for all of them, majors included:
+  # upload-artifact and download-artifact, for one, must share a major.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
     groups:
       github-actions:
-        update-types:
-          - minor
-          - patch
+        patterns:
+          - '*'
 
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: 'nx'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@nx/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@schematics/angular'
+        update-types: ['version-update:semver-major']
     groups:
+      nx:
+        patterns:
+          - 'nx'
+          - '@nx/*'
+      angular:
+        patterns:
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - '@schematics/angular'
+          - '@analogjs/*'
+      storybook:
+        patterns:
+          - 'storybook'
+          - '@storybook/*'
+      vitest:
+        patterns:
+          - 'vite'
+          - 'vitest'
+          - '@vitest/*'
+      tauri:
+        patterns:
+          - '@tauri-apps/*'
       npm:
         update-types:
           - minor
@@ -35,6 +78,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      tauri:
+        patterns:
+          - 'tauri'
+          - 'tauri-*'
       cargo:
         update-types:
           - minor
