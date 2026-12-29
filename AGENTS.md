@@ -705,15 +705,16 @@ length` (nodejs/node#64022).
 - **Prefer the skill.** `.claude/skills/` holds recipes for the flows where a
   missed step produces **no error message**:
 
-  | Skill                  | Use it when                                                                    |
-  | ---------------------- | ------------------------------------------------------------------------------ |
-  | `validate`             | before reporting work done — what to run for what you changed, TS **and** Rust |
-  | `new-ui-component`     | adding a widget to `libs/ui` (7 files, 2 silent registrations)                 |
-  | `new-tauri-capability` | any new device read/write (6 files across Rust and TS)                         |
-  | `package-desktop`      | producing the distributable bundle (there is no Docker here)                   |
-  | `launch-app`           | running the app to look at a change: browser + mock, or the Tauri binary       |
-  | `launch-website`       | running the product website and the docs, or previewing what Cloudflare serves |
-  | `launch-academy`       | running the academy on the private or the demo content, rendering lesson clips |
+  | Skill                  | Use it when                                                                       |
+  | ---------------------- | --------------------------------------------------------------------------------- |
+  | `validate`             | before reporting work done — what to run for what you changed, TS **and** Rust    |
+  | `new-ui-component`     | adding a widget to `libs/ui` (7 files, 2 silent registrations)                    |
+  | `new-tauri-capability` | any new device read/write (6 files across Rust and TS)                            |
+  | `package-desktop`      | producing the distributable bundle (there is no Docker here)                      |
+  | `launch-app`           | running the app to look at a change: browser + mock, or the Tauri binary          |
+  | `launch-website`       | running the product website and the docs, or previewing what Cloudflare serves    |
+  | `launch-academy`       | running the academy on the private or the demo content, rendering lesson clips    |
+  | `release`              | releasing a version: bump, tag, notes, the gated website and AUR, the bookkeeping |
 
 - **Mock first.** The browser/mock path is the primary development mode (§7).
   Build and verify there. Extending the mock is part of the feature, never a
