@@ -49,7 +49,7 @@ zbus = { version = "5.12.0", features = ["tokio"] }
 
 # Windows only
 [target.'cfg(target_os = "windows")'.dependencies]
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.13", features = ["json"] }
 
 [dev-dependencies]
 tempfile = "3"
