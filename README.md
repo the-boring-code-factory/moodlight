@@ -3,84 +3,80 @@
 Light up your Linux: RGB lighting for Razer peripherals and light strings.
 Not affiliated with or endorsed by Razer Inc.
 
-This project uses Nx as monorepository. It will be helpful to setup:
+Moodlight gives your keyboard, mouse, mat and Twinkly light strings one
+ambience, and keeps them all in step. Put devices in a group, choose a colour,
+a motion and a brightness once, and each device shows as much of the picture as
+its lights allow. Colours can follow your wallpaper slideshow, and an ambience
+can react to your typing.
 
-- workspace tools
-- manage additional Angular libraries
-- upgrade the project tooling
+![The Moodlight dashboard: one group with its live preview and six devices](apps/website/public/screenshots/dashboard.jpg)
 
-The selected tools for this project are:
+**Website:** <https://moodlight-enb.pages.dev>
 
-- [Angular](https://angular.dev) framework for the frontend
-- [Storybook](https://storybook.js.org/) for components development and testing
-- [vitepress](https://vitepress.dev) for technical documentation
-- vitest for unit testing
-- [playwright](https://playwright.dev) for e2e testing
-- [lefthook](https://github.com/evilmartians/lefthook) for pre-commit script and local validations
-- [Github actions](https://docs.github.com/en/actions) as CI
-- [biome](https://biomejs.dev/formatter/) for formatting
-- Runtime type checking: [Valibot](https://valibot.dev)
-- state management: [ngrx](https://ngrx.io)
-- Theming SDK with SASS
+## Install
 
-Frontend component construction is achieved with [Atomic Design](https://img.storyblok.com/0P7BuKmoYLfS60wwpEBiEy3DzP8=/1600x0/f/88751/1958x1180/1b044ea27a/atomic-design-for-partners-graphic.jpg) method.
-[extra Ressoures](https://www.aubergine.co/insights/how-to-use-angular-and-atomic-design-to-create-web-applications-a-guide-for-new-developers)
-Of course we need to be SOLID and DRY.
+Packages for 64-bit Intel and AMD computers are on the
+[releases page](https://github.com/the-boring-code-factory/moodlight/releases):
 
-## What a modern Angular application should contain
+| Distribution                          | Package                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| Ubuntu, Debian, Mint, Pop!\_OS, Zorin | `.deb`                                                                     |
+| Fedora, openSUSE, Nobara              | `.rpm`                                                                     |
+| Arch, Manjaro, EndeavourOS            | `paru -S moodlight-bin` (the release) or `moodlight-git` (the latest main) |
+| Anything else                         | AppImage                                                                   |
 
-### 1. An external static configuration.
+Each release carries a `SHA256SUMS` file to check the download against.
 
-We always have something to configure at startup. At least the backend configuration is a static information that won't change when the application is deployed.
-The configuration can come from a server, a static files from your repository or a file added by your Continuous Deployment tools. It will constraint your application behaviour.
-
-### 2. Runtime type checking.
-
-Any external objects that is related to a described project type should be validated at runtime.ex:
-
-- Json configuration file
-- web services objects
-- any external information
-  Why? Because in Typescript, the Type isn't safely described and at runtime, the received object can be very different from the described type. A solution to avoid that kind of issue and not spending hours debugging your project is to always validate external objects.
-  A lot of solutions exists, but I choose valibot for the frontend
-
-### 3. A state management
-
-State management pattern prevents having decorellated states that aren't reproductible
-
-### 4. UI library wrapper
-
-Whatever UI framework or vanilla CSS you're using, you need a UI library wrapper. We all doing code abstraction with third-party libraries, but nobody does UI abstraction. Despite, it can be super helpful:
-
-- Sometimes migrating UI library can be a bit tricky (like bootstrap ^^').
-- You can even change UI library more easily
-- It reduces complexity of using components, specifically if you're UI library requires a lot of class or attributes.
-- It facilitates maintenance by affecting all components the same way.
-
-## Finish your CI setup
-
-[Click here to finish setting up your workspace!](https://cloud.nx.app/connect/4bKnu3VmCB)
-
-## Run tasks
-
-To run the dev server for your app, use:
+**Razer devices need the [OpenRazer](https://openrazer.github.io/#download)
+daemon.** Install it for your distribution, then add yourself to the `plugdev`
+group and log back in:
 
 ```sh
-npx nx serve moodlight
+sudo gpasswd -a $USER plugdev
 ```
 
-To create a production bundle:
+Light strings do not need it. Ambiences that react to key presses read your
+Razer keyboard's input events: the settings page gives the udev rule that
+allows it, limited to Razer's devices.
+
+## What works today
+
+- **Ambiences across groups** of Razer devices and Twinkly strings: colour,
+  motion, brightness, a reaction to presses, and palettes taken from your
+  wallpapers.
+- **The wallpaper slideshow**, and the tray that keeps the lights running
+  when the window is closed.
+- **Not yet**: the per-device Razer pages (DPI, polling rate, battery, key
+  bindings…) are interface only and do not reach the hardware.
+
+Most testing so far uses OpenRazer's simulated devices. Check
+[which devices it can drive](https://moodlight-enb.pages.dev/devices), and
+[the requirements register](docs/requirements.md) for the state of each
+feature. Reports from real hardware are very welcome in the
+[issues](https://github.com/the-boring-code-factory/moodlight/issues).
+
+## Build from source
+
+You need Git, Node.js 22 or later, pnpm 10, Rust and the
+[system libraries Tauri asks for](https://tauri.app/start/prerequisites/#linux).
 
 ```sh
-npx nx build moodlight
+git clone https://github.com/the-boring-code-factory/moodlight.git
+cd moodlight
+pnpm install
+
+pnpm exec nx serve moodlight       # the interface in a browser, on a mock backend
+pnpm exec nx run moodlight:tauri   # the desktop application
+
+# OpenRazer's daemon against simulated devices: no hardware, no root
+apps/moodlight/src-tauri/scripts/openrazer-fake.sh start
 ```
 
-To see all available targets to run for a project, run:
+Angular 22 and Tauri 2 on the front, Rust behind, in an Nx monorepo.
+[`AGENTS.md`](AGENTS.md) is the manual for contributors, human or not:
+conventions, commands and what to run before a pull request. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md) for how changes are proposed.
 
-```sh
-npx nx show project moodlight
-```
+## Licence
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+[MIT](LICENSE).
