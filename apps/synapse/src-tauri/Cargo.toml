@@ -41,7 +41,7 @@ axum = "0.8.4"
 schemars = "1.2.2"
 # The MCP server's bearer token — 32 random bytes. Already in the tree
 # through the twinkly crate and Tauri, so it adds no build.
-getrandom = "0.3"
+getrandom = "0.4"
 
 # Linux only
 [target.'cfg(target_os = "linux")'.dependencies]

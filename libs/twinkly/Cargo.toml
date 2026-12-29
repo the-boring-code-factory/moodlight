@@ -19,4 +19,4 @@ reqwest = { version = "0.12", default-features = false, features = ["json"] }
 # already in the workspace's dependency tree through Tauri, so neither adds a
 # build.
 base64 = "0.23"
-getrandom = "0.3"
+getrandom = "0.4"
