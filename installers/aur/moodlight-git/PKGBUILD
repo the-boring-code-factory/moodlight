@@ -26,6 +26,12 @@ pkgver() {
   printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
 }
 
+prepare() {
+  cd moodlight
+  # The crates exactly as Cargo.lock pins them; fails if the lock file is stale.
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
 build() {
   cd moodlight
   export CI=true NX_DAEMON=false NX_NO_CLOUD=true
@@ -33,8 +39,9 @@ build() {
   # Storybook tests, which a package build has no use for.
   pnpm install --frozen-lockfile --ignore-scripts
   cd apps/synapse/src-tauri
-  # beforeBuildCommand builds the Angular frontend first.
-  CARGO_TARGET_DIR=target pnpm exec tauri build --ci --no-bundle
+  # beforeBuildCommand builds the Angular frontend first. What follows `--`
+  # goes to cargo: --locked refuses to build if Cargo.lock would change.
+  CARGO_TARGET_DIR=target pnpm exec tauri build --ci --no-bundle -- --locked
 }
 
 package() {

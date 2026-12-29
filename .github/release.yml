@@ -1,0 +1,22 @@
+# Shapes the notes GitHub generates for a release (`gh release create
+# --generate-notes` in workflows/release.yml): merged PRs grouped by label, in
+# this order. A PR goes in the first category that matches; one without any of
+# these labels ends up under "Other".
+changelog:
+  exclude:
+    # The `chore(release): x.y.z` PRs: a version bump is not a change.
+    labels:
+      - release
+  categories:
+    - title: Features
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Other
+      labels:
+        - '*'
