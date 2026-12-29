@@ -4,10 +4,23 @@ name: Website
 # to Cloudflare Pages (project "moodlight", served at moodlight.pages.dev or
 # the address Cloudflare assigned it).
 #
-# By hand on purpose: publishing the website is a decision, not a side effect
-# of a push. Needs two repository secrets: CLOUDFLARE_API_TOKEN, a token with
-# the single permission "Cloudflare Pages: Edit", and CLOUDFLARE_ACCOUNT_ID.
+# Automatic, but gated (#13): a push to main that touches the site or the docs,
+# a published release (so the download page follows it), or a run by hand all
+# start it, and the job then waits in the "website" environment until its
+# required reviewer approves — GitHub notifies them by e-mail. Nothing goes
+# live without that approval, so an intermediate state of the site is never
+# published by accident. Needs two repository secrets: CLOUDFLARE_API_TOKEN, a
+# token with the single permission "Cloudflare Pages: Edit", and
+# CLOUDFLARE_ACCOUNT_ID.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/website/**'
+      - 'apps/docsite/**'
+      - '.github/workflows/website.yml'
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -20,15 +33,19 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Required reviewer, and only main or a v* tag may deploy.
+    environment:
+      name: website
+      url: https://moodlight-enb.pages.dev
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10
           run_install: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24
           cache: 'pnpm'
