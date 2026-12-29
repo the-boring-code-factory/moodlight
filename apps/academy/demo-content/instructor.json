@@ -1,0 +1,50 @@
+{
+	"name": "Alex Demo",
+	"initials": "AD",
+	"headline": {
+		"fr": "Profil de démonstration · le vrai vit dans academy-content",
+		"en": "Demo profile · the real one lives in academy-content"
+	},
+	"short": {
+		"fr": "Ce profil remplace celui du formateur quand le contenu privé n'est pas cloné. Il a la même forme, pour que la carte et la page « À propos » s'affichent.",
+		"en": "This profile stands in for the instructor's when the private content is not cloned. It has the same shape, so the card and the About page render."
+	},
+	"story": [
+		{
+			"fr": "Un premier paragraphe, pour la page « À propos ».",
+			"en": "A first paragraph, for the About page."
+		},
+		{
+			"fr": "Un second, pour voir l'espacement entre deux.",
+			"en": "A second, to see the spacing between two."
+		}
+	],
+	"career": [
+		{
+			"years": "2020 – 2026",
+			"company": "Example Ltd",
+			"role": { "fr": "Développeuse senior", "en": "Senior developer" },
+			"work": {
+				"fr": "Une ligne sur ce qui a été fait.",
+				"en": "One line on what was done."
+			}
+		},
+		{
+			"years": "2015 – 2020",
+			"company": "Sample Inc",
+			"role": { "fr": "Développeuse", "en": "Developer" },
+			"work": {
+				"fr": "Une autre ligne.",
+				"en": "Another line."
+			}
+		}
+	],
+	"education": {
+		"fr": "Un diplôme de démonstration",
+		"en": "A demo degree"
+	},
+	"languages": {
+		"fr": "Français, anglais",
+		"en": "French, English"
+	}
+}

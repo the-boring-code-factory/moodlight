@@ -1,45 +1,53 @@
 <a class="back" [routerLink]="['/', i18n.lang()]">← {{ i18n.t('back') }}</a>
 
-<section class="intro">
-  <span class="monogram" aria-hidden="true">{{ me.initials }}</span>
-  <div>
-    <p class="kicker">{{ i18n.t('instructor') }}</p>
-    <h1>{{ me.name }}</h1>
-    <p class="headline">{{ i18n.pick(me.headline) }}</p>
-  </div>
-</section>
+@if (me(); as me) {
+  <section class="intro">
+    <span class="monogram" aria-hidden="true">{{ me.initials }}</span>
+    <div>
+      <p class="kicker">{{ i18n.t('instructor') }}</p>
+      <h1>{{ me.name }}</h1>
+      <p class="headline">{{ i18n.pick(me.headline) }}</p>
+    </div>
+  </section>
 
-<section class="story">
-  @for (paragraph of me.story; track $index) {
-    <p>{{ i18n.pick(paragraph) }}</p>
-  }
-</section>
-
-<section aria-labelledby="career">
-  <h2 id="career">{{ i18n.t('career') }}</h2>
-  <ol class="career">
-    @for (step of me.career; track step.company) {
-      <li>
-        <p class="years">{{ step.years }}</p>
-        <div>
-          <h3>
-            {{ step.company }} <span>· {{ i18n.pick(step.role) }}</span>
-          </h3>
-          <p>{{ i18n.pick(step.work) }}</p>
-        </div>
-      </li>
+  <section class="story">
+    @for (paragraph of me.story; track $index) {
+      <p>{{ i18n.pick(paragraph) }}</p>
     }
-  </ol>
-</section>
+  </section>
 
-<section class="facts">
-  <p>
-    <strong>{{ i18n.t('education') }}</strong> · {{ i18n.pick(me.education) }}
-  </p>
-  <p>
-    <strong>{{ i18n.t('spoken') }}</strong> · {{ i18n.pick(me.languages) }}
-  </p>
-  <p>
-    <a [href]="me.linkedin" rel="noopener" target="_blank">LinkedIn ↗</a>
-  </p>
-</section>
+  <section aria-labelledby="career">
+    <h2 id="career">{{ i18n.t('career') }}</h2>
+    <ol class="career">
+      @for (step of me.career; track step.company) {
+        <li>
+          <p class="years">{{ step.years }}</p>
+          <div>
+            <h3>
+              {{ step.company }} <span>· {{ i18n.pick(step.role) }}</span>
+            </h3>
+            <p>{{ i18n.pick(step.work) }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="facts">
+    @if (me.education; as education) {
+      <p>
+        <strong>{{ i18n.t('education') }}</strong> · {{ i18n.pick(education) }}
+      </p>
+    }
+    @if (me.languages; as languages) {
+      <p>
+        <strong>{{ i18n.t('spoken') }}</strong> · {{ i18n.pick(languages) }}
+      </p>
+    }
+    @if (me.linkedin; as linkedin) {
+      <p>
+        <a [href]="linkedin" rel="noopener" target="_blank">LinkedIn ↗</a>
+      </p>
+    }
+  </section>
+}

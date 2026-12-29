@@ -8,12 +8,21 @@ import {
 } from '@ngrx/signals';
 import { ContentApi } from '../content/content-api';
 import type { Course } from '../../models/catalogue';
+import type { Instructor } from '../../models/instructor';
 
-type CatalogueState = { courses: Course[]; loaded: boolean };
+type CatalogueState = {
+	courses: Course[];
+	instructor: Instructor | null;
+	loaded: boolean;
+};
 
 export const CatalogueStore = signalStore(
 	{ providedIn: 'root' },
-	withState<CatalogueState>({ courses: [], loaded: false }),
+	withState<CatalogueState>({
+		courses: [],
+		instructor: null,
+		loaded: false,
+	}),
 	withComputed(({ courses }) => ({
 		sellable: computed(() => courses().filter((c) => c.status !== 'planned')),
 		planned: computed(() => courses().filter((c) => c.status === 'planned')),
@@ -24,8 +33,12 @@ export const CatalogueStore = signalStore(
 			if (store.loaded()) {
 				return;
 			}
-			const { courses } = await content.catalogue();
-			patchState(store, { courses, loaded: true });
+			// Both are read by every page, so the routes' resolver waits for both.
+			const [{ courses }, instructor] = await Promise.all([
+				content.catalogue(),
+				content.instructor(),
+			]);
+			patchState(store, { courses, instructor, loaded: true });
 		},
 		find(slug: string): Course | undefined {
 			return store.courses().find((c) => c.slug === slug);

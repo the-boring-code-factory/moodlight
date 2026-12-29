@@ -6,6 +6,7 @@
 // `apps/academy/demo-content/`, which has the same layout:
 //
 //   catalogue.json
+//   instructor.json                       who teaches: shipped, shown on the site
 //   courses/<course>/<lang>/<lesson>.md
 //   studio/<lesson>/<lang>/{beats.html,script.md}
 //
@@ -16,8 +17,8 @@
 //                                          apps/academy/.public-content
 //   node apps/academy/content.mjs hash     prints a hash of it, for Nx's cache
 //
-// ⚠️ Every build ships `.public-content`, never `.content`: the catalogue and
-// the free lessons only — `production`, `development` and `nx serve` alike.
+// ⚠️ Every build ships `.public-content`, never `.content`: the catalogue, the
+// instructor's profile and the free lessons only — `production`, `development` and `nx serve` alike.
 // Every file of a build is public, and the paywall runs in the browser, so a
 // paid lesson copied into `dist/` is a paid lesson given away. Paid lessons
 // reach a reader through the server of ACA-7, never through the build.
@@ -106,6 +107,8 @@ function publish(dir) {
 	rmSync(PUBLIC, { recursive: true, force: true });
 	mkdirSync(PUBLIC, { recursive: true });
 	copyFileSync(join(dir, 'catalogue.json'), join(PUBLIC, 'catalogue.json'));
+	// The instructor's profile is shown on the site, so it ships with it.
+	copyFileSync(join(dir, 'instructor.json'), join(PUBLIC, 'instructor.json'));
 
 	const written = lessons(dir).filter((l) => existsSync(join(dir, l.path)));
 	const free = written.filter((l) => l.free);
@@ -125,7 +128,7 @@ function publish(dir) {
 		process.exit(1);
 	}
 	console.log(
-		`academy public content: catalogue + ${free.length} free lesson file(s); ${written.length - free.length} paid kept out`,
+		`academy public content: catalogue, instructor + ${free.length} free lesson file(s); ${written.length - free.length} paid kept out`,
 	);
 }
 
