@@ -5,6 +5,7 @@ description = "Pull a small palette out of an image, and a thumbnail to show bes
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 thiserror = { workspace = true }

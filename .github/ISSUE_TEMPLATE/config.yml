@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/the-boring-code-factory/moodlight/security/advisories/new
+    about: Privately, never in a public issue. See SECURITY.md.
+  - name: Will it work with my device?
+    url: https://moodlight-enb.pages.dev/devices
+    about: What Moodlight can drive, and how each kind of device shows an ambience.

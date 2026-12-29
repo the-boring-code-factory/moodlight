@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work, or a device does not light as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Moodlight version
+      description: Shown in Settings → About, or `pacman -Q moodlight-bin`, `dpkg -s moodlight`…
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: input
+    id: distribution
+    attributes:
+      label: Distribution
+      placeholder: Arch Linux, Ubuntu 26.04, Fedora 45…
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop and session
+      placeholder: KDE Plasma 6 on Wayland, GNOME 50 on X11, niri…
+    validations:
+      required: true
+  - type: input
+    id: openrazer
+    attributes:
+      label: OpenRazer version
+      description: '`openrazer-daemon --version`, or "not installed" for light strings only.'
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: Razer BlackWidow V4 Pro, Twinkly Strings 250…
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Run `moodlight` from a terminal and paste what it prints around the problem.
+      render: text

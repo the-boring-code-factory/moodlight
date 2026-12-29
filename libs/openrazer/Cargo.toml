@@ -5,6 +5,7 @@ description = "Talk to the OpenRazer daemon — DBus on Linux, its REST bridge o
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 serde = { workspace = true }
