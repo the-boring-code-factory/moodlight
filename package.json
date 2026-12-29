@@ -81,7 +81,7 @@
 		"@vitest/ui": "5.1.2",
 		"angular-eslint": "22.9.0",
 		"chromatic": "^19.0.3",
-		"eslint": "10.9.1",
+		"eslint": "10.17.0",
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-biome": "^0.9.21",
 		"eslint-plugin-import-x": "^4.17.1",
