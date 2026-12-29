@@ -50,7 +50,7 @@ try {
 			.first()
 			.selectOption({ label: 'Rainbow' });
 	};
-	for (const name of ['dashboard', 'studio', 'settings']) {
+	for (const name of ['dashboard', 'studio', 'backgrounds', 'settings']) {
 		await page.goto(`${base}/${name}`, { waitUntil: 'networkidle' });
 		if (name === 'dashboard') {
 			const summary = page.locator('group-card summary').first();
@@ -59,6 +59,24 @@ try {
 			await summary.click();
 		}
 		if (name === 'studio') await rainbow();
+		if (name === 'backgrounds') {
+			// The mock starts with an empty bank: give it its folder, then put
+			// the pictures in the show, so the page shows what it is for.
+			await page.getByRole('button', { name: 'Add a folder…' }).click();
+			const adds = page.getByRole('button', { name: /^Add .* to the show$/ });
+			await adds.first().waitFor();
+			// An added picture leaves the shelf, so always take the first. The
+			// button shows on hover only, hence `force`.
+			while ((await adds.count()) > 0)
+				await adds.first().click({ force: true });
+		}
+		// The effect studio is kept off the website until it is mature (#3):
+		// leave its entry out of the app bar in every picture.
+		await page
+			.getByRole('button', { name: 'Effect studio' })
+			.evaluateAll((buttons) => {
+				for (const button of buttons) button.style.display = 'none';
+			});
 		await page.evaluate(() => scrollTo(0, 0));
 		// The previews animate and the mock answers late on purpose.
 		await page.waitForTimeout(1500);

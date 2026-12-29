@@ -33,8 +33,7 @@ const here = (path: string) =>
         :aria-current="here(link.path)"
         >{{ link.text }}</a
       >
-      <!-- Another site under the same address: a real navigation, not a route. -->
-      <a :href="withBase('/docs/')" target="_self">Docs</a>
+      <!-- The developer docs are not published for now: see website.yml. -->
     </nav>
   </header>
 

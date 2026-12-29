@@ -23,10 +23,6 @@ An ambience is made of separate choices that combine freely:
 
 Every choice shows in a live preview, even with no device plugged in.
 
-## Effect studio
-
-Stack layers and effects, choose the exact keys each layer covers, and blend them. Set a tempo and the layers keep time together. Save the result by name and give it to any group.
-
 ## Wallpapers
 
 Choose folders of pictures and arrange them into a slideshow. Moodlight sets the wallpaper, picks out its colours and passes them to the groups that follow the show. It keeps going with the window closed, and waits while you are on battery.
@@ -43,5 +39,5 @@ Moodlight’s own window takes the colour of the group you choose. With DankMate
 - **Reconnecting to OpenRazer.** If its daemon starts after Moodlight, restart Moodlight.
 - **Lights off on exit.** Quitting should darken every device; some models stay lit.
 - **Time of day** follows UTC rather than your local hour.
-- **Govee, Philips Hue and Nanoleaf** are not supported.
+- **Only Razer and Twinkly.** Govee, Nanoleaf and OpenRGB are being studied; nothing else is supported. See [devices](./devices).
 - **Languages.** The interface is in English only.

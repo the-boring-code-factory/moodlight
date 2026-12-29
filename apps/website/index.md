@@ -45,19 +45,19 @@ titleTemplate: Light up your Linux
 <section class="band band--deep">
   <div class="split">
     <div>
-      <h2>Build your own effects</h2>
-      <p>In the studio, stack layers the way you would in a drawing program. Pick the keys each one covers, blend it over what is beneath, and set a tempo to keep them together.</p>
-      <p>Layers can react to your typing too, with a ripple, a wave or a flash from the key you pressed.</p>
+      <h2>Lights that follow the wallpaper</h2>
+      <p>Add folders of pictures and arrange them into a show. Moodlight sets each one as your wallpaper, picks out its colours and hands them to the groups that follow along.</p>
+      <p>The show keeps going with the window closed, and waits while you are on battery.</p>
     </div>
-    <Shot name="studio" alt="The effect studio: a list of layers and effects beside a preview of a keyboard." />
+    <Shot name="backgrounds" alt="The background manager: a folder of pictures in the bank, and four of them in the show, each with its colours." />
   </div>
 </section>
 
 <section class="band">
   <h2>Made for a Linux desktop</h2>
   <div class="points">
-    <div><h3>Lights that match the wallpaper</h3><p>Arrange a slideshow from your own folders. Each picture’s colours go to the groups you choose.</p></div>
-    <div><h3>No account, no cloud</h3><p>Your groups and effects are plain files in your home folder. Devices are reached over USB or your own network.</p></div>
+    <div><h3>A window that matches</h3><p>Moodlight’s own interface takes the colour of the group you choose. Only the hue changes, so text stays easy to read.</p></div>
+    <div><h3>No account, no cloud</h3><p>Your groups and their settings are plain files in your home folder. Devices are reached over USB or your own network.</p></div>
     <div><h3>Built on OpenRazer</h3><p>Razer devices go through the open-source OpenRazer daemon, so Moodlight needs no driver of its own.</p></div>
   </div>
 </section>
@@ -66,7 +66,7 @@ titleTemplate: Light up your Linux
   <div class="split">
     <h2>It is early, and we say so</h2>
     <div>
-      <p>Group lighting works today. Mouse sensitivity, key bindings and other per-device Razer settings do not reach the hardware yet, and light strings are new. The <a href="./features#not-there-yet">features page</a> lists what is missing.</p>
+      <p>Group lighting works today. Mouse sensitivity, key bindings and other per-device Razer settings do not reach the hardware yet, and light strings are new. Only Razer devices and Twinkly strings are supported for now; Govee, Nanoleaf and OpenRGB are being studied. The <a href="./features#not-there-yet">features page</a> lists what is missing.</p>
       <div class="actions"><a class="button" href="./download">Get Moodlight</a><a href="./devices">Check your devices</a></div>
     </div>
   </div>

@@ -1,7 +1,6 @@
 name: Website
 
-# Publishes the product website, with the developer documentation under /docs/,
-# to Cloudflare Pages (project "moodlight", served at moodlight.pages.dev or
+# Publishes the product website to Cloudflare Pages (project "moodlight", served at moodlight.pages.dev or
 # the address Cloudflare assigned it).
 #
 # Automatic, but gated (#13): a push to main that touches the site or the docs,
@@ -53,16 +52,16 @@ jobs:
       # --ignore-scripts: the postinstall only fetches Playwright's browser.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # Served from the root of its own address, so no base path; the docs
-      # live under /docs/ of the same site. --parallel=1: two VitePress builds
-      # side by side sometimes fail to resolve vue/server-renderer.
-      - name: The website, with the developer documentation under /docs/
+      # Served from the root of its own address, so no base path.
+      # ⚠️ The developer documentation (apps/docsite) is not published for now:
+      # it is being read through before any of it is made public. To bring it
+      # back under /docs/, build `-p website docsite --parallel=1` with
+      # DOCS_BASE=/docs/, copy dist/apps/docsite to dist/apps/website/docs,
+      # and restore the Docs link in apps/website/.vitepress/theme/Layout.vue.
+      - name: The website
         env:
           SITE_BASE: /
-          DOCS_BASE: /docs/
-        run: |
-          pnpm exec nx run-many -t build -p website docsite --skip-nx-cache --parallel=1
-          cp -r dist/apps/docsite dist/apps/website/docs
+        run: pnpm exec nx build website --skip-nx-cache
 
       # wrangler is an exact devDependency, so it comes from the lockfile like
       # everything else rather than being fetched at run time (#81).
