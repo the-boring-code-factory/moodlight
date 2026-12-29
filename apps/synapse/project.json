@@ -40,6 +40,11 @@
 						}
 					],
 					"outputHashing": "all",
+					"optimization": {
+						"scripts": true,
+						"styles": { "minify": true, "inlineCritical": false },
+						"fonts": true
+					},
 					"fileReplacements": [
 						{
 							"replace": "apps/synapse/src/config/app.json",

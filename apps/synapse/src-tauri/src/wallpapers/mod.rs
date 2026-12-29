@@ -7,7 +7,9 @@
 //! no filesystem at all. One shape works in both.
 
 pub mod cache;
+pub mod consent;
 pub mod palettes;
+pub mod scope;
 
 use std::path::Path;
 

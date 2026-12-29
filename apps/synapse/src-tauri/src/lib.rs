@@ -26,6 +26,10 @@ pub fn run() {
     let state = tauri::async_runtime::block_on(razer::state::RazerState::new());
     // The slideshow reads what was arranged last time, before any window opens.
     let slideshow = std::sync::Arc::new(slideshow::service::Service::new());
+    // The folders the webview may have read: those the saved show names, and
+    // from now on those picked in the native dialog — see `wallpapers::scope`.
+    let grants =
+        wallpapers::scope::Grants::seeded(&tauri::async_runtime::block_on(slideshow.current()));
 
     tauri::Builder::default()
         // Must be registered first: it decides whether this process is the one
@@ -66,12 +70,14 @@ pub fn run() {
         })
         .manage(state)
         .manage(slideshow)
+        .manage(grants)
         .manage(studio::Library::load())
         .manage(watch::TwinklyWatch::default())
         .manage(desktop_colours::Observed::default())
-        // The folder picker is the one native dialog this application needs.
-        // `dialog:allow-open` in the capability, and nothing else — a save
-        // dialog it has no use for is a permission it should not hold.
+        // Two native dialogs, both opened by the backend: the folder picker,
+        // and the confirmation of a custom wallpaper command. Neither needs a
+        // `dialog:` permission in the capability — those let the *webview*
+        // open dialogs, and the point of both is that it cannot.
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::devices,

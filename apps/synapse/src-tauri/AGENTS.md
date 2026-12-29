@@ -230,6 +230,56 @@ Commands live in `commands.rs`, annotated `#[tauri::command]`, and must be added
 to `tauri::generate_handler![]` in `lib.rs`. **Forgetting the registration is a
 runtime error, not a compile error** — the frontend `invoke` just rejects.
 
+## What the webview may do
+
+The webview is treated as **less trusted than the backend**: a bug in the
+bundle or a compromised dependency must not reach a program or a file the user
+did not choose (issue #79). Four layers, each needed:
+
+**1. The CSP** (`tauri.conf.json` → `app.security`). JSON has no comments, so
+each directive is justified here — keep this table in step with it:
+
+| Directive                         | Why                                                                                                                                                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default-src 'self'`              | everything from the bundle, nothing from anywhere else                                                                                                                                                                                                      |
+| `script-src 'self'`               | the built chunks only — no inline script, no `eval`. Tauri adds hashes and nonces for its own injected scripts at build time                                                                                                                                |
+| `style-src 'self' 'unsafe-inline'` | Angular injects each component's styles as a `<style>` at runtime, and static `style="…"` attributes are inline too. Without nonces wired into Angular (`ngCspNonce`), this is the only way the app is styled                                              |
+| `img-src 'self' data:`            | device pictures from `assets/`; wallpaper thumbnails arrive as base64 PNG `data:` URIs, validated as such (`ThumbnailUri`)                                                                                                                                  |
+| `connect-src 'self' ipc: http://ipc.localhost` | `'self'` for `main.ts`'s `fetch('/config/app.json')` — `connect-src` replaces `default-src`, so it must be named again; `ipc:` is Tauri's IPC on Linux, `http://ipc.localhost` the same protocol as WebView2 on Windows addresses it                                |
+| `object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'self'` | nothing here embeds a plugin or a frame, or submits a form; `<base href="/">` is the only base                                                                                                                         |
+
+No `font-src`: the app ships no font (the build has no `@font-face`), so
+`default-src` covers it. `devCsp` is the same plus `ws://localhost:4200` for
+the dev server's live reload.
+
+Two settings make that CSP hold, and removing either breaks the window
+**silently** — unstyled rather than erroring:
+
+- `dangerousDisableAssetCspModification: ["style-src"]`. Tauri otherwise adds a
+  nonce for every `<style>` in `index.html` to `style-src`, and a nonce makes
+  the browser **ignore `'unsafe-inline'`**: every component style Angular
+  injects afterwards would be refused. `script-src` is left to Tauri.
+- `inlineCritical: false` in `project.json`'s production build. Critical-CSS
+  inlining loads the global stylesheet with `onload="this.media='all'"`, an
+  inline event handler `script-src 'self'` refuses — the stylesheet would stay
+  `media="print"` forever.
+
+**2. The capability** (`capabilities/default.json`) grants `core:default` and
+nothing else. The native dialogs are opened by the backend, which needs no
+permission; a `dialog:` permission would only let the *webview* open them.
+
+**3. Paths** (`src/wallpapers/scope.rs`). `wallpaper_bank`,
+`wallpaper_thumbnail`, `wallpaper_palette`, `set_wallpaper` and `set_slideshow`
+refuse a path outside the granted folders: those picked in the native dialog,
+and those `slideshow.json` names at start (its bank and its playlist's
+folders). Not recursive; symlinks and `..` are resolved before comparing.
+
+**4. Programs** (`src/wallpapers/consent.rs`). A new or changed custom
+wallpaper command is shown word for word in a native confirmation before
+`set_slideshow` saves it; declined, the whole show is refused. The command the
+backend already holds is never asked about again. The dialog is behind a
+closure, so the rule is unit-tested without a window.
+
 ## Events — the backend pushing
 
 `src/watch.rs` is the other direction: Tauri events the backend emits without
