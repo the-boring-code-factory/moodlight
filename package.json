@@ -62,7 +62,7 @@
 		"@oxc-project/runtime": "^0.164.0",
 		"@playwright/test": "^1.66.1",
 		"@schematics/angular": "22.3.2",
-		"@storybook/addon-a11y": "10.6.9",
+		"@storybook/addon-a11y": "11.1.0",
 		"@storybook/addon-coverage": "^3.0.2",
 		"@storybook/addon-docs": "10.5.9",
 		"@storybook/addon-vitest": "10.6.9",
