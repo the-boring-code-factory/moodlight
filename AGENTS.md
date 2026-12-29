@@ -29,7 +29,7 @@ the private `the-boring-code-factory/academy-content` — see
 - **Shell** — Tauri 2 (Rust)
 - **Backend** — Rust, talking to the OpenRazer daemon over **DBus** on Linux and
   over **REST** on Windows, behind a single trait
-- **Monorepo** — Nx 22 + pnpm 10
+- **Monorepo** — Nx 24 + pnpm 10
 
 The app runs in three modes and all three must keep working:
 
@@ -587,7 +587,8 @@ formatter per language.
 
 ### Linting
 
-ESLint runs on all five projects via `@nx/eslint:lint`. Biome's linter is
+ESLint runs on all five projects through the `@nx/eslint/plugin` inferred
+`lint` target. Biome's linter is
 **disabled** (`"linter": { "enabled": false }`) so there is exactly one linter.
 
 ESLint is not a fallback — it is the only tool that can do three things Biome

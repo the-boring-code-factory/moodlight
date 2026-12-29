@@ -89,3 +89,5 @@ documentation.json
 *.pem
 *.key
 *.p12
+
+*storybook.log

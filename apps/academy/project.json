@@ -23,6 +23,7 @@
 				}
 			],
 			"outputs": ["{options.outputPath}"],
+			"defaultConfiguration": "production",
 			"options": {
 				"outputPath": "dist/apps/academy",
 				"browser": "apps/academy/src/main.ts",
@@ -68,13 +69,13 @@
 					"extractLicenses": false,
 					"sourceMap": true
 				}
-			},
-			"defaultConfiguration": "production"
+			}
 		},
 		"serve": {
 			"continuous": true,
 			"executor": "@angular/build:dev-server",
 			"dependsOn": ["content"],
+			"defaultConfiguration": "development",
 			"options": {
 				"port": 4500
 			},
@@ -86,24 +87,28 @@
 					"buildTarget": "academy:build:development"
 				}
 			},
-			"defaultConfiguration": "development"
-		},
-		"lint": {
-			"executor": "@nx/eslint:lint"
+			"readyWhen": {
+				"signal": true
+			}
 		},
 		"test": {
-			"executor": "@nx/vitest:test",
-			"dependsOn": ["content"],
 			"inputs": [
 				"default",
 				"^production",
 				{
 					"runtime": "node apps/academy/content.mjs hash"
+				},
+				{
+					"externalDependencies": ["vitest"]
 				}
 			],
-			"outputs": ["{options.reportsDirectory}"],
+			"dependsOn": ["content"],
+			"outputs": [
+				"{projectRoot}/{options.coverage.reportsDirectory}",
+				"{workspaceRoot}/coverage/apps/academy"
+			],
 			"options": {
-				"reportsDirectory": "{projectRoot}/../../coverage/apps/academy"
+				"coverage.reportsDirectory": "../../coverage/apps/academy"
 			}
 		},
 		"typecheck": {

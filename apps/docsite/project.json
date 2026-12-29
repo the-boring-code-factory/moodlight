@@ -9,24 +9,21 @@
 		"build": {
 			"executor": "nx:run-commands",
 			"outputs": ["{workspaceRoot}/dist/apps/docsite"],
-			"options": {
-				"command": "vitepress build apps/docsite"
-			},
 			"dependsOn": [
 				{
 					"projects": ["website"],
 					"target": "build"
 				}
-			]
+			],
+			"options": {
+				"command": "vitepress build apps/docsite"
+			}
 		},
 		"serve": {
 			"executor": "nx:run-commands",
 			"options": {
 				"command": "vitepress dev apps/docsite"
 			}
-		},
-		"lint": {
-			"executor": "@nx/eslint:lint"
 		}
 	}
 }

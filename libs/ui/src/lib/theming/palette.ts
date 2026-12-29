@@ -49,8 +49,7 @@ export type Palette = Record<ThemeRole, string>;
  * interface feel like the device colour rather than only the accents.
  */
 type ChromaRule =
-	| { kind: 'neutral'; amount: number }
-	| { kind: 'source'; max: number };
+	{ kind: 'neutral'; amount: number } | { kind: 'source'; max: number };
 
 type ToneSpec = { tone: number; chroma: ChromaRule };
 
@@ -113,12 +112,7 @@ function onColourFor(background: string, hue: number): string {
 }
 
 type FixedRole =
-	| 'error'
-	| 'on-error'
-	| 'warning'
-	| 'on-warning'
-	| 'success'
-	| 'on-success';
+	'error' | 'on-error' | 'warning' | 'on-warning' | 'success' | 'on-success';
 
 type SemanticName = 'error' | 'warning' | 'success';
 

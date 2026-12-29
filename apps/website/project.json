@@ -20,13 +20,15 @@
 		},
 		"capture": {
 			"executor": "nx:run-commands",
-			"dependsOn": [{ "projects": ["synapse"], "target": "build" }],
+			"dependsOn": [
+				{
+					"projects": ["synapse"],
+					"target": "build"
+				}
+			],
 			"options": {
 				"command": "node apps/website/scripts/capture.mjs"
 			}
-		},
-		"lint": {
-			"executor": "@nx/eslint:lint"
 		}
 	}
 }

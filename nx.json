@@ -19,26 +19,14 @@
 			"cache": true,
 			"dependsOn": ["^build"],
 			"inputs": ["production", "^production"]
-		},
-		"@nx/eslint:lint": {
-			"cache": true,
-			"inputs": [
-				"default",
-				"^default",
-				"{workspaceRoot}/eslint.config.mjs",
-				"{workspaceRoot}/tools/eslint-rules/**/*"
-			]
-		},
-		"@nx/vitest:test": {
-			"cache": true,
-			"inputs": ["default", "^production"]
 		}
 	},
 	"plugins": [
 		{
 			"plugin": "@nx/playwright/plugin",
 			"options": {
-				"targetName": "e2e"
+				"targetName": "e2e",
+				"installBrowsers": false
 			}
 		},
 		{
@@ -55,6 +43,35 @@
 				"testStorybookTargetName": "test-storybook",
 				"staticStorybookTargetName": "static-storybook"
 			}
+		},
+		{
+			"plugin": "@nx/vitest",
+			"options": {
+				"testMode": "run",
+				"cwd": "workspaceRoot",
+				"testTargetName": "test"
+			},
+			"include": [
+				"apps/academy/**/*",
+				"apps/synapse/**/*",
+				"libs/backend-api/**/*",
+				"libs/ui/**/*"
+			]
+		},
+		{
+			"plugin": "@nx/eslint/plugin",
+			"options": {
+				"cwd": "workspaceRoot",
+				"targetName": "lint"
+			},
+			"include": [
+				"apps/academy/**/*",
+				"apps/docsite/**/*",
+				"apps/synapse/**/*",
+				"apps/website/**/*",
+				"libs/backend-api/**/*",
+				"libs/ui/**/*"
+			]
 		}
 	],
 	"generators": {
@@ -72,5 +89,8 @@
 			"style": "css"
 		}
 	},
-	"analytics": true
+	"analytics": true,
+	"affected": {
+		"legacy": true
+	}
 }
