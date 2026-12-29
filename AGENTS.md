@@ -645,6 +645,13 @@ maintainer should not have to repeat it.
   and patch bumps, and its own PR for any other major. Nx and Angular majors
   are ignored: they go through `nx migrate`. The root `Cargo.lock` is the only
   one: `src-tauri` is a workspace member and has none of its own.
+- **No package younger than a day.** `pnpm-workspace.yaml` sets
+  `minimumReleaseAge: 1440`, the default of pnpm 11, and Dependabot waits
+  three days (`cooldown`). A hijacked release is usually pulled within hours,
+  and Arch's pnpm 11, which builds `moodlight-git`, refuses a lockfile entry
+  younger than that. So `nx migrate` and `pnpm add` settle on the previous
+  version. An urgent fix goes in `minimumReleaseAgeExclude`, never by turning
+  the setting off.
 - Reading a Dependabot PR: the `chromatic` check always fails on it, because
   GitHub gives Dependabot no repository secrets — only `main` is required. And
   `main` runs no Rust, so a cargo PR is green whatever it does: run

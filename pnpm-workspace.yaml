@@ -1,3 +1,8 @@
+# Refuse any package published less than a day ago (minutes), the default of
+# pnpm 11, which builds the moodlight-git AUR package: a lockfile resolved
+# here must install there. A hijacked release is usually pulled within hours.
+# An urgent fix younger than that goes in minimumReleaseAgeExclude.
+minimumReleaseAge: 1440
 allowBuilds:
   '@compodoc/compodoc': true
   '@parcel/watcher': false
