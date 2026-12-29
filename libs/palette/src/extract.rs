@@ -1,4 +1,6 @@
+use std::io::{BufRead, Seek};
 use std::path::Path;
+use std::sync::{Condvar, Mutex, OnceLock};
 
 use image::imageops::FilterType;
 use image::GenericImageView;
@@ -31,6 +33,114 @@ const THUMB_WIDTH: u32 = 192;
 /// a step anyone could see, and comfortably above the noise a resize leaves.
 const FLAT: f32 = 0.01;
 
+/// The widest and tallest image this crate agrees to decode.
+///
+/// A PNG header is 33 bytes and can claim 4 billion pixels a side: the decoder
+/// would believe it and allocate. 16384 is twice an 8K screen in each
+/// direction, so no wallpaper anyone shows comes near it.
+pub(crate) const MAX_SIDE: u32 = 16_384;
+
+/// The most a single decode may allocate. `image`'s own default, said here so
+/// it does not move under us: an 8K RGBA picture is 130 MB, a quarter of it.
+pub(crate) const MAX_ALLOC: u64 = 512 * 1024 * 1024;
+
+/// Never more than this many decodes at once, whatever the machine.
+///
+/// A folder of wallpapers opened at once asks for every thumbnail together,
+/// and each decode holds a whole picture in memory. The CPU count is the
+/// natural bound for the work; this caps the memory on a machine with many
+/// cores — eight 8K pictures are already a gigabyte.
+const MAX_CONCURRENT_DECODES: usize = 4;
+
+/// The limits every decode runs under.
+fn limits() -> image::Limits {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_SIDE);
+    limits.max_image_height = Some(MAX_SIDE);
+    limits.max_alloc = Some(MAX_ALLOC);
+    limits
+}
+
+/// Decode an image from any reader, under [`limits`].
+///
+/// The format is sniffed from the bytes, so a picture with the wrong
+/// extension still opens.
+pub(crate) fn decode<R: BufRead + Seek>(
+    reader: image::ImageReader<R>,
+) -> image::ImageResult<image::DynamicImage> {
+    let mut reader = reader.with_guessed_format()?;
+    reader.limits(limits());
+    reader.decode()
+}
+
+/// A counting semaphore over decodes, from `std` alone.
+///
+/// Not tokio's: decoding is blocking work and runs on whatever thread the
+/// caller is on — a `spawn_blocking` thread in the application, the main
+/// thread in an example. A blocking wait is what those threads can do.
+struct Gate {
+    busy: Mutex<usize>,
+    freed: Condvar,
+    limit: usize,
+}
+
+/// Held for as long as a decode and what is made from it are in memory.
+struct Permit(&'static Gate);
+
+impl Gate {
+    fn enter(&'static self) -> Permit {
+        let mut busy = self
+            .busy
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        while *busy >= self.limit {
+            busy = self
+                .freed
+                .wait(busy)
+                .unwrap_or_else(|poison| poison.into_inner());
+        }
+        *busy += 1;
+        Permit(self)
+    }
+}
+
+impl Drop for Permit {
+    fn drop(&mut self) {
+        let mut busy = self
+            .0
+            .busy
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        *busy -= 1;
+        self.0.freed.notify_one();
+    }
+}
+
+fn gate() -> &'static Gate {
+    static GATE: OnceLock<Gate> = OnceLock::new();
+    GATE.get_or_init(|| Gate {
+        busy: Mutex::new(0),
+        freed: Condvar::new(),
+        limit: std::thread::available_parallelism()
+            .map_or(1, |cores| cores.get())
+            .clamp(1, MAX_CONCURRENT_DECODES),
+    })
+}
+
+/// Open and decode a file under the limits, and keep a decode permit for as
+/// long as the caller works on the result.
+fn open(path: &Path) -> Result<(image::DynamicImage, Permit)> {
+    let unreadable = |detail: String| Error::Unreadable {
+        path: path.display().to_string(),
+        detail,
+    };
+
+    let permit = gate().enter();
+    let reader = image::ImageReader::open(path).map_err(|error| unreadable(error.to_string()))?;
+    let image = decode(reader).map_err(|error| unreadable(error.to_string()))?;
+    Ok((image, permit))
+}
+
 /// The colours in an image, faithfully — see [`Style::Faithful`].
 pub fn extract(path: &Path, count: usize) -> Result<Vec<Rgb>> {
     extract_with(path, count, Style::Faithful)
@@ -38,10 +148,7 @@ pub fn extract(path: &Path, count: usize) -> Result<Vec<Rgb>> {
 
 /// The colours in an image, as the given style picks them.
 pub fn extract_with(path: &Path, count: usize, style: Style) -> Result<Vec<Rgb>> {
-    let image = image::open(path).map_err(|error| Error::Unreadable {
-        path: path.display().to_string(),
-        detail: error.to_string(),
-    })?;
+    let (image, _permit) = open(path)?;
 
     extract_from_with(&image, count, style)
 }
@@ -224,10 +331,7 @@ fn cut(mut box_: Vec<Oklab>, axes: Axes) -> (Vec<Oklab>, Vec<Oklab>) {
 /// third more on disk, and a cache has no reason to pay it twice. Whoever puts
 /// it in front of a webview encodes it there, once.
 pub fn thumbnail_bytes(path: &Path) -> Result<Vec<u8>> {
-    let image = image::open(path).map_err(|error| Error::Unreadable {
-        path: path.display().to_string(),
-        detail: error.to_string(),
-    })?;
+    let (image, _permit) = open(path)?;
 
     let small = image.resize(THUMB_WIDTH, THUMB_WIDTH, FilterType::Triangle);
     let mut bytes = std::io::Cursor::new(Vec::new());
@@ -238,4 +342,108 @@ pub fn thumbnail_bytes(path: &Path) -> Result<Vec<u8>> {
             detail: error.to_string(),
         })?;
     Ok(bytes.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The CRC-32 a PNG chunk carries, so a forged header is otherwise valid
+    /// and the decoder refuses it for its size rather than for its checksum.
+    fn crc32(bytes: &[u8]) -> u32 {
+        let mut crc = 0xffff_ffffu32;
+        for byte in bytes {
+            crc ^= u32::from(*byte);
+            for _ in 0..8 {
+                crc = if crc & 1 == 1 {
+                    (crc >> 1) ^ 0xedb8_8320
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        !crc
+    }
+
+    /// A PNG that is nothing but a header claiming `width` × `height`.
+    fn png_header(width: u32, height: u32) -> Vec<u8> {
+        let mut ihdr = b"IHDR".to_vec();
+        ihdr.extend_from_slice(&width.to_be_bytes());
+        ihdr.extend_from_slice(&height.to_be_bytes());
+        // 8-bit RGBA, default compression, filter and interlacing.
+        ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
+
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend_from_slice(&13u32.to_be_bytes());
+        png.extend_from_slice(&ihdr);
+        png.extend_from_slice(&crc32(&ihdr).to_be_bytes());
+        png
+    }
+
+    fn decode_bytes(bytes: Vec<u8>) -> image::ImageResult<image::DynamicImage> {
+        decode(image::ImageReader::new(std::io::Cursor::new(bytes)))
+    }
+
+    #[test]
+    fn the_checksum_is_the_one_png_uses() {
+        // The IEEE polynomial's check value.
+        assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
+    }
+
+    #[test]
+    fn a_header_claiming_a_huge_image_is_refused_before_decoding() {
+        let error = decode_bytes(png_header(100_000, 100_000)).unwrap_err();
+        assert!(
+            matches!(error, image::ImageError::Limits(_)),
+            "refused for the wrong reason: {error}"
+        );
+    }
+
+    #[test]
+    fn one_side_past_the_limit_is_enough() {
+        let error = decode_bytes(png_header(MAX_SIDE + 1, 1)).unwrap_err();
+        assert!(matches!(error, image::ImageError::Limits(_)), "{error}");
+    }
+
+    #[test]
+    fn an_ordinary_image_still_decodes() {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(4, 3)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .unwrap();
+
+        let image = decode_bytes(bytes.into_inner()).unwrap();
+        assert_eq!((image.width(), image.height()), (4, 3));
+    }
+
+    #[test]
+    fn the_gate_never_lets_more_than_its_limit_through() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        static GATE: OnceLock<Gate> = OnceLock::new();
+        let gate = GATE.get_or_init(|| Gate {
+            busy: Mutex::new(0),
+            freed: Condvar::new(),
+            limit: 2,
+        });
+        static INSIDE: AtomicUsize = AtomicUsize::new(0);
+        static MOST: AtomicUsize = AtomicUsize::new(0);
+
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                std::thread::spawn(move || {
+                    let _permit = gate.enter();
+                    let now = INSIDE.fetch_add(1, Ordering::SeqCst) + 1;
+                    MOST.fetch_max(now, Ordering::SeqCst);
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    INSIDE.fetch_sub(1, Ordering::SeqCst);
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+
+        assert_eq!(MOST.load(Ordering::SeqCst), 2);
+    }
 }

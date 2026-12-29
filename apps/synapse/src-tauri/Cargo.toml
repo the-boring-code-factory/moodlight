@@ -39,6 +39,9 @@ futures = "0.3.32"
 rmcp = { version = "2.2.0", features = ["server", "macros", "transport-streamable-http-server", "server-side-http"] }
 axum = "0.8.4"
 schemars = "1.2.2"
+# The MCP server's bearer token — 32 random bytes. Already in the tree
+# through the twinkly crate and Tauri, so it adds no build.
+getrandom = "0.3"
 
 # Linux only
 [target.'cfg(target_os = "linux")'.dependencies]

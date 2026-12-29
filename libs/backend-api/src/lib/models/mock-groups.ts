@@ -1,7 +1,13 @@
 import { still } from './ambience';
 import { leadOf } from './composition';
 import type { Mock } from './mock';
-import type { Group, GroupError, GroupStatus, ParticipantId } from './group';
+import {
+	GROUP_LIMITS,
+	type Group,
+	type GroupError,
+	type GroupStatus,
+	type ParticipantId,
+} from './group';
 
 /**
  * A conductor, in memory, for the browser path.
@@ -96,6 +102,35 @@ export function mockGroups(
 			(group) => group.id !== excluding && group.members.includes(participant),
 		);
 
+	// The backend's size limits, in the same order it checks them.
+	const refuseIfNameTooLong = (name: string) => {
+		if ([...name].length > GROUP_LIMITS.name) {
+			refuse({ kind: 'tooLarge', what: 'name', limit: GROUP_LIMITS.name });
+		}
+	};
+
+	const refuseIfTooMany = (members: ParticipantId[]) => {
+		if (members.length > GROUP_LIMITS.members) {
+			refuse({
+				kind: 'tooLarge',
+				what: 'members',
+				limit: GROUP_LIMITS.members,
+			});
+		}
+		const bytes = new TextEncoder();
+		if (
+			members.some(
+				(member) => bytes.encode(member).length > GROUP_LIMITS.participant,
+			)
+		) {
+			refuse({
+				kind: 'tooLarge',
+				what: 'participant',
+				limit: GROUP_LIMITS.participant,
+			});
+		}
+	};
+
 	const refuseIfTaken = (members: ParticipantId[], excluding?: number) => {
 		for (const participant of members) {
 			const holder = holderOf(participant, excluding);
@@ -115,6 +150,8 @@ export function mockGroups(
 			participants.filter((participant) => !holderOf(participant)),
 
 		create_group: ({ name, members, ambience }) => {
+			refuseIfNameTooLong(name);
+			refuseIfTooMany(members);
 			refuseIfTaken(members);
 			const id = nextId++;
 			groups = [
@@ -124,10 +161,15 @@ export function mockGroups(
 			return id;
 		},
 
-		rename_group: ({ id, name }) => update(id, { name }),
+		rename_group: ({ id, name }) => {
+			find(id); // exists?
+			refuseIfNameTooLong(name);
+			return update(id, { name });
+		},
 
 		set_group_members: ({ id, members }) => {
 			find(id); // exists?
+			refuseIfTooMany(members);
 			refuseIfTaken(members, id);
 			return update(id, { members });
 		},

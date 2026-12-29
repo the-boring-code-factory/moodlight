@@ -293,6 +293,17 @@ export class DashboardPage {
 			return;
 		}
 
+		if (problem.kind === 'tooLarge') {
+			this.problem.set(
+				{
+					name: `A group's name can be at most ${problem.limit} characters.`,
+					members: `A group can hold at most ${problem.limit} devices.`,
+					participant: `A device identifier can be at most ${problem.limit} bytes.`,
+				}[problem.what],
+			);
+			return;
+		}
+
 		this.problem.set(
 			problem.kind === 'unknownGroup'
 				? 'That group is no longer there.'

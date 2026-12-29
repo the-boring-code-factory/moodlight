@@ -114,8 +114,24 @@ export const GroupError = union([
 		participant: ParticipantId,
 		by: GroupId,
 	}),
+	object({
+		kind: literal('tooLarge'),
+		what: picklist(['name', 'members', 'participant']),
+		limit: number(),
+	}),
 ]);
 export type GroupError = InferOutput<typeof GroupError>;
+
+/**
+ * How large a group may grow — the backend's `MAX_NAME`, `MAX_MEMBERS` and
+ * `MAX_PARTICIPANT` in `razer::engine::group`, which refuses past them with
+ * `tooLarge`. The name counts characters (code points), the identifier bytes.
+ */
+export const GROUP_LIMITS = {
+	name: 100,
+	members: 256,
+	participant: 128,
+} as const;
 
 /** Milliseconds per frame, as the interface shows it. */
 export const perFrame = (achieved: Achieved): string =>

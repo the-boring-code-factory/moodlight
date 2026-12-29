@@ -8,8 +8,21 @@
 //! ⚠️ **Bound to loopback.** Anything that can reach this can set the lighting,
 //! and `127.0.0.1` puts that at the same trust boundary as the application
 //! itself: a process already on this machine. Exposing it to a network — which
-//! is what a hosted assistant would need — is a different decision, with
-//! authentication attached, and is deliberately not taken here.
+//! is what a hosted assistant would need — is a different decision, and is
+//! deliberately not taken here.
+//!
+//! **Three locks on that loopback door**, because "a process on this machine"
+//! includes every web page a browser has open:
+//!
+//! - **A bearer token.** Generated at the first start, kept in
+//!   `~/.config/moodlight/mcp-token` readable by the user alone (0600). A
+//!   client sends `Authorization: Bearer <token>`; anything else gets 401.
+//!   Another user on the machine cannot read it, and a page cannot guess it.
+//! - **The `Origin`.** A browser request must come from `localhost` or
+//!   `127.0.0.1`; a page on any other site is refused whatever it carries.
+//!   Clients that are not browsers send no `Origin` and pass.
+//! - **The `Host`.** rmcp's default list — loopback names only — is kept, which
+//!   is what defeats DNS rebinding.
 //!
 //! The tools are the application's own commands, not a second vocabulary.
 //! Anything an assistant can do here, the window can do too, and the other way
@@ -18,11 +31,13 @@
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, ServerCapabilities, ServerInfo};
 use rmcp::transport::streamable_http_server::{
-    session::local::LocalSessionManager, StreamableHttpService,
+    session::local::LocalSessionManager, StreamableHttpServerConfig, StreamableHttpService,
 };
 use rmcp::{tool, tool_handler, tool_router, ErrorData, ServerHandler};
 use serde::Deserialize;
 use tauri::Manager;
+
+mod token;
 
 use crate::razer::engine::ambience::Ambience;
 use crate::razer::engine::frame::Rgb;
@@ -34,6 +49,10 @@ use crate::razer::state::RazerState;
 /// Fixed rather than negotiated: a client's configuration has to name it, and a
 /// port that moves between runs is one nobody can write down.
 pub const ADDRESS: &str = "127.0.0.1:8730";
+
+/// The browser origins allowed in, on any port. Loopback only: a local tool
+/// such as the MCP inspector runs there, and nothing on the web does.
+const ALLOWED_ORIGINS: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 
 /// ⚠️ Holds the `AppHandle` rather than the state, and fetches the state per
 /// call. Tauri owns the one `RazerState` and hands it out by borrow; keeping a
@@ -56,7 +75,8 @@ pub struct GroupRef {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct NewGroup {
-    /// What to call it. Shown to whoever opens the window.
+    /// What to call it, at most 100 characters. Shown to whoever opens the
+    /// window.
     pub name: String,
 }
 
@@ -70,7 +90,8 @@ pub struct GroupColour {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 pub struct GroupMembers {
     pub id: GroupId,
-    /// Participant identifiers, as `list_participants` reports them.
+    /// Participant identifiers, as `list_unassigned` and `list_groups` report
+    /// them. At most 256.
     pub members: Vec<String>,
 }
 
@@ -215,13 +236,28 @@ fn failed(error: impl std::fmt::Display) -> ErrorData {
 /// Serve until the process ends.
 pub fn spawn(app: tauri::AppHandle) {
     tauri::async_runtime::spawn(async move {
+        // No token, no server: an open door is not the fallback for a
+        // config directory that cannot be written.
+        let token = match token::load_or_create() {
+            Ok(token) => token,
+            Err(error) => {
+                eprintln!("warn: no MCP server — no access token: {error}");
+                return;
+            }
+        };
+
         let service = StreamableHttpService::new(
             move || Ok(Moodlight::new(app.clone())),
             LocalSessionManager::default().into(),
-            Default::default(),
+            StreamableHttpServerConfig::default().with_allowed_origins(ALLOWED_ORIGINS),
         );
 
-        let router = axum::Router::new().nest_service("/mcp", service);
+        let router =
+            axum::Router::new()
+                .nest_service("/mcp", service)
+                .layer(axum::middleware::from_fn(move |request, next| {
+                    token::require(token.clone(), request, next)
+                }));
         let listener = match tokio::net::TcpListener::bind(ADDRESS).await {
             Ok(listener) => listener,
             // Not fatal: the window is the application, and a port already
