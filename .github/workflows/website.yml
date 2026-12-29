@@ -64,17 +64,19 @@ jobs:
           pnpm exec nx run-many -t build -p website docsite --skip-nx-cache --parallel=1
           cp -r dist/apps/docsite dist/apps/website/docs
 
+      # wrangler is an exact devDependency, so it comes from the lockfile like
+      # everything else rather than being fetched at run time (#81).
       # The first run creates the project; later runs find it there.
       - name: The Cloudflare Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          pnpm dlx wrangler@4 pages project list | grep -qw moodlight \
-            || pnpm dlx wrangler@4 pages project create moodlight --production-branch=main
+          pnpm exec wrangler pages project list | grep -qw moodlight \
+            || pnpm exec wrangler pages project create moodlight --production-branch=main
 
       - name: Publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm dlx wrangler@4 pages deploy dist/apps/website --project-name=moodlight --branch=main --commit-dirty=true
+        run: pnpm exec wrangler pages deploy dist/apps/website --project-name=moodlight --branch=main --commit-dirty=true
