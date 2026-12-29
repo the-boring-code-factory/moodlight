@@ -85,7 +85,7 @@
 		"eslint-plugin-biome": "^0.9.21",
 		"eslint-plugin-playwright": "^2.12.3",
 		"eslint-plugin-storybook": "11.1.0",
-		"glob": "^13.0.6",
+		"glob": "^14.0.6",
 		"jiti": "2.7.0",
 		"jsdom": "~30.0.1",
 		"lefthook": "^2.3.3",
