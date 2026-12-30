@@ -28,7 +28,12 @@ describe('readSources', () => {
 
 	it('reads back what was written', () => {
 		const storage = storageOf();
-		writeSources(storage, { chroma: true, twinkly: false, govee: false });
+		writeSources(storage, {
+			chroma: true,
+			twinkly: false,
+			wiz: true,
+			govee: false,
+		});
 
 		expect(readSources(storage).twinkly).toBe(false);
 	});

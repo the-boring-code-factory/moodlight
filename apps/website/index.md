@@ -6,7 +6,7 @@ titleTemplate: Light up your Linux
 <section class="hero">
   <h1>Light up your Linux.</h1>
   <div>
-    <p>Moodlight gives your keyboard, mouse, mat and light strings one ambience, and keeps them all in step.</p>
+    <p>Moodlight gives your keyboard, mouse, mat, light strings and bulbs one ambience, and keeps them all in step.</p>
     <div class="actions">
       <a class="button" href="./download">Get Moodlight</a>
       <a href="./features">See what it does</a>
@@ -66,7 +66,7 @@ titleTemplate: Light up your Linux
   <div class="split">
     <h2>It is early, and we say so</h2>
     <div>
-      <p>Group lighting works today. Mouse sensitivity, key bindings and other per-device Razer settings do not reach the hardware yet, and light strings are new. Only Razer devices and Twinkly strings are supported for now; Govee, Nanoleaf and OpenRGB are being studied. The <a href="./features#not-there-yet">features page</a> lists what is missing.</p>
+      <p>Group lighting works today. Mouse sensitivity, key bindings and other per-device Razer settings do not reach the hardware yet, and network lights are new. Only Razer devices, Twinkly strings and WiZ bulbs are supported for now; Govee, Nanoleaf and OpenRGB are being studied. The <a href="./features#not-there-yet">features page</a> lists what is missing.</p>
       <div class="actions"><a class="button" href="./download">Get Moodlight</a><a href="./devices">Check your devices</a></div>
     </div>
   </div>

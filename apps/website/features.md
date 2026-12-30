@@ -39,5 +39,5 @@ Moodlight’s own window takes the colour of the group you choose. With DankMate
 - **Reconnecting to OpenRazer.** If its daemon starts after Moodlight, restart Moodlight.
 - **Lights off on exit.** Quitting should darken every device; some models stay lit.
 - **Time of day** follows UTC rather than your local hour.
-- **Only Razer and Twinkly.** Govee, Nanoleaf and OpenRGB are being studied; nothing else is supported. See [devices](./devices).
+- **Only Razer, Twinkly and WiZ.** Govee, Nanoleaf and OpenRGB are being studied; nothing else is supported. White-only WiZ bulbs are not handled yet. See [devices](./devices).
 - **Languages.** The interface is in English only.

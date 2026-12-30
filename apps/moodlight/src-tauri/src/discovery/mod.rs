@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-use crate::capability::TwinklyPool;
+use crate::capability::{TwinklyPool, WizPool};
 use crate::razer::engine::group::ParticipantId;
 
 /// How long a sweep listens. Long enough for a device that is busy drawing,
@@ -99,6 +99,59 @@ async fn describe(pool: &TwinklyPool, address: Ipv4Addr, name: String) -> Option
     Some(described)
 }
 
+/// A WiZ bulb, as the interface needs it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WizBulb {
+    /// `wiz-a8bb50a763a7` — the MAC, for the same reason as a Twinkly's.
+    pub participant: ParticipantId,
+    /// `WiZ_A763A7` — the end of the MAC, the way a Twinkly names itself
+    /// `Twinkly_85DD79`. A bulb has no name on the wire: the one its owner
+    /// gave it lives in the WiZ app's cloud.
+    pub name: String,
+    pub address: String,
+    /// `ESP01_SHRGB1C_31`.
+    pub module: String,
+    pub firmware: String,
+    /// Whether it can show a colour, or only white (`RGB` in the module name).
+    pub colour: bool,
+}
+
+/// A bulb's participant identifier: its MAC, which `getSystemConfig` already
+/// gives without separators.
+pub fn wiz_participant_id(mac: &str) -> ParticipantId {
+    format!("wiz-{}", mac.replace(':', "").to_lowercase())
+}
+
+/// `WiZ_` and the MAC's last six digits, upper case.
+pub fn wiz_name(mac: &str) -> String {
+    let digits: String = mac.chars().filter(char::is_ascii_hexdigit).collect();
+    let tail = &digits[digits.len().saturating_sub(6)..];
+    format!("WiZ_{}", tail.to_uppercase())
+}
+
+/// Sweep the network for WiZ bulbs.
+///
+/// Simpler than Twinkly's: the discovery answer is already `getSystemConfig`,
+/// so there is no second question to ask and no half-described device.
+pub async fn wiz_bulbs(pool: &WizPool) -> Result<Vec<WizBulb>, wiz::Error> {
+    let found = wiz::discover(DISCOVERY_WINDOW).await?;
+    let mut bulbs = Vec::with_capacity(found.len());
+
+    for bulb in found {
+        let participant = wiz_participant_id(&bulb.config.mac);
+        pool.remember(participant.clone(), bulb.address).await;
+        bulbs.push(WizBulb {
+            name: wiz_name(&bulb.config.mac),
+            participant,
+            address: bulb.address.to_string(),
+            colour: bulb.config.module_name.contains("RGB"),
+            module: bulb.config.module_name,
+            firmware: bulb.config.fw_version,
+        });
+    }
+    Ok(bulbs)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,5 +160,17 @@ mod tests {
     fn keys_a_participant_by_its_mac() {
         // Stable across a change of address, which an IP is not.
         assert_eq!(participant_id("1C:9D:C2:85:DD:79"), "twinkly-1c9dc285dd79");
+    }
+
+    #[test]
+    fn keys_a_bulb_by_its_mac() {
+        assert_eq!(wiz_participant_id("A8BB50000001"), "wiz-a8bb50000001");
+    }
+
+    #[test]
+    fn names_a_bulb_after_the_end_of_its_mac() {
+        assert_eq!(wiz_name("a8bb50a763a7"), "WiZ_A763A7");
+        assert_eq!(wiz_name("a8:bb:50:a7:63:a7"), "WiZ_A763A7");
+        assert_eq!(wiz_name("ab"), "WiZ_AB");
     }
 }

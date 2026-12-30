@@ -85,6 +85,15 @@ pub struct Pilot {
 }
 
 impl Pilot {
+    /// The colour shown, with its dimming folded back in — the inverse of
+    /// [`Setting::params`]' split. `255, 127, 0` at 25 % reads as `64, 32, 0`.
+    pub fn dimmed_colour(&self) -> Option<(u8, u8, u8)> {
+        let (r, g, b) = self.colour()?;
+        let level = u16::from(self.dimming.unwrap_or(100).min(100));
+        let scale = |channel: u8| ((u16::from(channel) * level + 50) / 100) as u8;
+        Some((scale(r), scale(g), scale(b)))
+    }
+
     /// The colour shown, when it is a plain RGB colour.
     pub fn colour(&self) -> Option<(u8, u8, u8)> {
         Some((self.r?, self.g?, self.b?))
@@ -100,6 +109,9 @@ impl Pilot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setting {
     Off,
+    /// Lit again, showing whatever it showed before it was switched off — the
+    /// bulb remembers.
+    On,
     /// An RGB colour. Its lightness becomes the bulb's `dimming` — see
     /// [`Setting::params`].
     Colour {
@@ -134,6 +146,7 @@ impl Setting {
     pub fn params(&self) -> Value {
         match *self {
             Self::Off => json!({ "state": false }),
+            Self::On => json!({ "state": true }),
             Self::Colour { r, g, b } => {
                 let peak = r.max(g).max(b);
                 if peak == 0 {
@@ -415,6 +428,19 @@ mod tests {
             Setting::Colour { r: 255, g: 0, b: 0 }.params(),
             json!({ "state": true, "r": 255, "g": 0, "b": 0, "dimming": 100 })
         );
+    }
+
+    #[test]
+    fn folds_the_dimming_back_into_the_colour() {
+        let pilot = Pilot {
+            state: true,
+            r: Some(255),
+            g: Some(127),
+            b: Some(0),
+            dimming: Some(25),
+            ..Pilot::default()
+        };
+        assert_eq!(pilot.dimmed_colour(), Some((64, 32, 0)));
     }
 
     #[test]

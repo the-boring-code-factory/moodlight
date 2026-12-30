@@ -90,6 +90,7 @@ dependencies = [
  "tokio",
  "twinkly",
  "wallpaper",
+ "wiz",
  "zbus",
 ]
 

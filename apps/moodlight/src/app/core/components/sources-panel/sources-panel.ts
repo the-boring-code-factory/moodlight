@@ -24,7 +24,7 @@ type Row = {
 	unavailable: boolean;
 };
 
-const ORDER: readonly Source[] = ['chroma', 'twinkly', 'govee'];
+const ORDER: readonly Source[] = ['chroma', 'twinkly', 'wiz', 'govee'];
 
 /**
  * Which protocols the application looks for.

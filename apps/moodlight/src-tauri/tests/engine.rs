@@ -10,7 +10,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use app_lib::capability::TwinklyPool;
+use app_lib::capability::Network;
 use app_lib::razer::engine::ambience::{Ambience, Direction, MotionSource};
 use app_lib::razer::engine::cadence::Cadence;
 use app_lib::razer::engine::composition::Composition;
@@ -20,8 +20,8 @@ use openrazer::backend::{dbus::DbusBackend, DeviceBackend};
 
 /// An empty pool: these tests drive Razer devices only, and an empty pool is
 /// exactly what a machine with no Twinkly has.
-fn no_strips() -> TwinklyPool {
-    TwinklyPool::default()
+fn no_network() -> Network {
+    Network::default()
 }
 
 async fn backend() -> Arc<dyn DeviceBackend> {
@@ -55,7 +55,7 @@ async fn drives_every_device_it_is_given() {
 
     let engine = Engine::start(
         Some(backend),
-        &no_strips(),
+        &no_network(),
         &serials,
         Composition::single(moving()),
         Cadence::Normal,
@@ -86,7 +86,7 @@ async fn a_device_it_cannot_reach_is_skipped_not_fatal() {
 
     let engine = Engine::start(
         Some(backend),
-        &no_strips(),
+        &no_network(),
         &serials,
         Composition::single(moving()),
         Cadence::Normal,
@@ -110,7 +110,7 @@ async fn changing_the_ambience_is_one_send() {
     let serials = every_device(&backend).await;
     let engine = Engine::start(
         Some(backend),
-        &no_strips(),
+        &no_network(),
         &serials,
         Composition::single(Ambience::still(Rgb::new(255, 0, 0))),
         Cadence::Normal,
@@ -132,7 +132,7 @@ async fn reports_what_each_device_costs() {
     let serials = every_device(&backend).await;
     let engine = Engine::start(
         Some(backend),
-        &no_strips(),
+        &no_network(),
         &serials,
         Composition::single(moving()),
         Cadence::Normal,
@@ -197,7 +197,7 @@ async fn dropping_the_engine_stops_the_drawing() {
     {
         let _engine = Engine::start(
             Some(backend.clone()),
-            &no_strips(),
+            &no_network(),
             &serials,
             Composition::single(moving()),
             Cadence::Normal,

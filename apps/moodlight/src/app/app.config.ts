@@ -138,8 +138,30 @@ export function makeAppConfig(config: Config) {
 					},
 				],
 
-				// The browser has no network to watch; the switch still answers.
+				// Two WiZ bulbs, shaped like the two on the bench — Philips A19
+				// colour bulbs. MACs made up; the module and firmware are real.
+				wiz_bulbs: [
+					{
+						participant: 'wiz-a8bb50000001',
+						name: 'WiZ_000001',
+						address: '192.168.1.74',
+						module: 'ESP01_SHRGB1C_31',
+						firmware: '1.35.0',
+						colour: true,
+					},
+					{
+						participant: 'wiz-a8bb50000002',
+						name: 'WiZ_000002',
+						address: '192.168.1.77',
+						module: 'ESP01_SHRGB1C_31',
+						firmware: '1.35.0',
+						colour: true,
+					},
+				],
+
+				// The browser has no network to watch; the switches still answer.
 				watch_twinkly: null,
+				watch_wiz: null,
 
 				// No binary in a browser, so no release number: say so in the number.
 				app_version: '0.0.0-browser',
@@ -212,7 +234,11 @@ export function makeAppConfig(config: Config) {
 				// The strip above, controllable: lit or dark, one static
 				// colour. Stateful for the same reason the groups are — the
 				// panel writes, then reads what it wrote.
-				...mockTwinkly(['twinkly-1c9dc285dd79']),
+				...mockTwinkly([
+					'twinkly-1c9dc285dd79',
+					'wiz-a8bb50000001',
+					'wiz-a8bb50000002',
+				]),
 
 				// A show that can be arranged but never rotates: there is no
 				// desktop here and no clock worth running. The arrangement is

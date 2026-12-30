@@ -67,6 +67,12 @@ export class MachinePanel {
 		found: 0,
 	});
 
+	/** The same, for the WiZ source. */
+	readonly wiz = input<{ enabled: boolean; found: number }>({
+		enabled: true,
+		found: 0,
+	});
+
 	/** The displays as the compositor listed them; `undefined` until asked. */
 	readonly displays = input<Displays | undefined>(undefined);
 
@@ -146,6 +152,8 @@ export class MachinePanel {
 		const machine = this.machine();
 		const twinkly = this.twinkly();
 		const strips = `${twinkly.found} ${twinkly.found === 1 ? 'strip' : 'strips'}`;
+		const wiz = this.wiz();
+		const bulbs = `${wiz.found} ${wiz.found === 1 ? 'bulb' : 'bulbs'}`;
 
 		return [
 			{
@@ -167,6 +175,13 @@ export class MachinePanel {
 					? `Built in — ${strips} found on the network`
 					: 'Built in — not looked for (switched off above)',
 				ok: twinkly.enabled,
+			},
+			{
+				what: 'WiZ',
+				state: wiz.enabled
+					? `Built in — ${bulbs} found on the network`
+					: 'Built in — not looked for (switched off above)',
+				ok: wiz.enabled,
 			},
 		];
 	});

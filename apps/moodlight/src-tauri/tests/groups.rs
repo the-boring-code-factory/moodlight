@@ -10,7 +10,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use app_lib::capability::TwinklyPool;
+use app_lib::capability::Network;
 use app_lib::razer::engine::ambience::{Ambience, Direction, MotionSource};
 use app_lib::razer::engine::cadence::Cadence;
 use app_lib::razer::engine::frame::Rgb;
@@ -19,8 +19,8 @@ use openrazer::backend::{dbus::DbusBackend, DeviceBackend};
 
 /// An empty pool: these tests drive Razer devices only, and an empty pool is
 /// exactly what a machine with no Twinkly has.
-fn no_strips() -> TwinklyPool {
-    TwinklyPool::default()
+fn no_network() -> Network {
+    Network::default()
 }
 
 const HUNTSMAN: &str = "XX0000000226";
@@ -71,11 +71,11 @@ async fn two_groups_draw_different_ambiences_at_once() {
         .unwrap();
 
     conductor
-        .start(desk, Some(backend.clone()), &no_strips())
+        .start(desk, Some(backend.clone()), &no_network())
         .await
         .unwrap();
     conductor
-        .start(quiet, Some(backend.clone()), &no_strips())
+        .start(quiet, Some(backend.clone()), &no_network())
         .await
         .unwrap();
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -106,7 +106,7 @@ async fn a_group_can_be_prepared_and_run_later() {
     assert!(!conductor.group(evening).unwrap().started);
 
     conductor
-        .start(evening, Some(backend), &no_strips())
+        .start(evening, Some(backend), &no_network())
         .await
         .unwrap();
     assert!(conductor.group(evening).unwrap().started);
@@ -126,7 +126,7 @@ async fn changing_a_running_group_takes_effect_without_a_restart() {
         .create("Desk", ids(&[HUNTSMAN]), still(Rgb::new(255, 0, 0)))
         .unwrap();
     conductor
-        .start(id, Some(backend), &no_strips())
+        .start(id, Some(backend), &no_network())
         .await
         .unwrap();
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -150,7 +150,7 @@ async fn the_first_run_lights_everything_in_one_group() {
     let serials = backend.list_devices().await.unwrap();
     let mut conductor = Conductor::with_everything(serials.clone(), moving());
 
-    conductor.start_marked(Some(backend), &no_strips()).await;
+    conductor.start_marked(Some(backend), &no_network()).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
 
     let status = &conductor.status()[0];
@@ -170,7 +170,7 @@ async fn removing_a_group_stops_it_and_frees_its_participants() {
         .create("Desk", ids(&[HUNTSMAN, BASILISK]), moving())
         .unwrap();
     conductor
-        .start(id, Some(backend.clone()), &no_strips())
+        .start(id, Some(backend.clone()), &no_network())
         .await
         .unwrap();
 
@@ -196,11 +196,11 @@ async fn each_group_keeps_its_own_cadence() {
     conductor.set_cadence(slow, Cadence::Slow).unwrap();
 
     conductor
-        .start(fast, Some(backend.clone()), &no_strips())
+        .start(fast, Some(backend.clone()), &no_network())
         .await
         .unwrap();
     conductor
-        .start(slow, Some(backend.clone()), &no_strips())
+        .start(slow, Some(backend.clone()), &no_network())
         .await
         .unwrap();
     tokio::time::sleep(Duration::from_millis(1300)).await;

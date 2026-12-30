@@ -22,3 +22,4 @@ export * from './validate';
 export * from './slideshow';
 export * from './theming';
 export * from './wallpaper';
+export * from './wiz';

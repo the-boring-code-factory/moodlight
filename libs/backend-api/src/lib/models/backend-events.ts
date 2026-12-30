@@ -26,6 +26,9 @@ export type BackendEvents = {
 	 */
 	twinkly_devices_changed: BackendCommands['twinkly_devices']['returnType'];
 
+	/** The same, for the WiZ poller (`watch_wiz`). */
+	wiz_bulbs_changed: BackendCommands['wiz_bulbs']['returnType'];
+
 	/**
 	 * The show rotated: the whole arrangement, as `slideshow` answers it, read
 	 * for where it now is (`playing`). Fires after every rotation that moved,

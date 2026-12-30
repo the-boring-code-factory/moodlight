@@ -13,13 +13,15 @@ import {
  * One switch per protocol, because each costs something different to look for:
  * Chroma is a DBus call to a daemon that is either there or not, Twinkly is a
  * sweep of the whole subnet, and a machine on a large or hostile network has
- * good reason to say no to the second without saying no to the first.
+ * good reason to say no to the second without saying no to the first. WiZ is
+ * a sweep too, of its own port, and has its own switch for the same reason.
  */
-export type Source = 'chroma' | 'twinkly' | 'govee';
+export type Source = 'chroma' | 'twinkly' | 'wiz' | 'govee';
 
 export const Sources = object({
 	chroma: boolean(),
 	twinkly: boolean(),
+	wiz: boolean(),
 	govee: boolean(),
 });
 export type Sources = InferOutput<typeof Sources>;
@@ -33,6 +35,7 @@ export type Sources = InferOutput<typeof Sources>;
 export const SOURCES_DEFAULT: Sources = {
 	chroma: true,
 	twinkly: true,
+	wiz: true,
 	govee: false,
 };
 
@@ -43,12 +46,14 @@ export const SOURCES_UNAVAILABLE: readonly Source[] = ['govee'];
 export const SOURCE_LABELS: Record<Source, string> = {
 	chroma: 'Razer Chroma',
 	twinkly: 'Twinkly',
+	wiz: 'WiZ',
 	govee: 'Govee',
 };
 
 export const SOURCE_DETAILS: Record<Source, string> = {
 	chroma: 'Peripherals reported by the OpenRazer daemon.',
 	twinkly: 'Light strings found by sweeping the local network.',
+	wiz: 'Wi-Fi bulbs (Philips WiZ and others) found on the local network.',
 	govee: 'Not implemented yet.',
 };
 
@@ -73,6 +78,7 @@ export function readSources(storage: Storage | undefined): Sources {
 			object({
 				chroma: optional(boolean()),
 				twinkly: optional(boolean()),
+				wiz: optional(boolean()),
 				govee: optional(boolean()),
 			}),
 			JSON.parse(saved),

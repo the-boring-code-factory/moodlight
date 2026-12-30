@@ -594,6 +594,57 @@ describe('ApplicationStore, live updates', () => {
 });
 
 /**
+ * A WiZ bulb is driven from the strip's page, through the same three store
+ * methods. What must differ is only what goes on the wire: a Twinkly request
+ * sent to a bulb is one the backend routes to the wrong protocol.
+ */
+describe('ApplicationStore, bulbs', () => {
+	const BULB = 'wiz-a8bb50000001';
+
+	it('speaks WiZ to a bulb', async () => {
+		const sent: string[] = [];
+		TestBed.configureTestingModule({
+			providers: [
+				provideBackendApi(
+					withMock({
+						...unusedCommands(),
+						wiz_bulbs: [
+							{
+								participant: BULB,
+								name: 'WiZ_000001',
+								address: '192.168.1.74',
+								module: 'ESP01_SHRGB1C_31',
+								firmware: '1.35.0',
+								colour: true,
+							},
+						],
+						run_capability: ({ request }) => {
+							sent.push(request.type);
+							return request.type === 'WizGetLighting'
+								? { type: 'Lighting', value: { on: true, color: '#ff8000' } }
+								: { type: 'Ok' };
+						},
+					}),
+				),
+			],
+		});
+		const store = TestBed.inject(ApplicationStore);
+		await store.getDiscovered();
+
+		await store.getStripLighting(BULB);
+		store.setStripPower(BULB, false);
+		store.setStripColor(BULB, '#00ff00');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(sent).toEqual(['WizGetLighting', 'WizSetPower', 'WizSetColor']);
+		expect(store.stripLightingFor(BULB)).toEqual({
+			on: false,
+			color: '#00ff00',
+		});
+	});
+});
+
+/**
  * The switches in the settings decide whether a protocol is looked for at all.
  *
  * Asserted on what reaches the backend, not on what the store ends up holding:
@@ -618,6 +669,19 @@ describe('ApplicationStore, sources', () => {
 							asked.push('twinkly_devices');
 							return [];
 						},
+						wiz_bulbs: () => {
+							asked.push('wiz_bulbs');
+							return [
+								{
+									participant: 'wiz-a8bb50000001',
+									name: 'WiZ_000001',
+									address: '192.168.1.74',
+									module: 'ESP01_SHRGB1C_31',
+									firmware: '1.35.0',
+									colour: true,
+								},
+							];
+						},
 					}),
 				),
 			],
@@ -626,13 +690,40 @@ describe('ApplicationStore, sources', () => {
 		return { store: TestBed.inject(ApplicationStore), asked };
 	};
 
-	it('looks for both by default', async () => {
+	it('looks for all three by default', async () => {
 		const { store, asked } = setup();
 
 		await store.getDevices();
 		await store.getDiscovered();
 
-		expect(asked).toEqual(['devices', 'twinkly_devices']);
+		expect(asked).toEqual(['devices', 'twinkly_devices', 'wiz_bulbs']);
+	});
+
+	it('shows a WiZ bulb as a device nobody holds yet', async () => {
+		const { store } = setup();
+
+		await store.getDiscovered();
+
+		expect(store.devices()).toContainEqual(
+			expect.objectContaining({
+				id: 'wiz-a8bb50000001',
+				kind: 'bulb',
+				name: 'WiZ_000001',
+			}),
+		);
+		expect(store.unassigned()).toContain('wiz-a8bb50000001');
+	});
+
+	it('does not sweep for bulbs when WiZ is off', async () => {
+		const { store, asked } = setup();
+		await store.getDiscovered();
+		store.setSource('wiz', false);
+		asked.length = 0;
+
+		await store.getDiscovered();
+
+		expect(asked).toEqual(['twinkly_devices']);
+		expect(store.bulbs()).toEqual([]);
 	});
 
 	it('does not sweep the network when Twinkly is off', async () => {
@@ -641,7 +732,8 @@ describe('ApplicationStore, sources', () => {
 
 		await store.getDiscovered();
 
-		expect(asked).toEqual([]);
+		// WiZ has its own switch, still on: its sweep is the only one asked.
+		expect(asked).toEqual(['wiz_bulbs']);
 		expect(store.discovered()).toEqual([]);
 	});
 

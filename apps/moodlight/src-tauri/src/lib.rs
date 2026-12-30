@@ -73,6 +73,7 @@ pub fn run() {
         .manage(grants)
         .manage(studio::Library::load())
         .manage(watch::TwinklyWatch::default())
+        .manage(watch::WizWatch::default())
         .manage(desktop_colours::Observed::default())
         // Two native dialogs, both opened by the backend: the folder picker,
         // and the confirmation of a custom wallpaper command. Neither needs a
@@ -82,6 +83,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::devices,
             commands::twinkly_devices,
+            commands::wiz_bulbs,
             commands::choose_wallpaper_folder,
             commands::wallpaper_bank,
             commands::wallpaper_thumbnail,
@@ -100,6 +102,7 @@ pub fn run() {
             commands::theming,
             commands::set_wallpaper,
             commands::watch_twinkly,
+            commands::watch_wiz,
             commands::run_capability,
             commands::capabilities,
             // ── groups ──

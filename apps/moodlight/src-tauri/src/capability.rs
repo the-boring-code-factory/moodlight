@@ -35,6 +35,7 @@ use crate::razer::engine::group::ParticipantId;
 pub enum AnyCapabilityRequest {
     Razer(RazerCapabilityRequest),
     Twinkly(TwinklyCapabilityRequest),
+    Wiz(WizCapabilityRequest),
 }
 
 /// The Twinkly capabilities. Prefixed variant names, so the wire discriminator
@@ -58,6 +59,23 @@ pub enum TwinklyCapabilityRequest {
     TwinklyGetLighting,
 }
 
+/// The WiZ capabilities — the same three as Twinkly's, prefixed for the same
+/// reason, so the interface drives a bulb with the page a strip uses.
+#[allow(clippy::enum_variant_names)]
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", content = "args")]
+pub enum WizCapabilityRequest {
+    /// On lights the bulb with the colour last chosen here, or with whatever
+    /// it showed before when none was. Off is off.
+    WizSetPower { on: bool },
+    /// Shown at once on a lit bulb. A dark bulb stays dark and keeps the colour
+    /// for when it is switched on — colour and power are two controls, as on
+    /// a strip.
+    WizSetColor { color: Rgb },
+    /// What the bulb is doing right now.
+    WizGetLighting,
+}
+
 // ─── The response ─────────────────────────────────────────────────────────────
 
 /// What `run_capability` answers. Untagged: each side keeps its own
@@ -67,7 +85,9 @@ pub enum TwinklyCapabilityRequest {
 #[serde(untagged)]
 pub enum AnyCapabilityResponse {
     Razer(CapabilityResponse),
-    Twinkly(TwinklyCapabilityResponse),
+    /// A strip's or a bulb's lighting — one shape, so the page that shows it
+    /// does not know which.
+    NetworkLight(NetworkLightResponse),
 }
 
 impl AnyCapabilityResponse {
@@ -80,7 +100,7 @@ impl AnyCapabilityResponse {
 
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", content = "value")]
-pub enum TwinklyCapabilityResponse {
+pub enum NetworkLightResponse {
     Lighting(StripLighting),
 }
 
@@ -102,6 +122,13 @@ pub struct StripLighting {
 /// device that probably has it.
 pub const TWINKLY_CATALOGUE: &[&str] =
     &["TwinklySetPower", "TwinklySetColor", "TwinklyGetLighting"];
+
+/// What a WiZ bulb can be asked for. The same on every colour bulb.
+///
+/// ⚠️ White-only bulbs (`TW`, `DW`) and plugs take no colour; they are listed
+/// the same for now, and a colour sent to one is not refused by the bulb —
+/// handling them is #160's follow-up.
+pub const WIZ_CATALOGUE: &[&str] = &["WizSetPower", "WizSetColor", "WizGetLighting"];
 
 // ─── The pool ─────────────────────────────────────────────────────────────────
 
@@ -187,8 +214,8 @@ impl TwinklyPool {
                 // device fails the whole read rather than answering half —
                 // the panel then shows its error instead of an invented colour.
                 let (r, g, b) = device.color().await.map_err(convert)?;
-                Ok(AnyCapabilityResponse::Twinkly(
-                    TwinklyCapabilityResponse::Lighting(StripLighting {
+                Ok(AnyCapabilityResponse::NetworkLight(
+                    NetworkLightResponse::Lighting(StripLighting {
                         on: mode.is_lit(),
                         color: Rgb::new(r, g, b),
                     }),
@@ -211,6 +238,130 @@ impl TwinklyPool {
                 // restart — the next sweep repopulates it.
                 BackendError::DeviceNotFound(format!("{participant} — no sweep has seen it yet"))
             })
+    }
+}
+
+/// Every WiZ bulb a sweep has seen, by participant.
+///
+/// The same job as [`TwinklyPool`] — the one place a participant turns back
+/// into an address — with less to keep: a bulb has no session, so a handle is
+/// an address and a socket.
+#[derive(Default)]
+pub struct WizPool {
+    bulbs: Mutex<HashMap<ParticipantId, wiz::Device>>,
+    /// The colour chosen for each bulb from its page. A bulb keeps only what it
+    /// is showing, so a colour chosen while it is dark has to be kept here to
+    /// be shown when it is switched on.
+    chosen: Mutex<HashMap<ParticipantId, Rgb>>,
+}
+
+impl WizPool {
+    /// Called by every sweep, for every bulb it saw.
+    pub async fn remember(&self, participant: ParticipantId, address: Ipv4Addr) {
+        let mut bulbs = self.bulbs.lock().await;
+        match bulbs.get(&participant) {
+            Some(known) if known.address() == address => {}
+            // Moved, as in `TwinklyPool::remember`: followed, and said aloud.
+            Some(known) => {
+                eprintln!(
+                    "warn: {participant} moved from {} to {address} — a new lease, or \
+                     something else answering with its MAC",
+                    known.address()
+                );
+                bulbs.insert(participant, wiz::Device::new(address));
+            }
+            None => {
+                bulbs.insert(participant, wiz::Device::new(address));
+            }
+        }
+    }
+
+    /// Run one WiZ capability.
+    pub async fn execute(
+        &self,
+        participant: &str,
+        request: WizCapabilityRequest,
+    ) -> Result<AnyCapabilityResponse, BackendError> {
+        let bulb = self.device(participant).await?;
+        let chosen = self.chosen.lock().await.get(participant).copied();
+
+        match request {
+            WizCapabilityRequest::WizSetPower { on } => {
+                let setting = match (on, chosen) {
+                    (false, _) => wiz::Setting::Off,
+                    (true, Some(colour)) => colour_setting(colour),
+                    (true, None) => wiz::Setting::On,
+                };
+                bulb.set(setting).await.map_err(convert_wiz)?;
+            }
+
+            WizCapabilityRequest::WizSetColor { color } => {
+                self.chosen
+                    .lock()
+                    .await
+                    .insert(participant.to_string(), color);
+                if bulb.pilot().await.map_err(convert_wiz)?.state {
+                    bulb.set(colour_setting(color)).await.map_err(convert_wiz)?;
+                }
+            }
+
+            WizCapabilityRequest::WizGetLighting => {
+                let pilot = bulb.pilot().await.map_err(convert_wiz)?;
+                // What it shows when that is a colour; otherwise — white, a
+                // scene, or dark — the colour chosen here, or white, which is
+                // what a bulb showing a scene or a temperature is closest to.
+                let color = pilot
+                    .dimmed_colour()
+                    .map(|(r, g, b)| Rgb::new(r, g, b))
+                    .or(chosen)
+                    .unwrap_or(Rgb::new(255, 255, 255));
+                return Ok(AnyCapabilityResponse::NetworkLight(
+                    NetworkLightResponse::Lighting(StripLighting {
+                        on: pilot.state,
+                        color,
+                    }),
+                ));
+            }
+        }
+        Ok(AnyCapabilityResponse::ok())
+    }
+
+    /// The handle for one participant, for the engine's runner.
+    pub(crate) async fn device(&self, participant: &str) -> Result<wiz::Device, BackendError> {
+        self.bulbs
+            .lock()
+            .await
+            .get(participant)
+            .cloned()
+            .ok_or_else(|| {
+                BackendError::DeviceNotFound(format!("{participant} — no sweep has seen it yet"))
+            })
+    }
+}
+
+fn colour_setting(colour: Rgb) -> wiz::Setting {
+    wiz::Setting::Colour {
+        r: colour.r,
+        g: colour.g,
+        b: colour.b,
+    }
+}
+
+/// Everything found on the network rather than through the daemon.
+///
+/// One value for the engine to carry, so a protocol added here is not one more
+/// parameter threaded through every `start`.
+#[derive(Default)]
+pub struct Network {
+    pub strips: TwinklyPool,
+    pub bulbs: WizPool,
+}
+
+/// The wiz crate's faults, in the same vocabulary.
+pub(crate) fn convert_wiz(error: wiz::Error) -> BackendError {
+    match error {
+        wiz::Error::Network(detail) => BackendError::Transport(detail),
+        other => BackendError::Protocol(other.to_string()),
     }
 }
 
@@ -254,7 +405,7 @@ mod tests {
         // What the frontend discriminates on — `type`, then `value`, with the
         // colour in the `#rrggbb` form valibot expects.
         let answer =
-            AnyCapabilityResponse::Twinkly(TwinklyCapabilityResponse::Lighting(StripLighting {
+            AnyCapabilityResponse::NetworkLight(NetworkLightResponse::Lighting(StripLighting {
                 on: true,
                 color: Rgb::new(255, 0, 0),
             }));
@@ -279,6 +430,37 @@ mod tests {
             pool.device(&id).await.unwrap().address(),
             Ipv4Addr::new(192, 168, 1, 42)
         );
+    }
+
+    #[tokio::test]
+    async fn a_bulb_no_sweep_has_seen_is_not_found() {
+        let pool = WizPool::default();
+        pool.remember("wiz-a8bb50000001".into(), Ipv4Addr::new(192, 168, 1, 74))
+            .await;
+
+        assert!(pool.device("wiz-a8bb50000001").await.is_ok());
+        assert!(matches!(
+            pool.device("wiz-a8bb50000002").await,
+            Err(BackendError::DeviceNotFound(_))
+        ));
+    }
+
+    #[test]
+    fn a_wiz_request_routes_to_wiz() {
+        let request: AnyCapabilityRequest =
+            serde_json::from_str(r##"{ "type": "WizSetColor", "args": { "color": "#ff8000" } }"##)
+                .unwrap();
+        let AnyCapabilityRequest::Wiz(WizCapabilityRequest::WizSetColor { color }) = request else {
+            panic!("routed to the wrong protocol");
+        };
+        assert_eq!(color, Rgb::new(0xff, 0x80, 0x00));
+
+        let request: AnyCapabilityRequest =
+            serde_json::from_str(r#"{ "type": "WizGetLighting" }"#).unwrap();
+        assert!(matches!(
+            request,
+            AnyCapabilityRequest::Wiz(WizCapabilityRequest::WizGetLighting)
+        ));
     }
 
     #[test]

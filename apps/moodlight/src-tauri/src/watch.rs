@@ -1,10 +1,11 @@
 //! Live updates, pushed to the interface.
 //!
 //! Two very different sources behind one idea. OpenRazer *tells* us when a
-//! device comes or goes — DBus signals, forwarded. A Twinkly tells nobody
-//! anything, so the network is asked again on an interval — but only while
-//! the interface says to: the sources switch promises that turning Twinkly
-//! off stops the sweeps, and a poller the frontend cannot stop would break it.
+//! device comes or goes — DBus signals, forwarded. A Twinkly or a WiZ bulb
+//! tells nobody anything, so the network is asked again on an interval — but
+//! only while the interface says to: the sources switch promises that turning
+//! a protocol off stops its sweeps, and a poller the frontend cannot stop
+//! would break it.
 //!
 //! Either way the interface receives one Tauri event carrying the fresh list,
 //! in exactly the shape the matching command answers — so the handler that
@@ -15,7 +16,11 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::Mutex;
 
-use crate::discovery::{self, TwinklyDevice};
+use std::future::Future;
+
+use serde::Serialize;
+
+use crate::discovery::{self, TwinklyDevice, WizBulb};
 use crate::razer::state::RazerState;
 
 /// Carries what the `devices` command answers.
@@ -24,12 +29,15 @@ pub const DEVICES_CHANGED: &str = "devices_changed";
 /// Carries what the `twinkly_devices` command answers.
 pub const TWINKLY_DEVICES_CHANGED: &str = "twinkly_devices_changed";
 
-/// How often the network is asked about Twinklys while the watch is on.
+/// Carries what the `wiz_bulbs` command answers.
+pub const WIZ_BULBS_CHANGED: &str = "wiz_bulbs_changed";
+
+/// How often the network is asked while a watch is on.
 ///
-/// A sweep is 254 nine-byte datagrams and a two-second listen — cheap enough
-/// that fifteen seconds keeps a strip's arrival visible without the interface
-/// ever asking, and rare enough to be invisible on the network.
-const TWINKLY_INTERVAL: Duration = Duration::from_secs(15);
+/// A sweep is 254 small datagrams and a two-second listen — cheap enough that
+/// fifteen seconds keeps an arrival visible without the interface ever asking,
+/// and rare enough to be invisible on the network.
+const SWEEP_INTERVAL: Duration = Duration::from_secs(15);
 
 /// How long a hotplug burst may settle before one enumeration answers all of
 /// it. A wireless receiver announces each of its children separately, and an
@@ -77,34 +85,85 @@ pub fn spawn_razer(app: AppHandle) {
     });
 }
 
-/// The Twinkly poller's handle, so the watch can be turned off again, and
-/// what it last announced, so a newcomer can be told.
-#[derive(Default)]
-pub struct TwinklyWatch {
+/// Something found by sweeping the network, as its event carries it.
+pub trait Swept: Clone + PartialEq + Serialize + Send + Sync + 'static {
+    /// The Tauri event a changed list goes out as.
+    const EVENT: &'static str;
+
+    fn participant(&self) -> &str;
+
+    /// One sweep. An `Err` is a sweep that could not run — distinct from an
+    /// empty network, which must not be announced as "everything left".
+    fn sweep(state: &RazerState) -> impl Future<Output = Result<Vec<Self>, String>> + Send;
+}
+
+impl Swept for TwinklyDevice {
+    const EVENT: &'static str = TWINKLY_DEVICES_CHANGED;
+
+    fn participant(&self) -> &str {
+        &self.participant
+    }
+
+    async fn sweep(state: &RazerState) -> Result<Vec<Self>, String> {
+        discovery::twinkly_devices(state.strips())
+            .await
+            .map_err(|error| error.to_string())
+    }
+}
+
+impl Swept for WizBulb {
+    const EVENT: &'static str = WIZ_BULBS_CHANGED;
+
+    fn participant(&self) -> &str {
+        &self.participant
+    }
+
+    async fn sweep(state: &RazerState) -> Result<Vec<Self>, String> {
+        discovery::wiz_bulbs(state.bulbs())
+            .await
+            .map_err(|error| error.to_string())
+    }
+}
+
+/// A poller's handle, so the watch can be turned off again, and what it last
+/// announced, so a newcomer can be told.
+pub struct SweepWatch<T> {
     task: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     /// The poller only speaks on a change. An interface that reloads — a
     /// webview refresh, the dev server's live reload — comes back empty, and
-    /// the strips have not changed, so without this it waits forever.
-    last: std::sync::Mutex<Option<Vec<TwinklyDevice>>>,
+    /// the network has not changed, so without this it waits forever.
+    last: std::sync::Mutex<Option<Vec<T>>>,
 }
 
-impl TwinklyWatch {
-    fn last(&self) -> Option<Vec<TwinklyDevice>> {
+impl<T> Default for SweepWatch<T> {
+    fn default() -> Self {
+        Self {
+            task: Mutex::new(None),
+            last: std::sync::Mutex::new(None),
+        }
+    }
+}
+
+pub type TwinklyWatch = SweepWatch<TwinklyDevice>;
+pub type WizWatch = SweepWatch<WizBulb>;
+
+impl<T: Swept> SweepWatch<T> {
+    fn last(&self) -> Option<Vec<T>> {
         self.last
             .lock()
             .map(|last| last.clone())
             .unwrap_or_default()
     }
 
-    fn remember(&self, found: Option<Vec<TwinklyDevice>>) {
+    fn remember(&self, found: Option<Vec<T>>) {
         if let Ok(mut last) = self.last.lock() {
             *last = found;
         }
     }
 }
 
-/// Start or stop the Twinkly poller — the backend half of the sources switch.
-pub async fn set_twinkly_watch(app: AppHandle, watch: &TwinklyWatch, enabled: bool) {
+/// Start or stop a poller — the backend half of a sources switch.
+pub async fn set_watch<T: Swept>(app: AppHandle, watch: &SweepWatch<T>, enabled: bool) {
     let mut task = watch.task.lock().await;
 
     if !enabled {
@@ -121,8 +180,8 @@ pub async fn set_twinkly_watch(app: AppHandle, watch: &TwinklyWatch, enabled: bo
         // to. But that frontend may be a reloaded one holding nothing, so it
         // is told what the running poller already knows.
         if let Some(found) = watch.last() {
-            if let Err(error) = app.emit(TWINKLY_DEVICES_CHANGED, &found) {
-                eprintln!("warn: could not emit {TWINKLY_DEVICES_CHANGED} — {error}");
+            if let Err(error) = app.emit(T::EVENT, &found) {
+                eprintln!("warn: could not emit {} — {error}", T::EVENT);
             }
         }
         return;
@@ -131,43 +190,43 @@ pub async fn set_twinkly_watch(app: AppHandle, watch: &TwinklyWatch, enabled: bo
     let handle = app.clone();
     *task = Some(tauri::async_runtime::spawn(async move {
         let state = handle.state::<RazerState>();
-        let watch = handle.state::<TwinklyWatch>();
+        let watch = handle.state::<SweepWatch<T>>();
         // What was last announced. `None` makes the first sweep always emit —
         // the interface may be holding a list from before this watch started.
-        let mut known: Option<Vec<TwinklyDevice>> = None;
+        let mut known: Option<Vec<T>> = None;
 
         loop {
-            match discovery::twinkly_devices(state.strips()).await {
+            match T::sweep(&state).await {
                 Ok(mut found) => {
                     // Discovery answers in arrival order, which varies sweep
                     // to sweep; sorted, a reshuffle is not a change.
-                    found.sort_by(|a, b| a.participant.cmp(&b.participant));
+                    found.sort_by(|a, b| a.participant().cmp(b.participant()));
 
-                    // A strip that appears while its group is already running
+                    // A device that appears while its group is already running
                     // was skipped when the engine attached, and the engine has
                     // no way to learn of it. Nothing happens unless a running
                     // group is actually missing one of these.
                     let present: Vec<String> = found
                         .iter()
-                        .map(|device| device.participant.clone())
+                        .map(|device| device.participant().to_string())
                         .collect();
                     state.adopt(&present).await;
 
                     if known.as_ref() != Some(&found) {
-                        if let Err(error) = handle.emit(TWINKLY_DEVICES_CHANGED, &found) {
-                            eprintln!("warn: could not emit {TWINKLY_DEVICES_CHANGED} — {error}");
+                        if let Err(error) = handle.emit(T::EVENT, &found) {
+                            eprintln!("warn: could not emit {} — {error}", T::EVENT);
                         }
                         watch.remember(Some(found.clone()));
                         known = Some(found);
                     }
                 }
-                // A sweep that could not run says nothing about the strips —
+                // A sweep that could not run says nothing about the devices —
                 // announcing an empty list here would flash every tile away
                 // and back on a transient socket error.
-                Err(error) => eprintln!("warn: twinkly watch sweep failed — {error}"),
+                Err(error) => eprintln!("warn: {} watch sweep failed — {error}", T::EVENT),
             }
 
-            tokio::time::sleep(TWINKLY_INTERVAL).await;
+            tokio::time::sleep(SWEEP_INTERVAL).await;
         }
     }));
 }

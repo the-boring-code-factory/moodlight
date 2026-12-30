@@ -7,6 +7,7 @@ import type { WireDeviceKind } from './device';
 import type { Composition } from './composition';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
+import type { WireWizBulb } from './wiz';
 import type { CacheSize, Listed, Slideshow, SlideshowStep } from './slideshow';
 import type { ThemingDecision } from './theming';
 import type { WallpaperSetter } from './wallpaper';
@@ -264,6 +265,26 @@ export type BackendCommands = {
 	 * asserted at every launch.
 	 */
 	watch_twinkly: {
+		args: { enabled: boolean };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	/**
+	 * WiZ bulbs found on the local network — a sweep like `twinkly_devices`,
+	 * so a couple of seconds. Keyed by MAC.
+	 */
+	wiz_bulbs: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: WireWizBulb[];
+	};
+
+	/**
+	 * Turn the backend's WiZ poller on or off — `watch_twinkly`'s twin, for
+	 * the WiZ switch. A change arrives as `wiz_bulbs_changed`.
+	 */
+	watch_wiz: {
 		args: { enabled: boolean };
 		options: Record<string, never>;
 		returnType: null;

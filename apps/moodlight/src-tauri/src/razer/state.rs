@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use tokio::sync::Mutex;
 
-use crate::capability::{TwinklyPool, TWINKLY_CATALOGUE};
+use crate::capability::{Network, TwinklyPool, WizPool, TWINKLY_CATALOGUE, WIZ_CATALOGUE};
 use crate::razer::engine::ambience::{Ambience, ColourSource, PaletteOrigin};
 use crate::razer::engine::cadence::Cadence;
 use crate::razer::engine::composition::Composition;
@@ -39,10 +39,11 @@ pub struct RazerState {
 
     conductor: Mutex<Conductor>,
 
-    /// Every Twinkly a sweep has seen. Here rather than its own managed state
-    /// because the engine needs it when a group starts: a strip participant is
-    /// driven through the same handle — and the same session — its page uses.
-    strips: Arc<TwinklyPool>,
+    /// Every Twinkly and WiZ bulb a sweep has seen. Here rather than its own
+    /// managed state because the engine needs it when a group starts: a strip
+    /// participant is driven through the same handle — and the same session —
+    /// its page uses.
+    network: Arc<Network>,
 
     /// Where the groups are written. `None` when neither `XDG_CONFIG_HOME` nor
     /// `HOME` is set, in which case the app still runs — it just forgets.
@@ -76,7 +77,7 @@ impl RazerState {
             backend,
             reason,
             conductor: Mutex::new(conductor),
-            strips: Arc::new(TwinklyPool::default()),
+            network: Arc::new(Network::default()),
             config_path,
         };
 
@@ -88,7 +89,7 @@ impl RazerState {
                 .conductor
                 .lock()
                 .await
-                .start_marked(Some(backend), &state.strips)
+                .start_marked(Some(backend), &state.network)
                 .await;
         }
 
@@ -111,7 +112,12 @@ impl RazerState {
     /// The Twinklys, for the commands that talk to one and for discovery to
     /// fill.
     pub fn strips(&self) -> &TwinklyPool {
-        &self.strips
+        &self.network.strips
+    }
+
+    /// The WiZ bulbs, for discovery to fill.
+    pub fn bulbs(&self) -> &WizPool {
+        &self.network.bulbs
     }
 
     /// The groups to start from, and whether they were **invented here** and
@@ -265,12 +271,19 @@ impl RazerState {
         // than in the façade — see the `Surface` design; this is deliberately
         // consistent with the two that exist rather than inventing a fourth
         // shape ahead of that refactor.
+        // Checked the same way as a strip, so a bulb no sweep has seen is not
+        // described as reachable.
+        if participant.starts_with("wiz-") {
+            self.network.bulbs.device(participant).await?;
+            return Ok(WIZ_CATALOGUE.iter().map(|c| (*c).to_string()).collect());
+        }
+
         if participant.starts_with("twinkly-") {
             // Asked for, so the pool is checked: a participant no sweep has
             // seen cannot be driven, and saying "these are its capabilities"
             // about something unreachable is a lie the interface would render
             // as a working panel.
-            self.strips.device(participant).await?;
+            self.network.strips.device(participant).await?;
             return Ok(TWINKLY_CATALOGUE.iter().map(|c| (*c).to_string()).collect());
         }
 
@@ -424,7 +437,7 @@ impl RazerState {
             // of light strings has nothing for the daemon to do, and demanding
             // one made the rebuild silently skip.
             let _ = conductor
-                .start(id, self.backend.clone(), &self.strips)
+                .start(id, self.backend.clone(), &self.network)
                 .await;
         } else {
             // ⚠️ A stopped group has no engine, so nothing would ever speak to
@@ -446,8 +459,12 @@ impl RazerState {
     async fn darken(&self, participants: &[ParticipantId]) {
         for participant in participants {
             if participant.starts_with("twinkly-") {
-                if let Ok(device) = self.strips.device(participant).await {
+                if let Ok(device) = self.network.strips.device(participant).await {
                     let _ = device.set_mode(twinkly::Mode::Off).await;
+                }
+            } else if participant.starts_with("wiz-") {
+                if let Ok(bulb) = self.network.bulbs.device(participant).await {
+                    let _ = bulb.set(wiz::Setting::Off).await;
                 }
             } else if let Ok(backend) = self.backend() {
                 let _ = backend.set_chroma_static(participant, 0, 0, 0).await;
@@ -489,7 +506,7 @@ impl RazerState {
 
         for id in waiting {
             let _ = conductor
-                .start(id, self.backend.clone(), &self.strips)
+                .start(id, self.backend.clone(), &self.network)
                 .await;
         }
         self.persist(&conductor);
@@ -506,7 +523,7 @@ impl RazerState {
     pub async fn start_group(&self, id: GroupId) -> Result<(), BackendError> {
         let mut conductor = self.conductor.lock().await;
         conductor
-            .start(id, self.backend.clone(), &self.strips)
+            .start(id, self.backend.clone(), &self.network)
             .await
             .map_err(|error| BackendError::Protocol(error.to_string()))?;
         self.persist(&conductor);

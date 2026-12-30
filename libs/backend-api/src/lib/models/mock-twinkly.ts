@@ -3,7 +3,7 @@ import type { ParticipantId } from './group';
 import type { Mock } from './mock';
 
 /**
- * A shelf of Twinklys, in memory, for the browser path.
+ * A shelf of Twinklys — and WiZ bulbs — in memory, for the browser path.
  *
  * `run_capability` writes as well as reads, so a fixed answer cannot say "set
  * a colour, then see it" — the same reason `mockGroups` exists. Each strip
@@ -40,15 +40,21 @@ export function mockTwinkly(
 			}
 
 			switch (request.type) {
+				// A WiZ bulb answers the same three, in memory exactly alike: one
+				// shelf serves both, since a mock may have only one
+				// `run_capability`.
 				case 'TwinklySetPower':
+				case 'WizSetPower':
 					strip.on = request.args.on;
 					return { type: 'Ok' };
 
 				case 'TwinklySetColor':
+				case 'WizSetColor':
 					strip.color = request.args.color;
 					return { type: 'Ok' };
 
 				case 'TwinklyGetLighting':
+				case 'WizGetLighting':
 					// A fresh object, like the IPC would give — nothing downstream
 					// may ever see the same reference twice. See `mockGroups`.
 					return { type: 'Lighting', value: { ...strip } };
