@@ -1,0 +1,16 @@
+<syn-toggle-group
+  ariaLabel="Brands to look for"
+  [options]="brands"
+  [value]="looking()"
+  (valueChange)="onBrands($event)"
+></syn-toggle-group>
+
+@if (kinds().length) {
+  <span class="device-filter__divider" aria-hidden="true"></span>
+  <syn-toggle-group
+    ariaLabel="Kinds of device to show"
+    [options]="kinds()"
+    [value]="shown()"
+    (valueChange)="onKinds($event)"
+  ></syn-toggle-group>
+}

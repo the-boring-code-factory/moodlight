@@ -12,6 +12,8 @@ The first time it starts, Moodlight puts everything it finds in one group and li
 
 Groups are saved as you change them and come back exactly as they were after a restart.
 
+Devices not yet in a group wait in a tray of their own. Above it, one button per brand says where Moodlight looks: turn one off and it stops looking there at all, network included. A second row hides kinds of device you don't want to see there, such as the bulbs.
+
 ## Ambiences
 
 An ambience is made of separate choices that combine freely:

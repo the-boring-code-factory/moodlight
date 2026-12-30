@@ -6,14 +6,9 @@
     (languageChange)="onLanguageChange($event)"
   ></language-panel>
 
-  <sources-panel
-    [sources]="sources()"
-    (sourceChange)="onSourceChange($event)"
-  ></sources-panel>
-
   <!--
-    Under the switches it explains: "Razer Chroma" on above, and here whether
-    anything is listening for it.
+    What the dashboard's brand filter turns on, and here whether anything is
+    listening for it.
   -->
   <machine-panel
     [machine]="machine()"

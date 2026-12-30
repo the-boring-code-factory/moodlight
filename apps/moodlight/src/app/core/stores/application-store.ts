@@ -62,6 +62,11 @@ import {
 	writeSources,
 } from '../models/source';
 import {
+	type DeviceKind,
+	readHiddenKinds,
+	writeHiddenKinds,
+} from '../models/kind-filter';
+import {
 	type BrightnessChange,
 	type DeviceLighting,
 	DEVICE_LIGHTING_DEFAULT,
@@ -344,6 +349,9 @@ export type ApplicationState = {
 	/** Which protocols are looked for at all. */
 	sources: Sources;
 
+	/** Which kinds "Waiting for a group" leaves out. Display only. Saved. */
+	hiddenKinds: readonly DeviceKind[];
+
 	/** Which group's colour the interface takes — `null` for the first. Saved. */
 	themeGroup: ThemeGroup;
 
@@ -381,6 +389,9 @@ export const INITIAL_STATE: ApplicationState = {
 	// devices before anything has had a chance to call an initialiser, and a
 	// sweep skipped by a preference must be skipped on the very first one.
 	sources: readSources(
+		typeof localStorage === 'undefined' ? undefined : localStorage,
+	),
+	hiddenKinds: readHiddenKinds(
 		typeof localStorage === 'undefined' ? undefined : localStorage,
 	),
 	themeGroup: readThemeGroup(
@@ -488,6 +499,18 @@ export const ApplicationStore = signalStore(
 		 * user asked not to happen, and a preference that forgets itself on
 		 * every launch is not a preference.
 		 */
+		/**
+		 * Choose which kinds the waiting tray leaves out. Saved at once, like
+		 * a source; unlike one, it stops nothing.
+		 */
+		setHiddenKinds(hiddenKinds: readonly DeviceKind[]): void {
+			patchState(store, { hiddenKinds });
+			writeHiddenKinds(
+				typeof localStorage === 'undefined' ? undefined : localStorage,
+				hiddenKinds,
+			);
+		},
+
 		setSource(source: Source, enabled: boolean): void {
 			const sources = { ...store.sources(), [source]: enabled };
 			patchState(store, { sources });
@@ -505,6 +528,14 @@ export const ApplicationStore = signalStore(
 			if (source === 'wiz') {
 				void backendApi.invoke('watch_wiz', { enabled });
 			}
+
+			// And the list, now rather than at the next sweep: off empties it
+			// (each read checks the switch first), on looks at once. The switch
+			// sits beside the tiles it governs, where a tile outliving it by
+			// fifteen seconds reads as the switch not working.
+			if (source === 'chroma') void this.getDevices();
+			if (source === 'twinkly') void this.getStrips();
+			if (source === 'wiz') void this.getBulbs();
 		},
 
 		/**
