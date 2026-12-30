@@ -54,7 +54,7 @@ use tokio::task::JoinHandle;
 
 use openrazer::backend::DeviceBackend;
 
-use crate::capability::TwinklyPool;
+use crate::capability::Network;
 
 use cadence::{Achieved, Cadence};
 use composition::Composition;
@@ -118,7 +118,7 @@ impl Engine {
     /// the ambience on everything else.
     pub async fn start(
         backend: Option<Arc<dyn DeviceBackend>>,
-        strips: &TwinklyPool,
+        network: &Network,
         serials: &[String],
         composition: Composition,
         cadence: Cadence,
@@ -129,7 +129,7 @@ impl Engine {
         let group: Arc<[String]> = Arc::from(serials);
 
         for serial in serials {
-            match Runner::attach(backend.clone(), strips, serial.clone()).await {
+            match Runner::attach(backend.clone(), network, serial.clone()).await {
                 Ok(runner) => {
                     let painted = runner.is_painted();
                     // Seeded with a zero-frame figure rather than an Option: a

@@ -2,7 +2,8 @@
  * The `run_capability` wire contract — one command across every protocol.
  *
  * The Rust side routes on the request's `type`: Razer capabilities go to the
- * platform backend (DBus or REST), `Twinkly*` ones go over HTTP to the strip.
+ * platform backend (DBus or REST), `Twinkly*` ones go over HTTP to the strip,
+ * `Wiz*` ones over UDP to the bulb.
  * The caller names the device by `participant` and never learns which protocol
  * answered — see `src-tauri/src/capability.rs`, the other half of this file.
  */
@@ -34,7 +35,13 @@ export type CapabilityRequest =
 	| {
 			/** What the strip is doing right now — answers `Lighting`. */
 			type: 'TwinklyGetLighting';
-	  };
+	  }
+	// The same three for a WiZ bulb. On lights it with the colour last chosen
+	// (kept by the backend while it was dark); a colour chosen while dark is
+	// shown at the next On.
+	| { type: 'WizSetPower'; args: { on: boolean } }
+	| { type: 'WizSetColor'; args: { color: string } }
+	| { type: 'WizGetLighting' };
 
 /**
  * Every answer `run_capability` can give to the requests above. `Ok` is the

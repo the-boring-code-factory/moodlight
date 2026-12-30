@@ -30,6 +30,7 @@ export function unusedCommands(): Mock {
 	return {
 		devices: [],
 		twinkly_devices: [],
+		wiz_bulbs: [],
 		choose_wallpaper_folder: null,
 		wallpaper_bank: [],
 		wallpaper_thumbnail: '',
@@ -43,6 +44,7 @@ export function unusedCommands(): Mock {
 		set_slideshow: null,
 		step_slideshow: emptySlideshow(),
 		watch_twinkly: null,
+		watch_wiz: null,
 		// No binary in a browser, so no release number: say so in the number.
 		app_version: '0.0.0-browser',
 		// A browser has no session to read and no daemon to ask.

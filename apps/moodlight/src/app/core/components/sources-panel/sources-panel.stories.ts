@@ -35,7 +35,7 @@ export const Default: Story = {
  */
 export const NoSweep: Story = {
 	name: 'Network discovery off',
-	args: { sources: { chroma: true, twinkly: false, govee: false } },
+	args: { sources: { chroma: true, twinkly: false, wiz: true, govee: false } },
 	play: async ({ canvasElement }) => {
 		await expect(
 			within(canvasElement).getByRole('switch', { name: 'Look for Twinkly' }),

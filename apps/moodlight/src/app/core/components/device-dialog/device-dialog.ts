@@ -57,6 +57,11 @@ const PAGES: Partial<Record<Device['kind'], () => Promise<Type<unknown>>>> = {
 		import('../../../domains/devices/strip-page/strip-page').then(
 			(m) => m.StripPage,
 		),
+	// The strip's page: a bulb is the same two controls, lit and one colour.
+	bulb: () =>
+		import('../../../domains/devices/strip-page/strip-page').then(
+			(m) => m.StripPage,
+		),
 };
 
 /**

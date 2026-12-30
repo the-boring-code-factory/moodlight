@@ -31,6 +31,7 @@ import {
 	refused,
 	WireDevice,
 	WireTwinklyDevice,
+	WireWizBulb,
 } from '@moodlight/backend-api';
 import { safeParse } from 'valibot';
 import type { ChromaEffect } from '../models/chroma-effect';
@@ -153,6 +154,43 @@ function toStrips(wire: unknown): Device[] {
 }
 
 /**
+ * The three requests a network light answers, by protocol.
+ *
+ * A strip and a bulb share one page and one slice of state — lit or dark, one
+ * colour — and differ only in the name the backend routes on. The kind is
+ * what the store already knows; the participant stays opaque.
+ */
+function lightRequests(kind: Device['kind'] | undefined) {
+	return kind === 'bulb'
+		? ({
+				get: 'WizGetLighting',
+				power: 'WizSetPower',
+				color: 'WizSetColor',
+			} as const)
+		: ({
+				get: 'TwinklyGetLighting',
+				power: 'TwinklySetPower',
+				color: 'TwinklySetColor',
+			} as const);
+}
+
+/** One found bulb — same rule, shared by the sweep and the watch event. */
+function toBulb(wire: WireWizBulb): Device {
+	return {
+		__type: 'device',
+		kind: 'bulb',
+		id: wire.participant,
+		name: wire.name,
+		visual: pictureOf('bulb'),
+	} satisfies Device;
+}
+
+/** Every found bulb, parsed — the sweep and the watch event share this door. */
+function toBulbs(wire: unknown): Device[] {
+	return parsedList(WireWizBulb, wire, 'wiz_bulbs').map(toBulb);
+}
+
+/**
  * At most one write per key on the wire, and only the newest one waiting.
  *
  * For the strips: the colour picker applies live while it is open, so a drag
@@ -214,13 +252,20 @@ export type ApplicationState = {
 	claimable: ParticipantId[];
 
 	/**
-	 * Found on the network — Twinklys today.
+	 * Found on the network — the Twinklys.
 	 *
 	 * Held apart from `wired` and merged by the `devices` selector, so a
 	 * refresh of one never drops the other: the two arrive from different
 	 * commands, seconds apart.
 	 */
 	discovered: Device[];
+
+	/**
+	 * Found on the network — the WiZ bulbs. Apart from `discovered` for the
+	 * same reason: each has its own sweep, its own switch and its own event,
+	 * and one arriving must not wipe the other.
+	 */
+	bulbs: Device[];
 
 	/**
 	 * The lighting of each device, by id. A device absent from the map is on
@@ -317,6 +362,7 @@ export const INITIAL_STATE: ApplicationState = {
 	groups: [],
 	claimable: [],
 	discovered: [],
+	bulbs: [],
 	lighting: {},
 	stripLighting: {},
 	syncEffect: false,
@@ -383,7 +429,11 @@ export const ApplicationStore = signalStore(
 		 * — treats them alike, which is what makes adding Govee a matter of one
 		 * more source rather than one more branch everywhere.
 		 */
-		devices: computed(() => [...store.wired(), ...store.discovered()]),
+		devices: computed(() => [
+			...store.wired(),
+			...store.discovered(),
+			...store.bulbs(),
+		]),
 
 		/**
 		 * Participants no group holds.
@@ -406,8 +456,7 @@ export const ApplicationStore = signalStore(
 
 			return [
 				...store.claimable(),
-				...store
-					.discovered()
+				...[...store.discovered(), ...store.bulbs()]
 					.map((device) => device.id)
 					.filter((id) => !held.has(id)),
 			];
@@ -452,6 +501,9 @@ export const ApplicationStore = signalStore(
 			// saved, and a failed toggle corrects itself at the next launch.
 			if (source === 'twinkly') {
 				void backendApi.invoke('watch_twinkly', { enabled });
+			}
+			if (source === 'wiz') {
+				void backendApi.invoke('watch_wiz', { enabled });
 			}
 		},
 
@@ -692,7 +744,7 @@ export const ApplicationStore = signalStore(
 			try {
 				answer = await backendApi.invoke('run_capability', {
 					participant: id,
-					request: { type: 'TwinklyGetLighting' },
+					request: { type: lightRequests(this.deviceById(id)?.kind).get },
 				});
 			} catch (error) {
 				console.warn(`could not read what ${id} is showing`, error);
@@ -731,7 +783,10 @@ export const ApplicationStore = signalStore(
 			store._stripWrites.push(id, () =>
 				backendApi.invoke('run_capability', {
 					participant: id,
-					request: { type: 'TwinklySetPower', args: { on } },
+					request: {
+						type: lightRequests(this.deviceById(id)?.kind).power,
+						args: { on },
+					},
 				}),
 			);
 		},
@@ -753,7 +808,10 @@ export const ApplicationStore = signalStore(
 			store._stripWrites.push(id, () =>
 				backendApi.invoke('run_capability', {
 					participant: id,
-					request: { type: 'TwinklySetColor', args: { color } },
+					request: {
+						type: lightRequests(this.deviceById(id)?.kind).color,
+						args: { color },
+					},
 				}),
 			);
 		},
@@ -977,13 +1035,23 @@ export const ApplicationStore = signalStore(
 		},
 
 		/**
-		 * Sweep the network for Twinklys.
+		 * Sweep the network for everything it can hold: Twinklys and WiZ
+		 * bulbs, side by side.
 		 *
-		 * ⚠️ Seconds, not milliseconds — it is a sweep of the whole subnet. Kept
-		 * out of `getGroups`, which runs after every group command and must
-		 * stay quick.
+		 * ⚠️ Seconds, not milliseconds — each is a sweep of the whole subnet.
+		 * Kept out of `getGroups`, which runs after every group command and
+		 * must stay quick.
 		 */
 		async getDiscovered(): Promise<Device[]> {
+			const [strips, bulbs] = await Promise.all([
+				this.getStrips(),
+				this.getBulbs(),
+			]);
+			return [...strips, ...bulbs];
+		},
+
+		/** Sweep for Twinklys. */
+		async getStrips(): Promise<Device[]> {
 			// Asked before the call, not filtered after: the point of the switch
 			// is that the sweep does not happen.
 			if (!store.sources().twinkly) {
@@ -1005,7 +1073,33 @@ export const ApplicationStore = signalStore(
 			const discovered = toStrips(found);
 
 			patchState(store, { discovered });
+			// The sweep may have let a running group take back a strip it
+			// started without (the backend adopts it): re-read the groups, or
+			// its card keeps saying the strip was never seen.
+			if (discovered.length > 0) void this.getGroups();
 			return discovered;
+		},
+
+		/** Sweep for WiZ bulbs — the same rules as `getStrips`. */
+		async getBulbs(): Promise<Device[]> {
+			if (!store.sources().wiz) {
+				patchState(store, { bulbs: [] });
+				return [];
+			}
+
+			let found: unknown;
+			try {
+				found = await backendApi.invoke('wiz_bulbs', {});
+			} catch (error) {
+				console.warn('[moodlight] could not sweep for bulbs', error);
+				return store.bulbs();
+			}
+
+			const bulbs = toBulbs(found);
+			patchState(store, { bulbs });
+			// Same as `getStrips`: a waiting group may have taken them back.
+			if (bulbs.length > 0) void this.getGroups();
+			return bulbs;
 		},
 
 		async getDevices(): Promise<Device[]> {
@@ -1057,6 +1151,13 @@ export const ApplicationStore = signalStore(
 			} catch (error) {
 				console.warn('[moodlight] could not assert the Twinkly watch', error);
 			}
+			try {
+				await backendApi.invoke('watch_wiz', {
+					enabled: store.sources().wiz,
+				});
+			} catch (error) {
+				console.warn('[moodlight] could not assert the WiZ watch', error);
+			}
 
 			await backendApi.listen('devices_changed', (found) => {
 				// The switch silences the events too: off means off, not "off
@@ -1086,6 +1187,14 @@ export const ApplicationStore = signalStore(
 			await backendApi.listen('twinkly_devices_changed', (found) => {
 				if (!store.sources().twinkly) return;
 				patchState(store, { discovered: toStrips(found) });
+				// The poller adopts before it announces: the groups changed too.
+				void this.getGroups();
+			});
+
+			await backendApi.listen('wiz_bulbs_changed', (found) => {
+				if (!store.sources().wiz) return;
+				patchState(store, { bulbs: toBulbs(found) });
+				void this.getGroups();
 			});
 		},
 	})),

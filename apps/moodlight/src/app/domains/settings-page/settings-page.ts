@@ -79,6 +79,11 @@ export class SettingsPage {
 		found: this.#store.discovered().length,
 	}));
 
+	protected readonly wiz = computed(() => ({
+		enabled: this.#store.sources().wiz,
+		found: this.#store.bulbs().length,
+	}));
+
 	protected onLanguageChange(language: Language): void {
 		this.#store.setLanguage(language);
 	}

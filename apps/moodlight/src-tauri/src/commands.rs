@@ -1,7 +1,7 @@
 use tauri::State;
 
 use crate::capability::{AnyCapabilityRequest, AnyCapabilityResponse};
-use crate::discovery::TwinklyDevice;
+use crate::discovery::{TwinklyDevice, WizBulb};
 use crate::razer::engine::ambience::Ambience;
 use crate::razer::engine::cadence::Cadence;
 use crate::razer::engine::composition::Composition;
@@ -37,6 +37,7 @@ pub async fn run_capability(
         AnyCapabilityRequest::Twinkly(request) => {
             state.strips().execute(&participant, request).await
         }
+        AnyCapabilityRequest::Wiz(request) => state.bulbs().execute(&participant, request).await,
     }
 }
 
@@ -115,12 +116,28 @@ pub async fn twinkly_devices(
 ) -> Result<Vec<TwinklyDevice>, BackendError> {
     // An unreachable network answers an empty list here, not an error: the
     // dashboard shows what could be found, and "nothing" is what that is.
-    Ok(crate::discovery::twinkly_devices(state.strips())
+    let found = crate::discovery::twinkly_devices(state.strips())
         .await
         .unwrap_or_else(|error| {
             eprintln!("warn: twinkly discovery failed — {error}");
             Vec::new()
-        }))
+        });
+    adopt_found(&state, found.iter().map(|device| &device.participant)).await;
+    Ok(found)
+}
+
+/// Restart any running group that was waiting for what a sweep just found.
+///
+/// ⚠️ Not only the poller's job. At launch the pools are empty, so a saved
+/// group holding a strip or a bulb starts with it skipped ("no sweep has seen
+/// it yet"); the dashboard's own first sweep is what finds it, and if only the
+/// poller adopted, the group stayed short until the poller's next pass —
+/// or for good, with the watch switched off.
+async fn adopt_found<'a>(state: &RazerState, found: impl Iterator<Item = &'a ParticipantId>) {
+    let present: Vec<ParticipantId> = found.cloned().collect();
+    if !present.is_empty() {
+        state.adopt(&present).await;
+    }
 }
 
 /// Turn the Twinkly poller on or off — the backend half of the sources switch.
@@ -134,7 +151,31 @@ pub async fn watch_twinkly(
     app: tauri::AppHandle,
     watch: State<'_, crate::watch::TwinklyWatch>,
 ) -> Result<(), BackendError> {
-    crate::watch::set_twinkly_watch(app, &watch, enabled).await;
+    crate::watch::set_watch(app, &watch, enabled).await;
+    Ok(())
+}
+
+/// WiZ bulbs on the local network — a sweep, like `twinkly_devices`.
+#[tauri::command]
+pub async fn wiz_bulbs(state: State<'_, RazerState>) -> Result<Vec<WizBulb>, BackendError> {
+    let found = crate::discovery::wiz_bulbs(state.bulbs())
+        .await
+        .unwrap_or_else(|error| {
+            eprintln!("warn: wiz discovery failed — {error}");
+            Vec::new()
+        });
+    adopt_found(&state, found.iter().map(|bulb| &bulb.participant)).await;
+    Ok(found)
+}
+
+/// Turn the WiZ poller on or off — the backend half of its sources switch.
+#[tauri::command]
+pub async fn watch_wiz(
+    enabled: bool,
+    app: tauri::AppHandle,
+    watch: State<'_, crate::watch::WizWatch>,
+) -> Result<(), BackendError> {
+    crate::watch::set_watch(app, &watch, enabled).await;
     Ok(())
 }
 

@@ -18,7 +18,7 @@ use tokio::time::{interval, MissedTickBehavior};
 
 use openrazer::backend::{BackendError, DeviceBackend};
 
-use crate::capability::{convert, TwinklyPool};
+use crate::capability::{convert, convert_wiz, Network};
 
 use super::ambience::{Ambience, Tick};
 use super::cadence::{Achieved, Cadence};
@@ -40,7 +40,27 @@ enum Surface {
     /// tick. Not a Razer device at all — the participant prefix routed it
     /// here, and nothing below goes near the DBus backend.
     Streamed(Strip),
+
+    /// A WiZ bulb: one colour, the ambience's average, like `Approximated` —
+    /// but over UDP to a bulb rather than through the daemon.
+    Lamp(Bulb),
 }
+
+/// A WiZ bulb being driven.
+struct Bulb {
+    device: wiz::Device,
+    showing: Option<Rgb>,
+    /// When the colour was last sent.
+    sent: Option<Instant>,
+}
+
+/// How long an unchanged colour goes before it is sent again.
+///
+/// ⚠️ Not a keep-alive — a bulb holds its colour with nothing more sent. It is
+/// the repair for loss: measured on the bench, 2 to 8 % of commands never
+/// arrive, and a still ambience whose one change was lost would otherwise stay
+/// wrong until the next change.
+const RESEND: Duration = Duration::from_secs(1);
 
 /// A Twinkly being streamed to — see xled-docs, "real time LED operating mode".
 struct Strip {
@@ -117,13 +137,30 @@ impl Runner {
     /// fault.
     pub async fn attach(
         backend: Option<Arc<dyn DeviceBackend>>,
-        strips: &TwinklyPool,
+        network: &Network,
         serial: impl Into<String>,
     ) -> Result<Self, BackendError> {
         let serial = serial.into();
 
+        if serial.starts_with("wiz-") {
+            let device = network.bulbs.device(&serial).await?;
+            // Asked once, so a bulb that has gone is skipped with a reason
+            // rather than attached and silently sent nothing.
+            device.pilot().await.map_err(convert_wiz)?;
+            return Ok(Self {
+                backend,
+                serial,
+                surface: Surface::Lamp(Bulb {
+                    device,
+                    showing: None,
+                    sent: None,
+                }),
+                group: Arc::from([]),
+            });
+        }
+
         if serial.starts_with("twinkly-") {
-            let device = strips.device(&serial).await?;
+            let device = network.strips.device(&serial).await?;
             let gestalt = device.gestalt().await.map_err(convert)?;
             if gestalt.number_of_led == 0 {
                 return Err(BackendError::Protocol(format!(
@@ -184,14 +221,17 @@ impl Runner {
     pub fn geometry(&self) -> Geometry {
         match &self.surface {
             Surface::Painted(painter) => painter.geometry(),
-            Surface::Approximated { .. } => SINGLE,
+            Surface::Approximated { .. } | Surface::Lamp(_) => SINGLE,
             Surface::Streamed(strip) => strip.geometry,
         }
     }
 
     pub fn is_painted(&self) -> bool {
         // Streamed counts: the string shows the full picture, not an average.
-        !matches!(self.surface, Surface::Approximated { .. })
+        !matches!(
+            self.surface,
+            Surface::Approximated { .. } | Surface::Lamp(_)
+        )
     }
 
     /// Redraws until the ambience channel closes.
@@ -314,6 +354,25 @@ impl Runner {
                     *showing = Some(colour);
                 }
             }
+            Surface::Lamp(bulb) => {
+                let colour = ambience.compose_with(SINGLE, tick, &presses).average();
+                let due = bulb.sent.map_or(true, |at| at.elapsed() > RESEND);
+                if bulb.showing != Some(colour) || due {
+                    // Pushed, not awaited: a lost datagram is repaired by the
+                    // next change or by `RESEND`, and waiting on an answer
+                    // would stall the tick on exactly the ones that are lost.
+                    bulb.device
+                        .push(wiz::Setting::Colour {
+                            r: colour.r,
+                            g: colour.g,
+                            b: colour.b,
+                        })
+                        .await
+                        .map_err(convert_wiz)?;
+                    bulb.showing = Some(colour);
+                    bulb.sent = Some(Instant::now());
+                }
+            }
             Surface::Streamed(strip) => {
                 let frame = ambience.compose_with(strip.geometry, tick, &presses);
 
@@ -345,6 +404,7 @@ impl Runner {
             // Frames are stateless; what a failure poisons is the trust that
             // the device is still in rt mode.
             Surface::Streamed(strip) => strip.asserted = None,
+            Surface::Lamp(bulb) => bulb.showing = None,
         }
     }
 
@@ -366,6 +426,12 @@ impl Runner {
     async fn rest(&mut self) {
         if let Surface::Streamed(strip) = &self.surface {
             let _ = strip.device.set_mode(twinkly::Mode::Off).await;
+            return;
+        }
+        // Off rather than black: a bulb cannot show black, and `set` rather
+        // than `push` because this one has no next tick to repair it.
+        if let Surface::Lamp(bulb) = &self.surface {
+            let _ = bulb.device.set(wiz::Setting::Off).await;
             return;
         }
 

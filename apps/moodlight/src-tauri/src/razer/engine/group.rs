@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use openrazer::backend::DeviceBackend;
 
-use crate::capability::TwinklyPool;
+use crate::capability::Network;
 
 use super::ambience::Ambience;
 use super::cadence::Cadence;
@@ -324,7 +324,7 @@ impl Conductor {
         &mut self,
         id: GroupId,
         backend: Option<Arc<dyn DeviceBackend>>,
-        strips: &TwinklyPool,
+        network: &Network,
     ) -> Result<(), GroupError> {
         self.require(id)?;
         self.stop(id).await;
@@ -332,7 +332,7 @@ impl Conductor {
         let group = self.group(id).expect("checked").clone();
         let engine = Engine::start(
             backend,
-            strips,
+            network,
             &group.members,
             group.drawn(),
             group.cadence,
@@ -359,7 +359,7 @@ impl Conductor {
     pub async fn start_marked(
         &mut self,
         backend: Option<Arc<dyn DeviceBackend>>,
-        strips: &TwinklyPool,
+        network: &Network,
     ) {
         let wanted: Vec<GroupId> = self
             .groups
@@ -368,7 +368,7 @@ impl Conductor {
             .map(|group| group.id)
             .collect();
         for id in wanted {
-            let _ = self.start(id, backend.clone(), strips).await;
+            let _ = self.start(id, backend.clone(), network).await;
         }
     }
 

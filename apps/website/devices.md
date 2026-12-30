@@ -4,7 +4,7 @@ title: Devices
 
 # Will it work with my devices?
 
-For now, Moodlight supports two brands only: **Razer** devices, through OpenRazer, and **Twinkly** light strings. Govee, Nanoleaf and OpenRGB are being studied, and nothing else is supported yet.
+For now, Moodlight supports three brands: **Razer** devices, through OpenRazer, **Twinkly** light strings and **WiZ** Wi-Fi bulbs. Govee, Nanoleaf and OpenRGB are being studied, and nothing else is supported yet.
 
 ## Razer
 
@@ -21,6 +21,14 @@ Most testing so far uses OpenRazer’s simulated devices, so reports from real o
 ## Twinkly
 
 Strings on your local network are found automatically and can join a group like any other device. This part is new and has not been confirmed on a real string yet.
+
+## WiZ
+
+WiZ bulbs on your local network are found automatically — no account, no bridge, nothing to pair — and can join a group like any other device. A bulb has one light, so it shows the picture’s average colour. Out of a group, its page switches it on and off and sets its colour.
+
+Colour bulbs are confirmed on real ones (Philips WiZ A19). Bulbs that only do white, and WiZ smart plugs, are not handled yet.
+
+WiZ is sold by Signify, the maker of Philips Hue, but it is a different range: a Philips bulb set up in the **WiZ** app works; one set up in the **Hue** app does not.
 
 ## Being studied
 

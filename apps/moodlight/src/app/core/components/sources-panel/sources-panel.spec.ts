@@ -17,7 +17,9 @@ describe('SourcesPanel', () => {
 	});
 
 	it('reflects what is switched on', async () => {
-		await setup({ sources: { chroma: true, twinkly: false, govee: false } });
+		await setup({
+			sources: { chroma: true, twinkly: false, wiz: true, govee: false },
+		});
 
 		expect(control('Look for Razer Chroma')).toBeChecked();
 		expect(control('Look for Twinkly')).not.toBeChecked();
