@@ -34,6 +34,12 @@ pnpm exec nx run moodlight:tauri        # tauri dev: Angular dev server + debug 
 apps/moodlight/src-tauri/scripts/openrazer-fake.sh stop   # afterwards
 ```
 
+- ⚠️ **On a machine whose own OpenRazer daemon is running** (it holds
+  `org.razer` on the session bus), the fake one gets a private bus instead —
+  `start` says so — and the app only sees it when started on that bus:
+  `eval "$(apps/moodlight/src-tauri/scripts/openrazer-fake.sh env)"` first, in
+  the same shell. The tray icon does not show in that mode. Without the
+  `eval`, the app drives the **real** devices.
 - The first Rust build takes several minutes; later ones are incremental. The
   target dir is `dist/apps/.target` (set in `project.json`), not `src-tauri/target`.
 - It is a **dev** build: hot-reloaded frontend, debug binary. For what a user

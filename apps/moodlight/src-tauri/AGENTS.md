@@ -37,6 +37,17 @@ sysfs endpoints. It
 serves the same four devices the frontend mocks, so both modes show the same
 hardware. `create_fake_device.py --all` in the clone gives all 268.
 
+**Where it runs.** On the session bus when nothing else holds `org.razer`
+there; on a private bus (`.openrazer-fake/bus`) when the distribution's daemon
+does — a desktop with real Razer devices. It never shares a bus with the real
+daemon: it could not take the name, and `devices` / `env` used to hand over
+the real hardware instead. On a private bus, start the app after
+`eval "$(scripts/openrazer-fake.sh env)"`; `start` prints the line.
+
+Upstream's daemon refuses a user outside `plugdev`, which Arch calls
+`openrazer`; the script switches that check off in its clone, since a fake tree
+has no device nodes to guard.
+
 This is the middle of the three modes in the root `AGENTS.md` §1, and it is the
 only one that exercises the contract between this crate and OpenRazer. It is
 what makes the known issue below reproducible instead of theoretical.

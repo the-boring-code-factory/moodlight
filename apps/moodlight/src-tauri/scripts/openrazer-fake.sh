@@ -98,6 +98,14 @@ bootstrap() {
   # The daemon refuses to start without one, and looks for a copy it can only
   # find once installed system wide.
   [ -f "$ROOT/razer.conf" ] || cp "$REPO/daemon/resources/razer.conf" "$ROOT/razer.conf"
+
+  # Upstream refuses to start for a user outside `plugdev` — a group Arch does
+  # not have: its package renames the check to `openrazer`. The check guards
+  # the real device nodes, and a fake tree has none, so it is switched off in
+  # this clone. Re-applied on every start, in case the clone is refreshed;
+  # matching any `_check_*_group` keeps working if upstream renames it too.
+  sed -i -E 's/if not self\._check_[a-z]+_group\(\):/if False:  # openrazer-fake.sh: fake devices need no group/' \
+    "$REPO/daemon/openrazer_daemon/daemon.py"
 }
 
 # ── the session bus ──────────────────────────────────────────────────────────
@@ -115,17 +123,41 @@ bus_works() {
 # used to create one here too, and that was the bug: `env` or `devices` run
 # after the recorded bus died would fork a fresh empty one and *overwrite the
 # pointer to the live daemon*, so the devices vanished with no error anywhere.
+# The process that holds `org.razer` on a bus, if anyone does.
+razer_owner() {
+  gdbus call --address "$1" --dest org.freedesktop.DBus \
+    --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.GetConnectionUnixProcessID org.razer \
+    2>/dev/null | sed -n 's/.*uint32 \([0-9]*\).*/\1/p'
+}
+
+# Whether `org.razer` on that bus belongs to someone else — on a desktop, the
+# distribution's own daemon, driving the real devices.
+foreign_razer() {
+  local owner
+  owner="$(razer_owner "$1")"
+  [ -n "$owner" ] || return 1
+  ! cat "$ROOT"/run/*.pid 2>/dev/null | grep -qx "$owner"
+}
+
 use_bus() {
-  # Under WSLg, DBUS_SESSION_BUS_ADDRESS names a socket that does not exist, so
-  # the variable alone proves nothing — it has to answer.
-  if bus_works "${DBUS_SESSION_BUS_ADDRESS:-}"; then
-    export DBUS_SESSION_BUS_ADDRESS
-    return 0
-  fi
+  # Our own bus first, when there is one: it is where the fake daemon lives.
   local recorded
   recorded="$(cat "$BUSFILE" 2>/dev/null || true)"
   if bus_works "$recorded"; then
     export DBUS_SESSION_BUS_ADDRESS="$recorded"
+    return 0
+  fi
+  # Then the desktop's session bus — but never one where the real daemon
+  # already holds `org.razer`. The fake could not take the name, and worse,
+  # `devices` and `env` would quietly hand over the real hardware: a "fake"
+  # run that writes to the devices on the desk.
+  #
+  # Under WSLg, DBUS_SESSION_BUS_ADDRESS names a socket that does not exist, so
+  # the variable alone proves nothing — it has to answer.
+  if bus_works "${DBUS_SESSION_BUS_ADDRESS:-}" \
+     && ! foreign_razer "$DBUS_SESSION_BUS_ADDRESS"; then
+    export DBUS_SESSION_BUS_ADDRESS
     return 0
   fi
   return 1
@@ -192,6 +224,17 @@ start() {
 
   echo "bus: $DBUS_SESSION_BUS_ADDRESS"
   devices
+
+  # On its own bus, the app only finds it when started with the same address.
+  if [ "$DBUS_SESSION_BUS_ADDRESS" = "unix:path=$SOCKET" ]; then
+    echo
+    echo "This is a private bus: the session's own one has a daemon for the real"
+    echo "devices. Start the app on this one, in the same shell:"
+    echo
+    echo "  eval \"\$($0 env)\" && pnpm exec nx run moodlight:tauri"
+    echo
+    echo "The tray icon lives on the session bus, so it does not show in that mode."
+  fi
 }
 
 devices() {
