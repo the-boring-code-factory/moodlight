@@ -7,7 +7,7 @@
 	"build": {
 		"frontendDist": "../../../dist/apps/moodlight/browser",
 		"devUrl": "http://localhost:4200",
-		"beforeDevCommand": "pnpm exec nx run moodlight:serve",
+		"beforeDevCommand": "NX_NATIVE_COMMAND_RUNNER=false NX_TUI=false pnpm exec nx run moodlight:serve",
 		"beforeBuildCommand": "pnpm exec nx run moodlight:build:production"
 	},
 	"app": {
