@@ -71,6 +71,33 @@ Three behaviours worth knowing:
 - ⚠️ None of this has been verified against a real device yet — it is written
   to xled-docs, and the first run in Tauri mode is the check.
 
+## `libs/wiz`
+
+WiZ bulbs (Signify's Wi-Fi range, not Philips Hue), over their local UDP API
+on port 38899. Reverse-engineered by the community —
+[pywizlight](https://github.com/sbidy/pywizlight) is the reference — and
+checked against two Philips WiZ A19 bulbs; the measurements are in
+[the lighting landscape](./lighting-landscape.md#wiz-local-api).
+
+No authentication, no pairing: every request is one JSON datagram and one
+JSON answer. Discovery is a `getSystemConfig` broadcast plus the same unicast
+sweep as Twinkly, and a bulb is keyed by its MAC.
+
+Three behaviours worth knowing:
+
+- **Datagrams are lost now and then, either way.** A request that needs its
+  answer (`Device::pilot`, `Device::set`) is sent up to three times;
+  `Device::push`, for a stream, sends once and lets the next tick repair a
+  loss.
+- **The bulb validates nothing.** It answered `success: true` to `r: 999`, so
+  every bound is applied before sending.
+- **A colour is split into hue and dimming.** `(64, 32, 0)` goes out as
+  `255, 127, 0` at 25 %, and black as off — a bulb cannot show black, and its
+  dimming stops at 10 %.
+
+The application does not use it yet: discovery, the engine and a bulb page
+follow in #160.
+
 ## Adding another
 
 Govee, Hue and Nanoleaf are the next candidates — and OpenRGB, which would
