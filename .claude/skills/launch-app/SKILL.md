@@ -54,7 +54,7 @@ apps/moodlight/src-tauri/scripts/openrazer-fake.sh stop   # afterwards
 | What                                                                               | Port | How                                                                                                 |
 | ---------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------- |
 | Angular dev server (browser + mock, also the frontend of `nx run moodlight:tauri`) | 4200 | `Ctrl+C` / task id                                                                                  |
-| Tauri window                                                                       | —    | close the window, or stop the `nx run moodlight:tauri` task                                         |
+| Tauri window                                                                       | —    | `Ctrl+C` in its terminal, the tray's Quit, or stop the task — closing the window only hides it      |
 | Fake OpenRazer daemon                                                              | —    | `apps/moodlight/src-tauri/scripts/openrazer-fake.sh stop` — it outlives the app, stop it explicitly |
 
 - Started by you in a terminal: `Ctrl+C` there.
@@ -62,3 +62,14 @@ apps/moodlight/src-tauri/scripts/openrazer-fake.sh stop   # afterwards
 - A port still taken after that is a server left over from an earlier session
   or a closed terminal. Find it with `ss -ltnp | grep :<port>`, and **ask the
   user before killing a process you did not start** — it may be theirs.
+
+⚠️ **`Ctrl+C` works only because `beforeDevCommand` (`tauri.conf.json`) runs
+the dev server with `NX_NATIVE_COMMAND_RUNNER=false NX_TUI=false`.** Without
+them, the `nx run moodlight:serve` that `tauri dev` starts runs Angular in
+Nx's native pseudo-terminal, which opens `/dev/tty` itself and puts the
+terminal in raw mode to forward keystrokes. `Ctrl+C` then stops being a
+signal: it reaches nobody, and the dev server, `tauri dev` and the app all
+have to be killed by hand. Measured in a pseudo-terminal on 2026-12-29 (Nx
+24.2): raw mode for the whole run, seven processes surviving `Ctrl+C`; with
+the two variables, the terminal stays cooked and everything stops. `tauri dev`
+alone, and the dev server alone, were never affected.
