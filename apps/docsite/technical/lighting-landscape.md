@@ -36,7 +36,7 @@ a stream**:
 | **Twinkly**                       | xled: HTTP + UDP 7777                                            | ✅ **in Moodlight**         | ✅                                               |
 | **WLED** (ESP32/ESP8266, DIY)     | JSON over HTTP; **DDP**, E1.31/sACN, UDP realtime                | ✅ open source              | ✅ the simplest of all                           |
 | Yeelight / Xiaomi                 | local TCP JSON; "music mode"                                     | ✅                          | ⚠️ limited                                       |
-| WiZ (Signify)                     | local UDP JSON                                                   | ✅ reverse-engineered       | ⚠️                                               |
+| **WiZ** (Signify)                 | local UDP JSON, port 38899 — see below                           | ✅ **`libs/wiz`**, checked  | ⚠️ one colour per bulb, ~30/s                    |
 | Elgato (Light Strip, Key Light)   | REST on port 9123                                                | ✅ reverse-engineered       | ❌                                               |
 | Tuya / Smart Life (white labels)  | local protocol, once the device key is extracted                 | ✅ e.g. `tinytuya`          | ⚠️                                               |
 | TP-Link Kasa / Tapo, Meross       | local (Kasa); local encrypted or cloud (Tapo)                    | ✅ e.g. `python-kasa`       | ❌                                               |
@@ -107,6 +107,40 @@ SMBus, which needs the `i2c-dev` module and access to `/dev/i2c-*`.
   adding Govee. ⚠️ That these packets go to port 4003 is an inference; confirm
   it in OpenRGB's code before relying on it.
 
+### WiZ local API
+
+Checked on 2026-12-29 against two Philips WiZ A19 colour bulbs (module
+`ESP01_SHRGB1C_31`, firmware 1.35.0); implemented in `libs/wiz` (#160).
+WiZ is Signify's Wi-Fi range — not Philips Hue, which is Zigbee behind a
+bridge.
+
+- **Transport:** JSON datagrams to UDP **38899**, answered from the same
+  port: `{"method": "getPilot", "params": {}}` →
+  `{"method": "getPilot", "env": "pro", "result": {…}}`. An unknown method
+  answers a JSON-RPC `error` (`-32601 Method not found`).
+- **No authentication, no pairing, on by default** — anything on the network
+  can read and drive a bulb.
+- **Discovery:** a broadcast `getSystemConfig` is answered by every bulb with
+  its `mac`, `moduleName` and `fwVersion`. The module name gives the kind:
+  `RGB` colour, `TW` tunable white, `DW` dimmable white, `SH`/`DH` single or
+  dual head (pywizlight's reading).
+- **State:** `getPilot` — `state`, `dimming`, then one of `r`/`g`/`b`,
+  `temp` (kelvin) or `sceneId` (`0` means none). `getModelConfig` carries the
+  white range (`cctRange`, 2200–6500 K here).
+- **Control:** `setPilot` with the same fields. ⚠️ **The bulb validates
+  nothing**: `r: 999` answered `success: true`. Bounds are the client's job
+  (`dimming` 10–100, `speed` 10–200, kelvin within the bulb's range).
+- **Rate:** commands sent at 10, 20, 30 and 50 per second were acknowledged
+  at 100 %, 92 %, 98 % and 93 %. Datagrams are lost now and then, in either
+  direction — the first `setPilot` of the session was applied but its answer
+  never arrived. So: retry a request that needs its answer, and for a stream,
+  keep sending rather than waiting.
+- **For the engine:** one colour per bulb — the composed picture's average,
+  like a Kraken. A bulb holds its colour with nothing more sent, unlike
+  Twinkly's rt mode.
+- **Not used yet:** the push protocol — a `registration` makes the bulb send
+  `syncPilot` updates to port 38900, renewed every 20 s in pywizlight.
+
 ## Where to go next
 
 In order of what one change would bring:
@@ -129,6 +163,8 @@ one.
   [OpenRGB SDK documentation](https://gitea.marinkevich.ru/grayhook/OpenRGB/src/branch/master/Documentation/OpenRGBSDK.md) ·
   [openrgb-python](https://openrgb-python.readthedocs.io/en/latest/_modules/openrgb/network.html) ·
   [Home Assistant — OpenRGB](https://home-assistant.io/integrations/openrgb)
+- [pywizlight](https://github.com/sbidy/pywizlight) — the reference client
+  for WiZ: module names, scene list, bounds, push protocol.
 - [OpenRGB — "Initial support for Govee devices"](https://gitlab.com/CalcProgrammer1/OpenRGB/-/merge_requests/2172/commits) ·
   [`govee` crate design notes](https://docs.rs/crate/govee/0.7.2/source/docs/design.md) ·
   [homebridge-govee — LAN Control](https://github.com/homebridge-plugins/homebridge-govee/wiki/LAN-Control) ·

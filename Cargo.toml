@@ -17,6 +17,7 @@ members = [
 	"libs/theming",
 	"libs/twinkly",
 	"libs/wallpaper",
+	"libs/wiz",
 ]
 
 [workspace.package]
