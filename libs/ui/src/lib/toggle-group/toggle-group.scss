@@ -1,0 +1,88 @@
+// Structure only — every colour lives in _toggle-group.theme.scss.
+// The same frame and pills as button-group, so the two read as one family.
+
+:host {
+  display: inline-flex;
+  align-self: start;
+  padding: 0.25rem;
+  border: 1px solid;
+  border-radius: 999px;
+  // No gap: neighbours meet flat, edge to edge.
+  gap: 0;
+
+  // It may be rendered on a <fieldset>, which brings its own.
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.syn-toggle-group__option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  user-select: none;
+}
+
+.syn-toggle-group__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.syn-toggle-group__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.375rem 1rem;
+  // Flat where two options meet, rounded only at the ends of the row, where
+  // the pill follows the frame.
+  border-radius: 0;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease-in-out,
+    color 0.15s ease-in-out,
+    opacity 0.15s ease-in-out;
+}
+
+.syn-toggle-group__option:first-child .syn-toggle-group__pill {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.syn-toggle-group__option:last-child .syn-toggle-group__pill {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+// A picture has no text to set the width; the padding meant for words would
+// leave it adrift.
+.syn-toggle-group__pill--icon {
+  padding-inline: 0.625rem;
+}
+
+.syn-toggle-group__icon,
+.syn-toggle-group__image {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+}
+
+.syn-toggle-group__icon {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.syn-toggle-group__image {
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .syn-toggle-group__pill {
+    transition: none;
+  }
+}

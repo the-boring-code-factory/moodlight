@@ -7,7 +7,6 @@ import {
 import { AboutPanel } from '../../core/components/about-panel/about-panel';
 import { LanguagePanel } from '../../core/components/language-panel/language-panel';
 import { MachinePanel } from '../../core/components/machine-panel/machine-panel';
-import { SourcesPanel } from '../../core/components/sources-panel/sources-panel';
 import type { InterfaceColour } from '../../core/models/interface-colour';
 import { ThemingPanel } from '../../core/components/theming-panel/theming-panel';
 import { WallpaperSetterPanel } from '../../core/components/wallpaper-setter-panel/wallpaper-setter-panel';
@@ -15,7 +14,6 @@ import type { SetterChoice } from '@moodlight/backend-api';
 import { Panel } from '@moodlight/ui';
 import type { CompositorChoice } from '../../core/models/compositor-choice';
 import type { Language } from '../../core/models/language';
-import type { Source } from '../../core/models/source';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
 
@@ -31,7 +29,6 @@ import { WallpapersStore } from '../../core/stores/wallpapers-store';
 	styleUrl: './settings-page.scss',
 	imports: [
 		LanguagePanel,
-		SourcesPanel,
 		MachinePanel,
 		Panel,
 		ThemingPanel,
@@ -60,7 +57,6 @@ export class SettingsPage {
 	}
 
 	protected readonly language = this.#store.language;
-	protected readonly sources = this.#store.sources;
 	protected readonly machine = this.#store.machine;
 	protected readonly appVersion = this.#store.appVersion;
 	protected readonly displays = this.#store.displays;
@@ -90,9 +86,5 @@ export class SettingsPage {
 
 	protected onCompositorChange(compositor: CompositorChoice): void {
 		void this.#store.setCompositor(compositor);
-	}
-
-	protected onSourceChange(change: { source: Source; enabled: boolean }): void {
-		this.#store.setSource(change.source, change.enabled);
 	}
 }

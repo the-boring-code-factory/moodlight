@@ -1,0 +1,34 @@
+@for (option of options(); track option.value) {
+  <!-- `title` is the tooltip a pointer sees; the box below carries the name. -->
+  <label class="syn-toggle-group__option" [title]="option.hint ?? option.label">
+    <input
+      class="syn-toggle-group__input"
+      type="checkbox"
+      [checked]="isOn(option.value)"
+      [disabled]="disabled() || (option.disabled ?? false)"
+      [attr.aria-label]="option.icon || option.image ? option.label : null"
+      (change)="onChange(option.value, $any($event.target).checked)"
+    />
+    <span
+      class="syn-toggle-group__pill"
+      [class.syn-toggle-group__pill--icon]="!!(option.icon || option.image)"
+    >
+      @if (option.image; as image) {
+        <img class="syn-toggle-group__image" [src]="image" alt="" />
+      } @else if (option.icon; as icon) {
+        <svg
+          class="syn-toggle-group__icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path [attr.d]="icon" />
+        </svg>
+      } @else {
+        {{ option.label }}
+      }
+    </span>
+  </label>
+}

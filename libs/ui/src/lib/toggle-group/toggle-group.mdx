@@ -1,0 +1,31 @@
+{/* toggle-group.mdx */}
+
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './toggle-group.stories.ts';
+
+<Meta of={stories} />
+
+# Toggle group
+
+`Button group`'s look with any number of options on — a filter bar.
+
+```html
+<syn-toggle-group [options]="shapes" [(value)]="shown" ariaLabel="Shapes" />
+```
+
+<Canvas of={stories.Default} />
+
+<Controls of={stories.Default} />
+
+## Checkboxes, restyled
+
+"Any of these" **is** a set of checkboxes, so that is what it is built on, as
+`Button group` is built on radios: Space toggles, each option is a tab stop, and
+a screen reader says "checked". The boxes are invisible, never hidden.
+
+## Icons need names
+
+An option's `label` is its text, or — when its `icon` (24×24 path data) or
+`image` shows instead — the checkbox's accessible name and the tooltip. A text
+option can take a longer `hint` as its tooltip. The model is the list of values that are on, kept in the options'
+order.

@@ -25,6 +25,7 @@ import {
 	type DeviceDetail,
 	DeviceDialog,
 } from '../../core/components/device-dialog/device-dialog';
+import { DeviceFilter } from '../../core/components/device-filter/device-filter';
 import { NewGroupDialog } from '../../core/components/new-group-dialog/new-group-dialog';
 import { GroupCard } from '../../core/components/group-card/group-card';
 import { ParticipantCard } from '../../core/components/participant-card/participant-card';
@@ -52,6 +53,7 @@ import { WallpapersStore } from '../../core/stores/wallpapers-store';
 		CdkDrag,
 		CdkDropList,
 		CdkDropListGroup,
+		DeviceFilter,
 		GroupCard,
 		ParticipantCard,
 	],
@@ -100,12 +102,28 @@ export class DashboardPage {
 	 * application knows — a Govee strip will be one long before there is a
 	 * picture of it — so the backend is the only one that can answer.
 	 */
-	protected readonly unassigned = computed(() => {
+	readonly #waiting = computed(() => {
 		const known = new Map(this.devices().map((device) => [device.id, device]));
 		return this.#store
 			.unassigned()
 			.map((participant) => ({ participant, device: known.get(participant) }));
 	});
+
+	/**
+	 * …less the kinds the filter hides. A participant with no device behind it
+	 * has no kind to hide by, so it always shows.
+	 */
+	protected readonly unassigned = computed(() => {
+		const hidden = this.#store.hiddenKinds();
+		return this.#waiting().filter(
+			({ device }) => !device || !hidden.includes(device.kind),
+		);
+	});
+
+	/** How many the filter is hiding — said when it hides them all. */
+	protected readonly filteredOut = computed(
+		() => this.#waiting().length - this.unassigned().length,
+	);
 
 	/**
 	 * The name of what is being carried — but only while a group holds it.

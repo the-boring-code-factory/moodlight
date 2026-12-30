@@ -53,7 +53,11 @@
   dropping one here takes it out of its group, which is a legitimate thing to
   want — an unlit keyboard while the rest of the desk breathes.
 -->
-  <h2>Waiting for a group</h2>
+  <div class="dashboard-page__tray-head">
+    <h2>Waiting for a group</h2>
+    <!-- What is looked for, and what is shown: the tray is where both show. -->
+    <device-filter></device-filter>
+  </div>
 
   <section
     class="dashboard-page__tray"
@@ -73,7 +77,11 @@
       ></participant-card>
     } @empty {
       <p class="dashboard-page__empty">
-        @if (devices().length) {
+        @if (filteredOut()) {
+          {{ filteredOut() }} waiting
+          {{ filteredOut() === 1 ? 'device is' : 'devices are' }} hidden by the
+          filter above.
+        } @else if (devices().length) {
           Everything is in a group. Drag one here to take it out.
         } @else {
           No Razer devices found.

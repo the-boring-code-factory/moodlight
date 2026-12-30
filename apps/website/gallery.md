@@ -10,4 +10,4 @@ Taken from the real interface, with sample devices. Select one to see it full si
 
 <Shot name="backgrounds" alt="The background manager: a folder of pictures in the bank, and four of them in the show, each with its colours.">Background manager: the bank, the show and each picture's colours</Shot>
 
-<Shot name="settings" alt="The settings: where to look for devices, the machine, and who sets the desktop's colours.">Settings: what Moodlight found on this machine</Shot>
+<Shot name="settings" alt="The settings: the machine, its displays, and who sets the desktop's colours.">Settings: what Moodlight found on this machine</Shot>

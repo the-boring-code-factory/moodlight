@@ -1,0 +1,44 @@
+// Colour only — every dimension lives in toggle-group.scss.
+//
+// button-group's colours, so the two read as one family. `$theme` is accepted
+// for compatibility with `ui.scss` and deliberately unused.
+
+@mixin apply($theme: null) {
+  syn-toggle-group,
+  fieldset[syn-toggle-group] {
+    border-color: var(--syn-primary);
+    color: var(--syn-on-surface);
+
+    .syn-toggle-group__input:checked + .syn-toggle-group__pill {
+      background-color: var(--syn-primary);
+      color: var(--syn-on-primary);
+    }
+
+    // On, a picture sits on a tint rather than the full fill: drawn in its own
+    // colours, a pale one would vanish against a bright primary.
+    .syn-toggle-group__input:checked + .syn-toggle-group__pill--icon {
+      background-color: color-mix(in srgb, var(--syn-primary) 35%, transparent);
+    }
+
+    // Off: a picture has no text colour to lose, so it is dimmed instead.
+    .syn-toggle-group__input:not(:checked) + .syn-toggle-group__pill--icon {
+      opacity: 0.45;
+    }
+
+    .syn-toggle-group__input:not(:checked):not(:disabled)
+      + .syn-toggle-group__pill:hover {
+      background-color: color-mix(in srgb, var(--syn-primary) 14%, transparent);
+      opacity: 1;
+    }
+
+    .syn-toggle-group__input:focus-visible + .syn-toggle-group__pill {
+      outline: 2px solid var(--syn-primary);
+      outline-offset: 2px;
+    }
+
+    .syn-toggle-group__input:disabled + .syn-toggle-group__pill {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+  }
+}

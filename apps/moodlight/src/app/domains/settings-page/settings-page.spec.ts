@@ -26,26 +26,17 @@ describe('SettingsPage', () => {
 
 		expect(screen.getByRole('heading', { name: 'Settings' })).toBeVisible();
 		expect(screen.getByRole('heading', { name: 'Language' })).toBeVisible();
-		expect(
-			screen.getByRole('heading', { name: 'Where to look for devices' }),
-		).toBeVisible();
 		expect(screen.getByRole('heading', { name: 'About' })).toBeVisible();
 	});
 
-	it('switches a source off, and remembers it', async () => {
-		// The cost of forgetting is a network sweep the user asked not to
-		// happen, on every launch.
-		const { fixture } = await setup();
+	it('leaves the sources to the dashboard', async () => {
+		await setup();
 
-		screen.getByRole('switch', { name: 'Look for Twinkly' }).click();
-		fixture.detectChanges();
-
+		// Switched from the filter over "Waiting for a group", where their
+		// effect shows; two places for one switch would be one too many.
 		expect(
-			screen.getByRole('switch', { name: 'Look for Twinkly' }),
-		).not.toBeChecked();
-		expect(localStorage.getItem('moodlight.sources')).toContain(
-			'"twinkly":false',
-		);
+			screen.queryByRole('heading', { name: 'Where to look for devices' }),
+		).not.toBeInTheDocument();
 	});
 
 	it('has no tab bar', async () => {

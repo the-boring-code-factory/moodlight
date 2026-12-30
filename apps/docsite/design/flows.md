@@ -99,7 +99,8 @@ is the only place that says so:
   the resolver returns the store's current (possibly empty) answer
   immediately and lets the real one land after, so the page never blocks on
   a slow subnet.
-- **Toggling a source off** (`sources-panel.html`) is a standing preference,
+- **Toggling a source off** (the brand chips of `device-filter`, over "Waiting
+  for a group") is a standing preference,
   read from and written to `localStorage` (`readSources`/`writeSources` in
   `models/source.ts`), independent of any group — turning off Twinkly does
   not remove a Twinkly already in a group, it only stops looking for more.
