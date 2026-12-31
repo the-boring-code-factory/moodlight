@@ -46,36 +46,6 @@
     New
   </button>
 
-  <!-- Every edit to the composition and the desk, taken back in order. -->
-  <span class="studio-page__history">
-    <button
-      syn-button
-      variant="ghost"
-      type="button"
-      [disabled]="!undoLabel()"
-      [attr.title]="
-        undoLabel() ? 'Undo ' + undoLabel() + ' (Ctrl+Z)' : 'Nothing to undo'
-      "
-      (click)="undo()"
-    >
-      Undo
-    </button>
-    <button
-      syn-button
-      variant="ghost"
-      type="button"
-      [disabled]="!redoLabel()"
-      [attr.title]="
-        redoLabel()
-          ? 'Redo ' + redoLabel() + ' (Ctrl+Shift+Z)'
-          : 'Nothing to redo'
-      "
-      (click)="redo()"
-    >
-      Redo
-    </button>
-  </span>
-
   <!--
     The composition's tempo. Effects set to keep time take their speeds from
     it, so changing it moves them all together.
@@ -148,20 +118,10 @@
     <desk-view
       class="studio-page__desk"
       [composition]="draft()"
-      [tool]="tool()"
+      [(tool)]="tool"
       [selection]="layer()?.selection"
       (cover)="onCover($event)"
-    >
-      <!-- Over the desk's corner, where an editor floats its tools. -->
-      <syn-button-group
-        deskTools
-        orientation="vertical"
-        appearance="tool"
-        ariaLabel="Tools"
-        [options]="tools"
-        [(value)]="tool"
-      ></syn-button-group>
-    </desk-view>
+    ></desk-view>
   </syn-panel>
 
   <div class="studio-page__panels">

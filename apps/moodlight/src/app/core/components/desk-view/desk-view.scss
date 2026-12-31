@@ -19,8 +19,8 @@
   gap: 8px;
 }
 
-// The view's actions: a column under the tools, as wide as their rail.
-.desk-view__actions {
+// A section of the floating bar: a column of square buttons.
+.desk-view__section {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -105,4 +105,11 @@
 .desk-view__status {
   margin: 0;
   font-size: 0.85rem;
+}
+
+// A tool group inside a section draws no frame of its own: the section is it.
+.desk-view__section syn-button-group {
+  padding: 0;
+  border: 0;
+  background: none;
 }

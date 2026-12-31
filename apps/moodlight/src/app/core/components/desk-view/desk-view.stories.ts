@@ -125,7 +125,8 @@ export const ViewActions: Story = {
 			name: 'Your devices, where they stand',
 		});
 		const before = desk.getAttribute('viewBox');
-		const bar = canvas.getByRole('toolbar', { name: 'View' });
+		const bar = canvas.getByRole('group', { name: 'Workspace' });
+		const devices = canvas.getByRole('group', { name: 'Devices' });
 		await userEvent.click(
 			within(bar).getByRole('button', { name: 'Zoom in (+)' }),
 		);
@@ -135,10 +136,42 @@ export const ViewActions: Story = {
 		);
 		await waitFor(() => expect(desk.getAttribute('viewBox')).toBe(before));
 		await userEvent.click(
-			within(bar).getByRole('button', { name: 'Reset the arrangement' }),
+			within(devices).getByRole('button', { name: 'Reset the arrangement' }),
 		);
 		await expect(
 			await canvas.findByText('Every device is back in its place by kind.'),
 		).toBeVisible();
+	},
+};
+
+/** The bar's last section takes back the last edit, and names it. */
+export const UndoFromTheBar: Story = {
+	name: 'A move undone from the bar',
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const history = await canvas.findByRole('group', { name: 'History' });
+		const undo = within(history).getByRole('button', { name: 'Undo' });
+		const keyboard = await canvas.findByRole('group', {
+			name: 'Razer Huntsman Elite',
+		});
+		const before = keyboard.getAttribute('transform');
+		keyboard.focus();
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+		await waitFor(() =>
+			expect(keyboard.getAttribute('transform')).not.toBe(before),
+		);
+		await waitFor(() =>
+			expect(undo).toHaveAttribute(
+				'title',
+				'Undo Move Razer Huntsman Elite (Ctrl+Z)',
+			),
+		);
+		await userEvent.click(undo);
+		await waitFor(() =>
+			expect(keyboard.getAttribute('transform')).toBe(before),
+		);
+		await expect(
+			within(history).getByRole('button', { name: 'Redo' }),
+		).toBeEnabled();
 	},
 };

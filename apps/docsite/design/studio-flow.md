@@ -102,30 +102,35 @@ lighting:
 ├──────────────────────────────────────────────┬──────────────────────────┤
 │  THE DESK                                    │ LAYERS                   │
 │  ┌────────────────────────────────────────┐  │ ⠿ 👁 WASD glow           │
-│  │✥  every device, where it stands, lit  │  │ ⠿ 👁 Base breathing      │
-│  │✋  by the composition; drag to move    │  │ [ + Layer ]              │
-│  │⊕  ⊖ ⛶ ↺  zoom, whole desk, reset       │  │ EFFECTS of WASD glow     │
+│  │✋  every device, where it stands, lit  │  │ ⠿ 👁 Base breathing      │
+│  │⊕  by the composition; drag to move    │  │ [ + Layer ]              │
+│  │✥ ↺ · ⬚ ◯ ➰ · ↶ ↷  devices, zones, undo │  │ EFFECTS of WASD glow     │
 │  └────────────────────────────────────────┘  │ LAYER   blend · opacity  │
 │                                              │ EFFECT  the ambience     │
 │                                              │ WHERE IT LANDS           │
 └──────────────────────────────────────────────┴──────────────────────────┘
 ```
 
-- **The tool rail** floats over the desk's top-left corner, as an editor's
-  tools do — a vertical `syn-button-group`: one tool at a time, the
-  arrow keys move through them, each named on hover with its letter — V to
-  move a device, H to pan, S to pick an LED or a whole device, M, E and L to
-  draw a rectangle, an ellipse or a lasso round LEDs. A letter typed in a
-  field stays in the field.
-- **The view's actions** sit under the tools on the same floating bar, as a
-  CAD program keeps them: zoom in (+), zoom out (−), the whole desk (0) and
-  resetting the arrangement.
+- **The floating bar** sits over the desk's top-left corner, as an editor
+  floats its tools, in sections by what they act on — the way a CAD program
+  groups its commands (2026-12-31):
+  - **the workspace**: Hand (H), zoom in (+), zoom out (−), the whole desk (0);
+  - **the devices**: Move (V), resetting the arrangement;
+  - **the lighting zones**: Select (S), Rectangle (M), Ellipse (E), Lasso (L);
+  - **the history**: Undo and Redo, named on hover with the step they take.
+
+  One tool at a time across the sections; each section is a group, and a
+  tool group within it takes the arrow keys. A letter typed in a field stays
+  in the field. The bar belongs to the desk (`desk-view`), so the desk shown
+  anywhere else brings it along.
+
 - **The workspace** stays in sight while the panels scroll, and takes the
   window's height (2026-12-31): no heading shown, no paragraph of
   explanations under it — they are read out with the desk, and the
   interface will present itself through a walkthrough (STU-18, #182).
-- **Undo and Redo** sit with the composition's verbs, each naming what it
-  would take back (see _Undo and redo_ below).
+- **The composition's verbs** (name, save, open, new, keep time, give) are
+  in a bar above for now; it is meant to give way to something more
+  discreet, leaving the window to the desk.
 - **Layers** and **effects** reorder by drag and, without a pointer, by a
   grip that takes ↑ and ↓ — the same pattern as the show's cards.
 - **Where it lands** stays the way to pick without a pointer, on a shape,

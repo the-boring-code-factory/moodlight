@@ -19,7 +19,12 @@
       background-color: var(--syn-surface-container);
     }
 
-    .desk-view__actions {
+    .desk-view__section syn-button-group {
+      background: none;
+      border-color: transparent;
+    }
+
+    .desk-view__section {
       border: 1px solid
         color-mix(in srgb, var(--syn-primary) 45%, var(--syn-surface-container));
     }

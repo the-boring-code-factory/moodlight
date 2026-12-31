@@ -15,8 +15,6 @@ import {
 } from '@moodlight/backend-api';
 import {
 	Button,
-	ButtonGroup,
-	type ButtonGroupOption,
 	CellGrid,
 	NumberField,
 	Panel,
@@ -29,6 +27,7 @@ import {
 import { AmbiencePanel } from '../../core/components/ambience-panel/ambience-panel';
 import {
 	type CoverChange,
+	DESK_TOOLS,
 	type DeskTool,
 	DeskView,
 } from '../../core/components/desk-view/desk-view';
@@ -46,50 +45,6 @@ export const SHAPES = [
 	{ value: '1x14', label: 'Mouse or strip — 1 × 14', rows: 1, columns: 14 },
 	{ value: '1x1', label: 'One LED — 1 × 1', rows: 1, columns: 1 },
 ] as const;
-
-/**
- * The tool rail, with an image editor's letters: V moves a device, H pans the
- * view; S picks an LED or a device, M, E and L draw round LEDs.
- */
-const TOOLS: readonly (ButtonGroupOption & { value: DeskTool; key: string })[] =
-	[
-		{
-			value: 'move',
-			key: 'v',
-			label: 'Move (V)',
-			icon: 'M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20',
-		},
-		{
-			value: 'hand',
-			key: 'h',
-			label: 'Hand (H)',
-			icon: 'M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15',
-		},
-		{
-			value: 'select',
-			key: 's',
-			label: 'Select (S): an LED, or a whole device',
-			icon: 'M5 3l14 8-6 2-2 6z',
-		},
-		{
-			value: 'rectangle',
-			key: 'm',
-			label: 'Rectangle (M)',
-			icon: 'M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4',
-		},
-		{
-			value: 'ellipse',
-			key: 'e',
-			label: 'Ellipse (E)',
-			icon: 'M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z',
-		},
-		{
-			value: 'lasso',
-			key: 'l',
-			label: 'Lasso (L)',
-			icon: 'M7 22a5 5 0 0 1-2-4M3.3 14A7 7 0 0 1 3 12c0-5 4-8 9-8s9 3 9 8-4 8-9 8a10 10 0 0 1-3-.4M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
-		},
-	];
 
 const BLENDS: readonly SelectOption[] = [
 	{ value: 'over', label: 'Over — replaces what is beneath' },
@@ -117,7 +72,6 @@ const BLENDS: readonly SelectOption[] = [
 	imports: [
 		AmbiencePanel,
 		Button,
-		ButtonGroup,
 		CellGrid,
 		DeskView,
 		NumberField,
@@ -145,7 +99,6 @@ export class StudioPage implements OnInit {
 	protected readonly problem = this.#studio.problem;
 
 	protected readonly blends = BLENDS;
-	protected readonly tools = TOOLS;
 	protected readonly tool = signal<DeskTool>('move');
 
 	/**
@@ -167,7 +120,7 @@ export class StudioPage implements OnInit {
 			return;
 		}
 		if (event.altKey || event.repeat) return;
-		const tool = TOOLS.find(({ key }) => key === event.key.toLowerCase());
+		const tool = DESK_TOOLS.find(({ key }) => key === event.key.toLowerCase());
 		if (tool) this.tool.set(tool.value);
 	}
 	protected readonly shapes: readonly SelectOption[] = SHAPES;
@@ -210,8 +163,6 @@ export class StudioPage implements OnInit {
 	// ── undo and redo ─────────────────────────────────────────────────────
 
 	readonly #history = inject(EditHistory);
-	protected readonly undoLabel = this.#history.undoLabel;
-	protected readonly redoLabel = this.#history.redoLabel;
 
 	protected async undo(): Promise<void> {
 		const label = await this.#history.undo();

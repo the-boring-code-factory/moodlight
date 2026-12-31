@@ -7,6 +7,7 @@ import {
 	type ElementRef,
 	inject,
 	input,
+	model,
 	output,
 	signal,
 	viewChild,
@@ -18,7 +19,7 @@ import {
 	type Selection,
 	shapeOf,
 } from '@moodlight/backend-api';
-import { Button } from '@moodlight/ui';
+import { Button, ButtonGroup, type ButtonGroupOption } from '@moodlight/ui';
 import { AVERAGED, type DeskLed } from '../../models/desk-drawing';
 import { bounds, type Placed } from '../../models/desk-layout';
 import {
@@ -36,6 +37,7 @@ import {
 	within,
 } from '../../models/desk-select';
 import { DeskStore } from '../../stores/desk-store';
+import { EditHistory } from '../../stores/edit-history';
 
 /**
  * What a press or a drag does: move the device under it, pan the view, or
@@ -43,6 +45,64 @@ import { DeskStore } from '../../stores/desk-store';
  */
 export type DeskTool =
 	'move' | 'hand' | 'select' | 'rectangle' | 'ellipse' | 'lasso';
+
+/** A tool on the floating bar, with its letter and the section it sits in. */
+export type DeskToolOption = ButtonGroupOption & {
+	value: DeskTool;
+	key: string;
+	section: 'workspace' | 'devices' | 'zones';
+};
+
+/**
+ * The floating bar's tools, with an image editor's letters: H pans the
+ * view, V moves a device, S picks an LED or a device, M, E and L draw round
+ * LEDs. Sorted by what they act on — the workspace, the devices, the
+ * lighting zones — as the bar shows them.
+ */
+export const DESK_TOOLS: readonly DeskToolOption[] = [
+	{
+		value: 'hand',
+		key: 'h',
+		section: 'workspace',
+		label: 'Hand (H)',
+		icon: 'M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15',
+	},
+	{
+		value: 'move',
+		key: 'v',
+		section: 'devices',
+		label: 'Move (V)',
+		icon: 'M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20',
+	},
+	{
+		value: 'select',
+		key: 's',
+		section: 'zones',
+		label: 'Select (S): an LED, or a whole device',
+		icon: 'M5 3l14 8-6 2-2 6z',
+	},
+	{
+		value: 'rectangle',
+		key: 'm',
+		section: 'zones',
+		label: 'Rectangle (M)',
+		icon: 'M4 4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M4 7V4',
+	},
+	{
+		value: 'ellipse',
+		key: 'e',
+		section: 'zones',
+		label: 'Ellipse (E)',
+		icon: 'M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z',
+	},
+	{
+		value: 'lasso',
+		key: 'l',
+		section: 'zones',
+		label: 'Lasso (L)',
+		icon: 'M7 22a5 5 0 0 1-2-4M3.3 14A7 7 0 0 1 3 12c0-5 4-8 9-8s9 3 9 8-4 8-9 8a10 10 0 0 1-3-.4M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+	},
+];
 
 /** The selection tools: those that pick rather than move. */
 const PICKING: ReadonlySet<DeskTool> = new Set([
@@ -109,7 +169,7 @@ function average(frame: readonly (readonly string[])[]): string {
 	selector: 'desk-view',
 	templateUrl: './desk-view.html',
 	styleUrl: './desk-view.scss',
-	imports: [Button],
+	imports: [Button, ButtonGroup],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
 		class: 'desk-view',
@@ -122,7 +182,7 @@ export class DeskView {
 	/** What lights the devices. Nothing: they are drawn dark. */
 	readonly composition = input<Composition | null | undefined>(undefined);
 	/** What a drag does. With the hand, it always pans. */
-	readonly tool = input<DeskTool>('move');
+	readonly tool = model<DeskTool>('move');
 	/** The selection being edited — the current layer's. Outlined on the desk. */
 	readonly selection = input<Selection | undefined>(undefined);
 	/** A pick changed the selection, shape by shape. */
@@ -331,8 +391,8 @@ export class DeskView {
 		return true;
 	}
 
-	/** The view's actions, on the floating bar under the page's tools. */
-	protected readonly actions = [
+	/** An icon button on the floating bar: what it is called, what it does. */
+	protected readonly workspaceActions = [
 		{
 			label: 'Zoom in (+)',
 			icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M11 8v6M8 11h6',
@@ -348,12 +408,34 @@ export class DeskView {
 			icon: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 			run: () => this.fit(),
 		},
+	] as const;
+
+	protected readonly deviceActions = [
 		{
 			label: 'Reset the arrangement',
 			icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
 			run: () => void this.arrangeAgain(),
 		},
 	] as const;
+
+	protected readonly toolsOf = (section: DeskToolOption['section']) =>
+		DESK_TOOLS.filter((tool) => tool.section === section);
+
+	// ── history ──────────────────────────────────────────────────────────
+
+	readonly #history = inject(EditHistory);
+	protected readonly undoLabel = this.#history.undoLabel;
+	protected readonly redoLabel = this.#history.redoLabel;
+
+	protected async undo(): Promise<void> {
+		const label = await this.#history.undo();
+		if (label) this.status.set(`Undone: ${label}.`);
+	}
+
+	protected async redo(): Promise<void> {
+		const label = await this.#history.redo();
+		if (label) this.status.set(`Redone: ${label}.`);
+	}
 
 	/** + and − zoom, 0 shows the whole desk — keys a CAD program answers. */
 	protected onViewKey(event: KeyboardEvent): void {
