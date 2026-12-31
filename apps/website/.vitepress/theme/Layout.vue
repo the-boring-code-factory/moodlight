@@ -84,9 +84,10 @@ const here = (path: string) =>
     </p>
     <p class="foot__legal">
       Moodlight is an independent project. It is not affiliated with, endorsed
-      by or supported by Razer Inc., Ledworks (Twinkly) or Signify (WiZ). Razer,
-      Chroma and Synapse are trademarks of Razer Inc. Linux® is the registered
-      trademark of Linus Torvalds in the U.S. and other countries.
+      by or supported by Razer Inc., Ledworks (Twinkly), Signify (WiZ) or Dell
+      (Alienware). Razer, Chroma and Synapse are trademarks of Razer Inc.
+      Alienware is a trademark of Dell Inc. Linux® is the registered trademark
+      of Linus Torvalds in the U.S. and other countries.
     </p>
   </footer>
 </template>

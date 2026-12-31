@@ -4,7 +4,7 @@ title: Devices
 
 # Will it work with my devices?
 
-For now, Moodlight supports three brands: **Razer** devices, through OpenRazer, **Twinkly** light strings and **WiZ** Wi-Fi bulbs. Govee, Nanoleaf and OpenRGB are being studied, and nothing else is supported yet.
+For now, Moodlight supports four brands: **Razer** devices, through OpenRazer, **Twinkly** light strings, **WiZ** Wi-Fi bulbs and the lighting of **Alienware** computers. Govee, Nanoleaf and OpenRGB are being studied, and nothing else is supported yet.
 
 ## Razer
 
@@ -29,6 +29,14 @@ WiZ bulbs on your local network are found automatically — no account, no bridg
 Colour bulbs are confirmed on real ones (Philips WiZ A19). Bulbs that only do white, and WiZ smart plugs, are not handled yet.
 
 WiZ is sold by Signify, the maker of Philips Hue, but it is a different range: a Philips bulb set up in the **WiZ** app works; one set up in the **Hue** app does not.
+
+## Alienware
+
+The lights of an Alienware computer — keyboard, side lights, lid, logo, power button — are found automatically and can join a group like any other device. The keyboard and the side lights show the picture across them, so a wave travels from one side to the other; the other lights show its average colour. Out of a group, its page switches the lights on and off and sets a colour for each zone.
+
+Confirmed on a real **Alienware 18** (2013–2014). Other models need their zones described before they work: if yours is not recognised, [tell us](https://github.com/the-boring-code-factory/moodlight/issues). Recent models may use a different controller and have not been tried.
+
+The packages for Debian, Fedora and Arch set up the access the app needs. With the AppImage, a one-line system rule has to be added by hand.
 
 ## Being studied
 
