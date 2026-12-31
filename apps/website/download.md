@@ -8,7 +8,7 @@ Moodlight is an early preview: group lighting works today, and the [features pag
 
 ## Packages
 
-The packages are attached to the [latest release](https://github.com/the-boring-code-factory/moodlight/releases/latest), for 64-bit Intel and AMD computers.
+The packages are attached to the [latest release](https://github.com/the-boring-code-factory/moodlight/releases/latest), for 64-bit Intel and AMD computers. [What's new](./whats-new) says what each version changed.
 
 | Distribution                          | Package                                          |
 | ------------------------------------- | ------------------------------------------------ |

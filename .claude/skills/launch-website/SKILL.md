@@ -34,6 +34,15 @@ pre-commit hook alike; `docsite:build` therefore depends on `website:build`
 (`apps/docsite/project.json`), so Nx never runs the two together. Keep
 `--parallel=1` anyway when building by hand.
 
+## The What's new page needs the network
+
+`whats-new.md` is filled at build time by `releases.data.mts`, which reads the
+GitHub releases API. Locally, offline or rate limited, the build still
+succeeds and the page says the versions could not be read — a warning is
+printed. In CI (`CI` set) the same failure stops the build, so an empty page
+is never published. Export `GITHUB_TOKEN` to stay clear of the anonymous limit
+of 60 requests an hour.
+
 ## Related
 
 - `pnpm exec nx run website:capture` retakes the site's screenshots from the app.

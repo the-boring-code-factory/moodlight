@@ -88,8 +88,9 @@ traps met on the way: the `release` skill (`.claude/skills/release/`).
    the AUR: a draft nobody has read never does, nor does a prerelease. Its notes are generated from the merged PRs,
    grouped by label as `.github/release.yml` says: Features (`enhancement`),
    Fixes (`bug`), Documentation (`documentation`), Other (anything else). A
-   PR labelled `release` is left out. Only a summary at the top, if any, is
-   written by hand.
+   PR labelled `release` is left out. A summary at the top is written by hand
+   before publishing: it is what the website's What's new page shows (the
+   release skill gives its shape).
 4. `.github/workflows/aur.yml` starts on `release: published` and pushes
    `moodlight-bin`. In an `archlinux:base-devel` container, it checks the tag
    against `tauri.conf.json`, downloads the release's `.deb` with

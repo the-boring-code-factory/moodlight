@@ -57,9 +57,13 @@ jobs:
       # back under /docs/, build `-p website docsite --parallel=1` with
       # DOCS_BASE=/docs/, copy dist/apps/docsite to dist/apps/website/docs,
       # and restore the Docs link in apps/website/.vitepress/theme/Layout.vue.
+      # GITHUB_TOKEN: the What's new page reads the releases from the API
+      # while building (#158), and the token keeps that read clear of the
+      # anonymous rate limit. `contents: read` is all it needs.
       - name: The website
         env:
           SITE_BASE: /
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm exec nx build website --skip-nx-cache
 
       # wrangler is an exact devDependency, so it comes from the lockfile like
