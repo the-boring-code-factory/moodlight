@@ -44,6 +44,42 @@ export const Default: Story = {
 	},
 };
 
+/** A column of square icons: an editor's tool rail, each named on hover. */
+export const Vertical: Story = {
+	name: 'Vertical, icons',
+	args: {
+		options: [
+			{
+				value: 'move',
+				label: 'Move (V)',
+				icon: 'M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20',
+			},
+			{
+				value: 'hand',
+				label: 'Hand (H)',
+				icon: 'M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15',
+			},
+		],
+		value: 'move',
+		ariaLabel: 'Tools',
+	},
+	render: (args) => ({
+		props: args,
+		template:
+			'<syn-button-group orientation="vertical" appearance="tool" [options]="options" [value]="value" [ariaLabel]="ariaLabel" />',
+	}),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const move = canvas.getByRole('radio', { name: 'Move (V)' });
+		const hand = canvas.getByRole('radio', { name: 'Hand (H)' });
+		await expect(move).toBeChecked();
+		// One above the other.
+		await expect(hand.getBoundingClientRect().top).toBeGreaterThan(
+			move.getBoundingClientRect().bottom - 1,
+		);
+	},
+};
+
 /** Nothing taken yet — the frame still groups the choices. */
 export const Unset: Story = {
 	name: 'Nothing chosen',

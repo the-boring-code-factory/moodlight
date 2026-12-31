@@ -22,6 +22,7 @@ import {
 	still,
 } from '@moodlight/backend-api';
 import { cycleSeconds, inTime } from '../models/tempo';
+import { EditHistory } from './edit-history';
 
 /**
  * The studio: the composition being built, and the library it is saved to.
@@ -71,298 +72,405 @@ export const StudioStore = signalStore(
 			store.library().some((kept) => kept.name === store.draft().name),
 		),
 	})),
-	withMethods((store, backendApi = inject(BackendApi)) => {
-		/** Replaces the draft's layers through `change`, keeping the rest. */
-		const layers = (change: (layers: Layer[]) => Layer[]) =>
-			patchState(store, ({ draft }) => ({
-				draft: { ...draft, layers: change([...draft.layers]) },
-			}));
-
-		/** Edits one layer, by index. */
-		const editLayer = (index: number, change: (layer: Layer) => Layer) =>
-			layers((all) =>
-				all.map((layer, i) => (i === index ? change(layer) : layer)),
-			);
-
-		/** Edits the current layer's effects. */
-		const effects = (change: (effects: Effect[]) => Effect[]) =>
-			editLayer(store.layer(), (layer) => ({
-				...layer,
-				effects: change([...layer.effects]),
-			}));
-
-		const attempt = async (run: () => Promise<unknown>): Promise<boolean> => {
-			try {
-				await run();
-				patchState(store, { problem: null });
-				return true;
-			} catch (thrown) {
-				patchState(store, {
-					problem: thrown instanceof Error ? thrown.message : String(thrown),
-				});
-				return false;
-			} finally {
-				await getLibrary();
-			}
-		};
-
-		const getLibrary = async (): Promise<Composition[]> => {
-			try {
-				// Parsed, per item: one composition this build cannot read must
-				// not cost the reader the others.
-				const library = parsedList(
-					Composition,
-					await backendApi.invoke('compositions', {}),
-					'compositions',
-				);
-				patchState(store, { library });
-			} catch (reason) {
-				console.warn('[moodlight] could not read the compositions', reason);
-			}
-			return store.library();
-		};
-
-		return {
-			getLibrary,
-
-			/** Saves under its name, replacing one of the same name. */
-			save: (composition: Composition = store.draft()) =>
-				attempt(() => backendApi.invoke('save_composition', { composition })),
-
-			remove: (name: string) =>
-				attempt(() => backendApi.invoke('remove_composition', { name })),
-
-			// ── the draft ─────────────────────────────────────────────────────
-
-			/** Starts from a composition — one from the library, or a group's. */
-			open(composition: Composition): void {
-				patchState(store, {
-					draft: structuredClone(composition),
-					layer: clamp(
-						composition.layers.length - 1,
-						composition.layers.length,
-					),
-					effect: 0,
-					problem: null,
-				});
-			},
-
-			startOver(): void {
-				patchState(store, { draft: freshDraft(), layer: 0, effect: 0 });
-			},
-
-			rename(name: string): void {
-				patchState(store, ({ draft }) => ({ draft: { ...draft, name } }));
-			},
-
-			selectLayer(index: number): void {
-				patchState(store, {
-					layer: clamp(index, store.draft().layers.length),
-					effect: 0,
-				});
-			},
-
-			selectEffect(index: number): void {
-				patchState(store, {
-					effect: clamp(index, store.currentLayer()?.effects.length ?? 0),
-				});
-			},
-
-			/** A new layer on top, covering everything, and selected. */
-			addLayer(): void {
-				const count = store.draft().layers.length;
-				layers((all) => [
-					...all,
-					{
-						name: `Layer ${count + 1}`,
-						visible: true,
-						blend: 'over',
-						opacity: 1,
-						selection: everything(),
-						effects: [effectOf(still('#ffffff'))],
-					},
-				]);
-				patchState(store, { layer: count, effect: 0 });
-			},
-
-			removeLayer(index: number): void {
-				layers((all) => all.filter((_, i) => i !== index));
-				patchState(store, ({ draft, layer }) => ({
-					layer: clamp(layer > index ? layer - 1 : layer, draft.layers.length),
-					effect: 0,
+	withMethods(
+		(store, backendApi = inject(BackendApi), history = inject(EditHistory)) => {
+			/** Replaces the draft's layers through `change`, keeping the rest. */
+			const layers = (change: (layers: Layer[]) => Layer[]) =>
+				patchState(store, ({ draft }) => ({
+					draft: { ...draft, layers: change([...draft.layers]) },
 				}));
-			},
 
-			moveLayer(from: number, to: number): void {
-				layers((all) => {
-					moveItemInArray(all, from, to);
-					return all;
-				});
-				patchState(store, { layer: to });
-			},
+			/** Edits one layer, by index. */
+			const editLayer = (index: number, change: (layer: Layer) => Layer) =>
+				layers((all) =>
+					all.map((layer, i) => (i === index ? change(layer) : layer)),
+				);
 
-			editLayer(index: number, change: Partial<Layer>): void {
-				editLayer(index, (layer) => ({ ...layer, ...change }));
-			},
-
-			/**
-			 * What the current layer covers on one shape of device. A mask that
-			 * takes everything or nothing is stored as such — a 132-cell list of
-			 * `true` says less than "all", and survives a resize worse.
-			 */
-			setCover(shape: string, mask: readonly boolean[], columns: number): void {
-				const cover: Cover = mask.every(Boolean)
-					? { kind: 'all' }
-					: !mask.some(Boolean)
-						? { kind: 'none' }
-						: {
-								kind: 'cells',
-								cells: mask.flatMap((on, i) =>
-									on
-										? [
-												[Math.floor(i / columns), i % columns] as [
-													number,
-													number,
-												],
-											]
-										: [],
-								),
-							};
+			/** Edits the current layer's effects. */
+			const effects = (change: (effects: Effect[]) => Effect[]) =>
 				editLayer(store.layer(), (layer) => ({
 					...layer,
-					selection: {
-						...layer.selection,
-						shapes: { ...layer.selection.shapes, [shape]: cover },
-					},
+					effects: change([...layer.effects]),
 				}));
-			},
 
-			/** This shape follows `otherwise` again, like any it does not name. */
-			forgetShape(shape: string): void {
-				editLayer(store.layer(), (layer) => {
-					const rest = Object.fromEntries(
-						Object.entries(layer.selection.shapes ?? {}).filter(
-							([named]) => named !== shape,
+			const attempt = async (run: () => Promise<unknown>): Promise<boolean> => {
+				try {
+					await run();
+					patchState(store, { problem: null });
+					return true;
+				} catch (thrown) {
+					patchState(store, {
+						problem: thrown instanceof Error ? thrown.message : String(thrown),
+					});
+					return false;
+				} finally {
+					await getLibrary();
+				}
+			};
+
+			const getLibrary = async (): Promise<Composition[]> => {
+				try {
+					// Parsed, per item: one composition this build cannot read must
+					// not cost the reader the others.
+					const library = parsedList(
+						Composition,
+						await backendApi.invoke('compositions', {}),
+						'compositions',
+					);
+					patchState(store, { library });
+				} catch (reason) {
+					console.warn('[moodlight] could not read the compositions', reason);
+				}
+				return store.library();
+			};
+
+			/** What an edit changes, and what undoing it puts back. */
+			const snapshot = () => ({
+				draft: store.draft(),
+				layer: store.layer(),
+				effect: store.effect(),
+			});
+
+			/**
+			 * An edit made as a command: done at once, recorded with what it
+			 * changed so Undo can put it back. The draft is replaced, never
+			 * mutated, so an edit that changed nothing leaves the same object.
+			 */
+			const recorded =
+				<A extends unknown[]>(
+					label: string | ((...args: A) => string),
+					run: (...args: A) => void,
+					merge?: (...args: A) => string,
+				) =>
+				(...args: A): void => {
+					const before = snapshot();
+					run(...args);
+					const after = snapshot();
+					if (before.draft === after.draft) return;
+					history.record({
+						label: typeof label === 'function' ? label(...args) : label,
+						merge: merge?.(...args),
+						undo: () => patchState(store, before),
+						redo: () => patchState(store, after),
+					});
+				};
+
+			const methods = {
+				getLibrary,
+
+				/** Saves under its name, replacing one of the same name. */
+				save: (composition: Composition = store.draft()) =>
+					attempt(() => backendApi.invoke('save_composition', { composition })),
+
+				remove: (name: string) =>
+					attempt(() => backendApi.invoke('remove_composition', { name })),
+
+				// ── the draft ─────────────────────────────────────────────────────
+
+				/** Starts from a composition — one from the library, or a group's. */
+				open(composition: Composition): void {
+					patchState(store, {
+						draft: structuredClone(composition),
+						layer: clamp(
+							composition.layers.length - 1,
+							composition.layers.length,
+						),
+						effect: 0,
+						problem: null,
+					});
+				},
+
+				startOver(): void {
+					patchState(store, { draft: freshDraft(), layer: 0, effect: 0 });
+				},
+
+				rename(name: string): void {
+					patchState(store, ({ draft }) => ({ draft: { ...draft, name } }));
+				},
+
+				selectLayer(index: number): void {
+					patchState(store, {
+						layer: clamp(index, store.draft().layers.length),
+						effect: 0,
+					});
+				},
+
+				selectEffect(index: number): void {
+					patchState(store, {
+						effect: clamp(index, store.currentLayer()?.effects.length ?? 0),
+					});
+				},
+
+				/** A new layer on top, covering everything, and selected. */
+				addLayer(): void {
+					const count = store.draft().layers.length;
+					layers((all) => [
+						...all,
+						{
+							name: `Layer ${count + 1}`,
+							visible: true,
+							blend: 'over',
+							opacity: 1,
+							selection: everything(),
+							effects: [effectOf(still('#ffffff'))],
+						},
+					]);
+					patchState(store, { layer: count, effect: 0 });
+				},
+
+				removeLayer(index: number): void {
+					layers((all) => all.filter((_, i) => i !== index));
+					patchState(store, ({ draft, layer }) => ({
+						layer: clamp(
+							layer > index ? layer - 1 : layer,
+							draft.layers.length,
+						),
+						effect: 0,
+					}));
+				},
+
+				moveLayer(from: number, to: number): void {
+					layers((all) => {
+						moveItemInArray(all, from, to);
+						return all;
+					});
+					patchState(store, { layer: to });
+				},
+
+				editLayer(index: number, change: Partial<Layer>): void {
+					editLayer(index, (layer) => ({ ...layer, ...change }));
+				},
+
+				/**
+				 * What the current layer covers on one shape of device. A mask that
+				 * takes everything or nothing is stored as such — a 132-cell list of
+				 * `true` says less than "all", and survives a resize worse.
+				 */
+				setCover(
+					shape: string,
+					mask: readonly boolean[],
+					columns: number,
+				): void {
+					const cover: Cover = mask.every(Boolean)
+						? { kind: 'all' }
+						: !mask.some(Boolean)
+							? { kind: 'none' }
+							: {
+									kind: 'cells',
+									cells: mask.flatMap((on, i) =>
+										on
+											? [
+													[Math.floor(i / columns), i % columns] as [
+														number,
+														number,
+													],
+												]
+											: [],
+									),
+								};
+					editLayer(store.layer(), (layer) => ({
+						...layer,
+						selection: {
+							...layer.selection,
+							shapes: { ...layer.selection.shapes, [shape]: cover },
+						},
+					}));
+				},
+
+				/** This shape follows `otherwise` again, like any it does not name. */
+				/** Several shapes at once: one pick on the desk, one step to undo. */
+				setCovers(
+					changes: readonly {
+						shape: string;
+						mask: readonly boolean[];
+						columns: number;
+					}[],
+				): void {
+					for (const { shape, mask, columns } of changes) {
+						methods.setCover(shape, mask, columns);
+					}
+				},
+
+				forgetShape(shape: string): void {
+					editLayer(store.layer(), (layer) => {
+						const rest = Object.fromEntries(
+							Object.entries(layer.selection.shapes ?? {}).filter(
+								([named]) => named !== shape,
+							),
+						);
+						return {
+							...layer,
+							selection: { ...layer.selection, shapes: rest },
+						};
+					});
+				},
+
+				/** On a shape the layer does not name: the whole device, or nothing. */
+				setOtherwise(otherwise: boolean): void {
+					editLayer(store.layer(), (layer) => ({
+						...layer,
+						selection: { ...layer.selection, otherwise },
+					}));
+				},
+
+				/** A new effect on top of the current layer, and selected. */
+				addEffect(): void {
+					const count = store.currentLayer()?.effects.length ?? 0;
+					effects((all) => [
+						...all,
+						{ ...effectOf(still('#ffffff')), blend: 'lighter' as Blend },
+					]);
+					patchState(store, { effect: count });
+				},
+
+				removeEffect(index: number): void {
+					effects((all) => all.filter((_, i) => i !== index));
+					patchState(store, ({ effect }) => ({
+						effect: clamp(
+							effect > index ? effect - 1 : effect,
+							store.currentLayer()?.effects.length ?? 0,
+						),
+					}));
+				},
+
+				moveEffect(from: number, to: number): void {
+					effects((all) => {
+						moveItemInArray(all, from, to);
+						return all;
+					});
+					patchState(store, { effect: to });
+				},
+
+				editEffect(index: number, change: Partial<Effect>): void {
+					effects((all) =>
+						all.map((effect, i) =>
+							i === index ? { ...effect, ...change } : effect,
 						),
 					);
-					return { ...layer, selection: { ...layer.selection, shapes: rest } };
-				});
-			},
+				},
 
-			/** On a shape the layer does not name: the whole device, or nothing. */
-			setOtherwise(otherwise: boolean): void {
-				editLayer(store.layer(), (layer) => ({
-					...layer,
-					selection: { ...layer.selection, otherwise },
-				}));
-			},
+				/**
+				 * The effect's ambience, from the panel. An effect keeping time
+				 * stays in time when its motion changes kind; a speed moved by hand
+				 * is a choice to leave the tempo, and the beats are let go.
+				 */
+				setAmbience(ambience: Ambience): void {
+					const tempo = store.draft().tempo;
+					effects((all) =>
+						all.map((effect, i) => {
+							if (i !== store.effect()) return effect;
+							if (!tempo || !effect.beats) return { ...effect, ambience };
+							const timed = inTime(ambience, cycleSeconds(tempo, effect.beats));
+							if (ambience.motion.type !== effect.ambience.motion.type) {
+								return { ...effect, ambience: timed };
+							}
+							return JSON.stringify(timed) === JSON.stringify(ambience)
+								? { ...effect, ambience }
+								: { ...effect, ambience, beats: null };
+						}),
+					);
+				},
 
-			/** A new effect on top of the current layer, and selected. */
-			addEffect(): void {
-				const count = store.currentLayer()?.effects.length ?? 0;
-				effects((all) => [
-					...all,
-					{ ...effectOf(still('#ffffff')), blend: 'lighter' as Blend },
-				]);
-				patchState(store, { effect: count });
-			},
+				/**
+				 * The composition's tempo, or none. Every effect keeping time is
+				 * rewritten at once — that is what keeping time together means.
+				 */
+				setTempo(tempo: number | null): void {
+					patchState(store, ({ draft }) => ({
+						draft: {
+							...draft,
+							tempo,
+							layers: tempo
+								? draft.layers.map((layer) => ({
+										...layer,
+										effects: layer.effects.map((effect) =>
+											effect.beats
+												? {
+														...effect,
+														ambience: inTime(
+															effect.ambience,
+															cycleSeconds(tempo, effect.beats),
+														),
+													}
+												: effect,
+										),
+									}))
+								: draft.layers,
+						},
+					}));
+				},
 
-			removeEffect(index: number): void {
-				effects((all) => all.filter((_, i) => i !== index));
-				patchState(store, ({ effect }) => ({
-					effect: clamp(
-						effect > index ? effect - 1 : effect,
-						store.currentLayer()?.effects.length ?? 0,
-					),
-				}));
-			},
+				/** One cycle every `beats` beats for the current effect, or free. */
+				setBeats(beats: number | null): void {
+					const tempo = store.draft().tempo;
+					effects((all) =>
+						all.map((effect, i) =>
+							i !== store.effect()
+								? effect
+								: {
+										...effect,
+										beats,
+										ambience:
+											beats && tempo
+												? inTime(effect.ambience, cycleSeconds(tempo, beats))
+												: effect.ambience,
+									},
+						),
+					);
+				},
+			};
 
-			moveEffect(from: number, to: number): void {
-				effects((all) => {
-					moveItemInArray(all, from, to);
-					return all;
-				});
-				patchState(store, { effect: to });
-			},
-
-			editEffect(index: number, change: Partial<Effect>): void {
-				effects((all) =>
-					all.map((effect, i) =>
-						i === index ? { ...effect, ...change } : effect,
-					),
-				);
-			},
-
-			/**
-			 * The effect's ambience, from the panel. An effect keeping time
-			 * stays in time when its motion changes kind; a speed moved by hand
-			 * is a choice to leave the tempo, and the beats are let go.
-			 */
-			setAmbience(ambience: Ambience): void {
-				const tempo = store.draft().tempo;
-				effects((all) =>
-					all.map((effect, i) => {
-						if (i !== store.effect()) return effect;
-						if (!tempo || !effect.beats) return { ...effect, ambience };
-						const timed = inTime(ambience, cycleSeconds(tempo, effect.beats));
-						if (ambience.motion.type !== effect.ambience.motion.type) {
-							return { ...effect, ambience: timed };
-						}
-						return JSON.stringify(timed) === JSON.stringify(ambience)
-							? { ...effect, ambience }
-							: { ...effect, ambience, beats: null };
-					}),
-				);
-			},
-
-			/**
-			 * The composition's tempo, or none. Every effect keeping time is
-			 * rewritten at once — that is what keeping time together means.
-			 */
-			setTempo(tempo: number | null): void {
-				patchState(store, ({ draft }) => ({
-					draft: {
-						...draft,
-						tempo,
-						layers: tempo
-							? draft.layers.map((layer) => ({
-									...layer,
-									effects: layer.effects.map((effect) =>
-										effect.beats
-											? {
-													...effect,
-													ambience: inTime(
-														effect.ambience,
-														cycleSeconds(tempo, effect.beats),
-													),
-												}
-											: effect,
-									),
-								}))
-							: draft.layers,
-					},
-				}));
-			},
-
-			/** One cycle every `beats` beats for the current effect, or free. */
-			setBeats(beats: number | null): void {
-				const tempo = store.draft().tempo;
-				effects((all) =>
-					all.map((effect, i) =>
-						i !== store.effect()
-							? effect
-							: {
-									...effect,
-									beats,
-									ambience:
-										beats && tempo
-											? inTime(effect.ambience, cycleSeconds(tempo, beats))
-											: effect.ambience,
-								},
-					),
-				);
-			},
-		};
-	}),
+			return {
+				...methods,
+				open: recorded(
+					(composition: Composition) =>
+						`Open ${composition.name || 'a composition'}`,
+					methods.open,
+				),
+				startOver: recorded('Start over', methods.startOver),
+				rename: recorded('Rename', methods.rename, () => 'rename'),
+				addLayer: recorded('Add a layer', methods.addLayer),
+				removeLayer: recorded('Remove a layer', methods.removeLayer),
+				moveLayer: recorded('Move a layer', methods.moveLayer),
+				editLayer: recorded(
+					(_: number, change: Partial<Layer>) =>
+						'visible' in change
+							? change.visible
+								? 'Show a layer'
+								: 'Hide a layer'
+							: 'Change a layer',
+					methods.editLayer,
+					(index: number, change: Partial<Layer>) =>
+						`layer-${index}-${Object.keys(change).join()}`,
+				),
+				setCover: recorded(
+					'Pick LEDs',
+					methods.setCover,
+					(shape) => `cover-${shape}`,
+				),
+				setCovers: recorded('Pick LEDs', methods.setCovers),
+				forgetShape: recorded('Forget a shape', methods.forgetShape),
+				setOtherwise: recorded(
+					'Change what other shapes take',
+					methods.setOtherwise,
+				),
+				addEffect: recorded('Add an effect', methods.addEffect),
+				removeEffect: recorded('Remove an effect', methods.removeEffect),
+				moveEffect: recorded('Move an effect', methods.moveEffect),
+				editEffect: recorded(
+					'Change an effect',
+					methods.editEffect,
+					(index, change) => `effect-${index}-${Object.keys(change).join()}`,
+				),
+				setAmbience: recorded(
+					'Change the effect',
+					methods.setAmbience,
+					() => `ambience-${store.layer()}-${store.effect()}`,
+				),
+				setTempo: recorded('Change the tempo', methods.setTempo, () => 'tempo'),
+				setBeats: recorded('Change the beats', methods.setBeats, () => 'beats'),
+			};
+		},
+	),
 );
 export type StudioStore = InstanceType<typeof StudioStore>;

@@ -12,11 +12,11 @@
 export type Place = 'home' | 'studio' | 'backgrounds' | 'settings';
 
 /**
- * ⚠️ The effect studio is hidden until it is mature (#3, #150): no entry in
- * the bar, no link from a group card. Its page, route and stories stay, so it
- * comes back by turning this on.
+ * Whether the effect studio has its entry in the bar and its links from a
+ * group card. It was hidden from 2026-12-29 (#150) and is shown again while
+ * it matures (#3); turning this off hides it again, page and route kept.
  */
-export const STUDIO_SHOWN = false;
+export const STUDIO_SHOWN = true;
 
 /**
  * Every fixed destination, shown or not, in the bar's order. What an address

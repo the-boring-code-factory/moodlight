@@ -514,6 +514,24 @@ pub async fn remove_composition(
     library.remove(&name).await
 }
 
+/// Where each device stands on the studio's desk. A device absent from the
+/// list has not been moved yet: the interface places it by kind.
+#[tauri::command]
+pub async fn desk(
+    desk: State<'_, crate::desk::Desk>,
+) -> Result<Vec<crate::desk::Placement>, String> {
+    Ok(desk.list().await)
+}
+
+/// Replaces the desk's arrangement, and saves it.
+#[tauri::command]
+pub async fn set_desk(
+    placements: Vec<crate::desk::Placement>,
+    desk: State<'_, crate::desk::Desk>,
+) -> Result<(), String> {
+    desk.set(placements).await
+}
+
 /// Gives a group a composition — a copy: editing the saved one later does not
 /// reach it.
 ///

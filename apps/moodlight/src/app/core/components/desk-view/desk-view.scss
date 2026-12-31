@@ -1,0 +1,108 @@
+// Structure only — colours live in _desk-view.theme.scss.
+
+:host {
+  display: grid;
+  gap: 8px;
+}
+
+.desk-view__stage {
+  position: relative;
+}
+
+.desk-view__tools-slot {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+// The view's actions: a column under the tools, as wide as their rail.
+.desk-view__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 1rem;
+}
+
+.desk-view__action {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+
+  svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.desk-view__desk {
+  display: block;
+  width: 100%;
+  // The host page says how tall; alone, a sensible share of the window.
+  height: max(320px, var(--desk-height, 52vh));
+  border-radius: 8px;
+  // Room for the floating tools, so a device placed far left is not under
+  // them when the whole desk is shown.
+  padding-left: 64px;
+  box-sizing: border-box;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.desk-view__device {
+  cursor: move;
+  outline: none;
+}
+
+:host(.desk-view--hand) .desk-view__device {
+  cursor: inherit;
+}
+
+.desk-view__body {
+  stroke-width: 1.5;
+}
+
+.desk-view__led--picked {
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.desk-view__marquee {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.desk-view__device.desk-view__device--picking {
+  cursor: crosshair;
+}
+
+.desk-view__led--ring {
+  stroke-width: 6;
+}
+
+.desk-view__name {
+  font-size: 22px;
+  pointer-events: none;
+}
+
+.desk-view__empty {
+  font-size: 24px;
+}
+
+.desk-view__hint,
+.desk-view__status {
+  margin: 0;
+  font-size: 0.85rem;
+}

@@ -20,6 +20,7 @@
   ambience-panel;
 @use '../src/app/core/components/ambience-preview/_ambience-preview.theme.scss'
   as ambience-preview;
+@use '../src/app/core/components/desk-view/_desk-view.theme.scss' as desk-view;
 @use '../src/app/core/components/group-card/_group-card.theme.scss' as
   group-card;
 @use '../src/app/core/components/participant-card/_participant-card.theme.scss'
@@ -122,6 +123,7 @@ $theme-dark: theme.create-theme-dark(
   @include lighting-switch-off-panel.apply($theme-dark);
   @include ambience-panel.apply($theme-dark);
   @include ambience-preview.apply($theme-dark);
+  @include desk-view.apply($theme-dark);
   @include group-card.apply($theme-dark);
   @include participant-card.apply($theme-dark);
   @include new-group-dialog.apply($theme-dark);

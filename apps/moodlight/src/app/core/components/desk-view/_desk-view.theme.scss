@@ -1,0 +1,64 @@
+// Colour only — every dimension lives in desk-view.scss.
+//
+// The LEDs paint themselves: their colour is the composition. What is themed
+// is the desk under them and the devices' bodies, kept dark so the light
+// reads as light.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  desk-view {
+    .desk-view__desk {
+      background-color: var(--syn-surface-variant);
+      border: 1px solid
+        color-mix(in srgb, var(--syn-primary) 35%, var(--syn-surface-container));
+    }
+
+    // The tools float over the desk: a solid ground, so they read over it.
+    .desk-view__tools-slot > * {
+      background-color: var(--syn-surface-container);
+    }
+
+    .desk-view__actions {
+      border: 1px solid
+        color-mix(in srgb, var(--syn-primary) 45%, var(--syn-surface-container));
+    }
+
+    .desk-view__body {
+      fill: color-mix(in srgb, var(--syn-surface-container) 70%, #000);
+      stroke: color-mix(in srgb, var(--syn-on-surface) 25%, transparent);
+    }
+
+    .desk-view__device--beneath .desk-view__body {
+      fill: color-mix(in srgb, var(--syn-surface-container) 85%, #000);
+    }
+
+    .desk-view__device:focus-visible .desk-view__body {
+      stroke: var(--syn-primary);
+      stroke-width: 4;
+    }
+
+    // Picking: what the layer does not cover is dimmed, what it covers is
+    // outlined — the light stays the composition's own.
+    .desk-view__device--picking .desk-view__led:not(.desk-view__led--picked) {
+      opacity: 0.3;
+    }
+
+    .desk-view__led--picked:not(.desk-view__led--ring) {
+      stroke: var(--syn-on-surface);
+    }
+
+    .desk-view__marquee {
+      stroke: var(--syn-on-surface);
+    }
+
+    .desk-view__name,
+    .desk-view__empty {
+      fill: var(--syn-on-surface-variant);
+    }
+
+    .desk-view__hint {
+      color: var(--syn-on-surface-variant);
+    }
+  }
+}

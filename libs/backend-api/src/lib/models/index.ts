@@ -4,6 +4,7 @@ export * from './backend-events';
 export * from './capability';
 export * from './compose';
 export * from './composition';
+export * from './desk';
 export * from './device';
 export * from './displays';
 export * from './machine';

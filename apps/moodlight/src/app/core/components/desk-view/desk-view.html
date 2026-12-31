@@ -1,0 +1,183 @@
+<div class="desk-view__stage">
+  <!--
+  Millimetres all the way down: the view box is the part of the desk shown,
+  each device is drawn in its own millimetres and placed by its centre.
+-->
+  <svg
+    #svg
+    class="desk-view__desk"
+    role="group"
+    aria-label="Your devices, where they stand"
+    aria-describedby="desk-view-hint"
+    [attr.viewBox]="viewBox()"
+    preserveAspectRatio="xMidYMid meet"
+    (pointerdown)="onDeskDown($event)"
+    (pointermove)="onDeskMove($event)"
+    (pointerup)="onDeskUp($event)"
+    (pointercancel)="onDeskUp()"
+    (wheel)="onWheel($event)"
+  >
+    @for (each of drawn(); track each.device.id) {
+      <g
+        class="desk-view__device"
+        [class.desk-view__device--beneath]="each.drawing.beneath"
+        [class.desk-view__device--picking]="picking()"
+        tabindex="0"
+        role="group"
+        aria-roledescription="movable device"
+        [attr.aria-label]="each.device.name"
+        [attr.data-device]="each.device.id"
+        [attr.transform]="transformOf(each)"
+        (pointerdown)="onDeviceDown($event, each)"
+        (keydown)="onDeviceKey($event, each)"
+      >
+        <path class="desk-view__body" [attr.d]="each.drawing.outline"></path>
+        @for (led of each.drawing.leds; track trackLed($index, led)) {
+          @if (led.round) {
+            <ellipse
+              class="desk-view__led"
+              [class.desk-view__led--picked]="picking() && pickedLed(each, led)"
+              [attr.cx]="led.x + led.width / 2"
+              [attr.cy]="led.y + led.height / 2"
+              [attr.rx]="led.width / 2"
+              [attr.ry]="led.height / 2"
+              [attr.fill]="colourOf(each.device.id, $index)"
+            ></ellipse>
+          } @else if (led.ring) {
+            <rect
+              class="desk-view__led desk-view__led--ring"
+              [class.desk-view__led--picked]="picking() && pickedLed(each, led)"
+              [attr.x]="led.x + 3"
+              [attr.y]="led.y + 3"
+              [attr.width]="led.width - 6"
+              [attr.height]="led.height - 6"
+              rx="10"
+              fill="none"
+              [attr.stroke]="colourOf(each.device.id, $index)"
+            ></rect>
+          } @else {
+            <rect
+              class="desk-view__led"
+              [class.desk-view__led--picked]="picking() && pickedLed(each, led)"
+              [attr.x]="led.x"
+              [attr.y]="led.y"
+              [attr.width]="led.width"
+              [attr.height]="led.height"
+              rx="2"
+              [attr.fill]="colourOf(each.device.id, $index)"
+            ></rect>
+          }
+        }
+        <text
+          class="desk-view__name"
+          [attr.x]="each.drawing.width / 2"
+          [attr.y]="each.drawing.height + 26"
+          text-anchor="middle"
+        >
+          {{ each.device.name }}
+        </text>
+      </g>
+    } @empty {
+      <text class="desk-view__empty" x="0" y="0" text-anchor="middle">
+        No device to light yet.
+      </text>
+    }
+    @if (marquee(); as drawing) {
+      @if (drawing.tool === 'rectangle') {
+        <rect
+          class="desk-view__marquee"
+          [attr.x]="
+            drawing.from.x < drawing.to.x ? drawing.from.x : drawing.to.x
+          "
+          [attr.y]="
+            drawing.from.y < drawing.to.y ? drawing.from.y : drawing.to.y
+          "
+          [attr.width]="
+            drawing.to.x - drawing.from.x < 0
+              ? drawing.from.x - drawing.to.x
+              : drawing.to.x - drawing.from.x
+          "
+          [attr.height]="
+            drawing.to.y - drawing.from.y < 0
+              ? drawing.from.y - drawing.to.y
+              : drawing.to.y - drawing.from.y
+          "
+          vector-effect="non-scaling-stroke"
+        ></rect>
+      } @else if (drawing.tool === 'ellipse') {
+        <ellipse
+          class="desk-view__marquee"
+          [attr.cx]="(drawing.from.x + drawing.to.x) / 2"
+          [attr.cy]="(drawing.from.y + drawing.to.y) / 2"
+          [attr.rx]="
+            (drawing.to.x - drawing.from.x < 0
+              ? drawing.from.x - drawing.to.x
+              : drawing.to.x - drawing.from.x) / 2
+          "
+          [attr.ry]="
+            (drawing.to.y - drawing.from.y < 0
+              ? drawing.from.y - drawing.to.y
+              : drawing.to.y - drawing.from.y) / 2
+          "
+          vector-effect="non-scaling-stroke"
+        ></ellipse>
+      } @else {
+        <polygon
+          class="desk-view__marquee"
+          [attr.points]="lassoPath()"
+          vector-effect="non-scaling-stroke"
+        ></polygon>
+      }
+    }
+  </svg>
+  <!--
+    A drawing program's bar, floating over the corner: the tools the page
+    gives the desk, then the view's own actions — zoom, the whole desk, the
+    arrangement reset — as a CAD program keeps them.
+  -->
+  <div class="desk-view__tools-slot">
+    <ng-content select="[deskTools]"></ng-content>
+    <div
+      class="desk-view__actions"
+      role="toolbar"
+      aria-label="View"
+      aria-orientation="vertical"
+    >
+      @for (action of actions; track action.label) {
+        <button
+          syn-button
+          variant="ghost"
+          type="button"
+          class="desk-view__action"
+          [attr.aria-label]="action.label"
+          [attr.title]="action.label"
+          (click)="action.run()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path [attr.d]="action.icon" />
+          </svg>
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+<!--
+  Read out with the desk rather than shown: the walkthrough (#182) is where
+  the interface presents itself.
+-->
+<p class="desk-view__hint cdk-visually-hidden" id="desk-view-hint">
+  Drag a device to move it, or the empty desk to look around; the wheel zooms, +
+  and − too, 0 shows the whole desk. With a selection tool, press an LED, a
+  device, or draw round them; Shift adds, Alt takes away. From the keyboard: Tab
+  to a device, the arrows move it (Shift for a millimetre), R turns it.
+</p>
+<p class="desk-view__status cdk-visually-hidden" role="status">
+  {{ status() }}
+</p>

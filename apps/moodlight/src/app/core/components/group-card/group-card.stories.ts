@@ -214,11 +214,10 @@ export const Composed: Story = {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByText('«Night desk» · 2 layers')).toBeVisible();
 		await userEvent.click(canvas.getByText('«Night desk» · 2 layers'));
-		// The studio is hidden until it is mature (#150): the card names the
-		// composition but does not lead there.
+		// Editing it goes back to the studio, on this group.
 		await expect(
-			canvas.queryByRole('link', { name: 'Open it in the studio' }),
-		).not.toBeInTheDocument();
+			canvas.getByRole('link', { name: 'Open it in the studio' }),
+		).toHaveAttribute('href', expect.stringMatching(/\/studio\?group=/));
 	},
 };
 

@@ -45,10 +45,9 @@ export const All: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		// The effect studio is hidden until it is mature (#150).
 		await expect(
-			canvas.queryByRole('button', { name: 'Effect studio' }),
-		).not.toBeInTheDocument();
+			canvas.getByRole('button', { name: 'Effect studio' }),
+		).toBeVisible();
 		await expect(
 			canvas.getByRole('button', { name: 'Background manager' }),
 		).toBeVisible();

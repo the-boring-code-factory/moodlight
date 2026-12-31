@@ -5,6 +5,7 @@ import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
 import type { Composition } from './composition';
+import type { Placement } from './desk';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
 import type { WireWizBulb } from './wiz';
@@ -405,6 +406,23 @@ export type BackendCommands = {
 
 	remove_composition: {
 		args: { name: string };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	/**
+	 * Where each device stands on the studio's desk, from `desk.json`. A device
+	 * missing from it has not been moved: the interface places it by kind.
+	 */
+	desk: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Placement[];
+	};
+
+	/** Replaces the arrangement; refused for a device placed twice. */
+	set_desk: {
+		args: { placements: Placement[] };
 		options: Record<string, never>;
 		returnType: null;
 	};

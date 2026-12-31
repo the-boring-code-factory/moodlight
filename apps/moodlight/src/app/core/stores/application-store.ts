@@ -153,6 +153,8 @@ function toStrip(wire: WireTwinklyDevice): Device {
 		id: wire.participant,
 		name: wire.name,
 		visual: pictureOf('strip'),
+		// 0 for a device that answered discovery but not HTTP: unknown.
+		...(wire.leds > 0 && { lights: wire.leds }),
 	} satisfies Device;
 }
 

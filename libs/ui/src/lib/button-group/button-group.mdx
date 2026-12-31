@@ -45,6 +45,17 @@ contrast, so it stays readable whatever colour a device reports.
 
 <Canvas of={stories.Unset} />
 
+## A column
+
+`orientation="vertical"` stacks the choices — an editor's tool rail. The
+group says `aria-orientation`, and the arrow keys still move through it, as
+they do through any radios. An icon is named on hover by its label, so the
+rail's letters (`Move (V)`) show where the eye is. `appearance="tool"`
+draws square buttons rather than pills, to sit beside a toolbar of square
+icon buttons.
+
+<Canvas of={stories.Vertical} />
+
 ## States
 
 <Canvas of={stories.Disabled} />

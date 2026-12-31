@@ -1,5 +1,9 @@
 @for (option of options(); track option.value) {
-  <label class="syn-button-group__option">
+  <!-- An icon has no words: its name shows on hover, as an editor's tools do. -->
+  <label
+    class="syn-button-group__option"
+    [attr.title]="option.icon ? option.label : null"
+  >
     <!--
       Visually hidden but NOT display:none — it must keep its tab stop and stay
       in the accessibility tree. The pill beside it is decoration.

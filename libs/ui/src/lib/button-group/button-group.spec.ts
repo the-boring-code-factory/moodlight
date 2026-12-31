@@ -101,6 +101,28 @@ describe('ButtonGroup', () => {
 		}
 	});
 
+	it('names an icon on hover too', async () => {
+		const { container } = await setup({
+			options: [{ value: 'move', label: 'Move (V)', icon: 'M2 12h20' }],
+		});
+		expect(container.querySelector('label')).toHaveAttribute(
+			'title',
+			'Move (V)',
+		);
+	});
+
+	it('draws square tool buttons when asked', async () => {
+		const { fixture } = await setup({ appearance: 'tool' });
+		expect(fixture.nativeElement).toHaveClass('syn-button-group--tool');
+	});
+
+	it('stands as a column when told, and says so', async () => {
+		const { fixture } = await setup({ orientation: 'vertical' });
+		const host = fixture.nativeElement as HTMLElement;
+		expect(host).toHaveClass('syn-button-group--vertical');
+		expect(host).toHaveAttribute('aria-orientation', 'vertical');
+	});
+
 	it('disables one option without disabling the group', async () => {
 		await setup({
 			options: [...RATES, { value: '8000', label: '8000 Hz', disabled: true }],

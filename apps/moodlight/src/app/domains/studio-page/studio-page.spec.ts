@@ -61,18 +61,29 @@ const layerNames = () =>
 		);
 
 describe('StudioPage', () => {
-	it('is titled, and previews what is being built', async () => {
+	it('is titled, and shows the desk with its tools', async () => {
 		await setup();
 
 		expect(
 			screen.getByRole('heading', { name: 'Effect studio' }),
 		).toBeVisible();
 		expect(
-			screen.getByRole('img', { name: 'The composition being built' }),
+			screen.getByRole('group', { name: 'Your devices, where they stand' }),
 		).toBeVisible();
+		expect(screen.getByRole('radio', { name: 'Move (V)' })).toBeChecked();
 		expect(
 			screen.getByRole('combobox', { name: 'Colour source' }),
 		).toBeVisible();
+	});
+
+	it('picks a tool by its letter, but not while a field is being typed in', async () => {
+		const { user } = await setup();
+
+		await user.key(document.body, 'h');
+		expect(screen.getByRole('radio', { name: 'Hand (H)' })).toBeChecked();
+
+		await user.key(screen.getByRole('textbox', { name: 'Name' }), 'v');
+		expect(screen.getByRole('radio', { name: 'Hand (H)' })).toBeChecked();
 	});
 
 	it('lists the layers top first, and a new one goes on top, selected', async () => {

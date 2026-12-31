@@ -1,11 +1,5 @@
 <h1>Effect studio</h1>
 
-<p class="studio-page__lead">
-  Build a composition: layers, each landing on what is beneath it, each stacking
-  effects — an effect is an ambience, the colour, motion, brightness and
-  reaction a group card already offers. Save it by name, and give it to a group.
-</p>
-
 <syn-panel class="studio-page__bar">
   <syn-text-field
     class="studio-page__name"
@@ -51,6 +45,36 @@
   <button syn-button variant="secondary" type="button" (click)="startOver()">
     New
   </button>
+
+  <!-- Every edit to the composition and the desk, taken back in order. -->
+  <span class="studio-page__history">
+    <button
+      syn-button
+      variant="ghost"
+      type="button"
+      [disabled]="!undoLabel()"
+      [attr.title]="
+        undoLabel() ? 'Undo ' + undoLabel() + ' (Ctrl+Z)' : 'Nothing to undo'
+      "
+      (click)="undo()"
+    >
+      Undo
+    </button>
+    <button
+      syn-button
+      variant="ghost"
+      type="button"
+      [disabled]="!redoLabel()"
+      [attr.title]="
+        redoLabel()
+          ? 'Redo ' + redoLabel() + ' (Ctrl+Shift+Z)'
+          : 'Nothing to redo'
+      "
+      (click)="redo()"
+    >
+      Redo
+    </button>
+  </span>
 
   <!--
     The composition's tempo. Effects set to keep time take their speeds from
@@ -107,8 +131,40 @@
   </p>
 </syn-panel>
 
+<!--
+  An editor's layout, as in an image editor: the workspace, its tools
+  floating over its corner, and the panels — layers, effects, their
+  properties — down the right. The bar above holds what is done to the whole composition.
+-->
 <div class="studio-page__work">
-  <div class="studio-page__stacks">
+  <syn-panel class="studio-page__workspace">
+    <!-- Named for a screen reader; the height is the desk's. -->
+    <h2 class="cdk-visually-hidden">The desk</h2>
+    <!--
+        Every device Moodlight can light, where it stands, lit by what is
+        being built — running rather than frozen: judging a layer against a
+        motion is the reason to be here.
+      -->
+    <desk-view
+      class="studio-page__desk"
+      [composition]="draft()"
+      [tool]="tool()"
+      [selection]="layer()?.selection"
+      (cover)="onCover($event)"
+    >
+      <!-- Over the desk's corner, where an editor floats its tools. -->
+      <syn-button-group
+        deskTools
+        orientation="vertical"
+        appearance="tool"
+        ariaLabel="Tools"
+        [options]="tools"
+        [(value)]="tool"
+      ></syn-button-group>
+    </desk-view>
+  </syn-panel>
+
+  <div class="studio-page__panels">
     <syn-panel>
       <h2 id="studio-layers">Layers</h2>
       <stack-list
@@ -138,32 +194,6 @@
         ></stack-list>
       </syn-panel>
     }
-  </div>
-
-  <div class="studio-page__bench">
-    <syn-panel>
-      <h2>Preview</h2>
-      <syn-select
-        class="studio-page__shape"
-        ariaLabel="Preview on"
-        [options]="shapes"
-        [(value)]="shape"
-      >
-        On
-      </syn-select>
-      <!--
-        Running rather than frozen: judging a layer against a motion is the
-        reason to be here. On a keyboard the computer's keys light their own
-        place, so a reaction can be tried with nothing plugged in.
-      -->
-      <ambience-preview
-        class="studio-page__preview"
-        [composition]="draft()"
-        [rows]="geometry().rows"
-        [columns]="geometry().columns"
-        ariaLabel="The composition being built"
-      ></ambience-preview>
-    </syn-panel>
 
     @if (layer(); as layer) {
       <syn-panel class="studio-page__layer">
@@ -193,9 +223,56 @@
       </syn-panel>
     }
 
+    @if (effect(); as effect) {
+      <syn-panel class="studio-page__effect">
+        <h2>Effect {{ effectIndex() + 1 }}</h2>
+        <syn-select
+          ariaLabel="How the effect lands on the effects beneath it"
+          [options]="blends"
+          [value]="effect.blend"
+          (valueChange)="effectBlend($event)"
+        >
+          Blend
+        </syn-select>
+        @if (draft().tempo) {
+          <div class="studio-page__beats">
+            <syn-switch
+              labelPosition="before"
+              [checked]="!!effect.beats"
+              (checkedChange)="onInTime($event)"
+            >
+              In time with the tempo
+            </syn-switch>
+            @if (effect.beats; as beats) {
+              <syn-number-field
+                ariaLabel="Beats per cycle"
+                [value]="beats"
+                [min]="0.25"
+                [max]="64"
+                [step]="0.25"
+                unit="beats per cycle"
+                (valueChange)="onBeats($event)"
+              ></syn-number-field>
+            }
+          </div>
+        }
+        <ambience-panel
+          [ambience]="effect.ambience"
+          (ambienceChange)="onAmbience($event)"
+        ></ambience-panel>
+      </syn-panel>
+    }
     @if (layer(); as layer) {
       <syn-panel class="studio-page__lands">
-        <h2>Where {{ layer.name }} lands — {{ geometry().label }}</h2>
+        <h2>Where {{ layer.name }} lands</h2>
+        <syn-select
+          class="studio-page__shape"
+          ariaLabel="Shape to pick on"
+          [options]="shapes"
+          [(value)]="shape"
+        >
+          On
+        </syn-select>
         <!--
           The shape is the preview's: what is picked here is kept for every
           device of that shape, so a selection made for one keyboard lands on
@@ -258,46 +335,6 @@
         >
           On shapes not picked here, cover the whole device
         </syn-switch>
-      </syn-panel>
-    }
-
-    @if (effect(); as effect) {
-      <syn-panel class="studio-page__effect">
-        <h2>Effect {{ effectIndex() + 1 }}</h2>
-        <syn-select
-          ariaLabel="How the effect lands on the effects beneath it"
-          [options]="blends"
-          [value]="effect.blend"
-          (valueChange)="effectBlend($event)"
-        >
-          Blend
-        </syn-select>
-        @if (draft().tempo) {
-          <div class="studio-page__beats">
-            <syn-switch
-              labelPosition="before"
-              [checked]="!!effect.beats"
-              (checkedChange)="onInTime($event)"
-            >
-              In time with the tempo
-            </syn-switch>
-            @if (effect.beats; as beats) {
-              <syn-number-field
-                ariaLabel="Beats per cycle"
-                [value]="beats"
-                [min]="0.25"
-                [max]="64"
-                [step]="0.25"
-                unit="beats per cycle"
-                (valueChange)="onBeats($event)"
-              ></syn-number-field>
-            }
-          </div>
-        }
-        <ambience-panel
-          [ambience]="effect.ambience"
-          (ambienceChange)="onAmbience($event)"
-        ></ambience-panel>
       </syn-panel>
     }
   </div>
