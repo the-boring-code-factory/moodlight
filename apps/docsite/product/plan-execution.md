@@ -78,6 +78,10 @@ during** the move, never after.
 Decided by the maintainer. It writes nothing, costs no hardware check, and
 stops the lie without a single line of new code.
 
+> The [inventory of the Razer device pages](./device-pages.md) (#17) checks
+> every row below against what real devices publish. Decided there: every
+> function is kept, and how each is used is settled per kind (#173 to #178).
+
 Two distinct acts: **remove from the surface** (reversible, changes what we
 promise) and **delete the component** (asserts "never").
 
