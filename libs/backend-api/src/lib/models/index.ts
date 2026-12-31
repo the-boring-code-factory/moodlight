@@ -23,3 +23,4 @@ export * from './slideshow';
 export * from './theming';
 export * from './wallpaper';
 export * from './wiz';
+export * from './alienware';

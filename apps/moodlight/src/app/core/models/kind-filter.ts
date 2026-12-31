@@ -13,6 +13,7 @@ export const DEVICE_KINDS = [
 	'streaming',
 	'strip',
 	'bulb',
+	'laptop',
 	'unknown',
 ] as const satisfies readonly DeviceKind[];
 
@@ -26,6 +27,7 @@ export const KIND_LABELS: Record<DeviceKind, string> = {
 	streaming: 'Cameras',
 	strip: 'Light strings',
 	bulb: 'Bulbs',
+	laptop: 'Laptops',
 	unknown: 'Other devices',
 };
 

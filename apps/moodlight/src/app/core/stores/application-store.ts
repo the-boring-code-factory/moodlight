@@ -30,6 +30,7 @@ import {
 	parsedValue,
 	refused,
 	WireDevice,
+	WireAlienwareDevice,
 	WireTwinklyDevice,
 	WireWizBulb,
 } from '@moodlight/backend-api';
@@ -54,6 +55,8 @@ import {
 import {
 	STRIP_LIGHTING_DEFAULT,
 	StripLighting,
+	type ZoneLighting,
+	ZonesLighting,
 } from '../models/strip-lighting';
 import {
 	type Source,
@@ -166,17 +169,25 @@ function toStrips(wire: unknown): Device[] {
  * what the store already knows; the participant stays opaque.
  */
 function lightRequests(kind: Device['kind'] | undefined) {
-	return kind === 'bulb'
-		? ({
-				get: 'WizGetLighting',
-				power: 'WizSetPower',
-				color: 'WizSetColor',
-			} as const)
-		: ({
-				get: 'TwinklyGetLighting',
-				power: 'TwinklySetPower',
-				color: 'TwinklySetColor',
-			} as const);
+	if (kind === 'bulb') {
+		return {
+			get: 'WizGetLighting',
+			power: 'WizSetPower',
+			color: 'WizSetColor',
+		} as const;
+	}
+	if (kind === 'laptop') {
+		return {
+			get: 'AlienwareGetLighting',
+			power: 'AlienwareSetPower',
+			color: 'AlienwareSetColor',
+		} as const;
+	}
+	return {
+		get: 'TwinklyGetLighting',
+		power: 'TwinklySetPower',
+		color: 'TwinklySetColor',
+	} as const;
 }
 
 /** One found bulb — same rule, shared by the sweep and the watch event. */
@@ -193,6 +204,24 @@ function toBulb(wire: WireWizBulb): Device {
 /** Every found bulb, parsed — the sweep and the watch event share this door. */
 function toBulbs(wire: unknown): Device[] {
 	return parsedList(WireWizBulb, wire, 'wiz_bulbs').map(toBulb);
+}
+
+/** One Alienware machine's lighting controller. */
+function toLaptop(wire: WireAlienwareDevice): Device {
+	return {
+		__type: 'device',
+		kind: 'laptop',
+		id: wire.participant,
+		name: wire.name,
+		visual: pictureOf('laptop'),
+	} satisfies Device;
+}
+
+/** Every Alienware controller found, parsed. */
+function toLaptops(wire: unknown): Device[] {
+	return parsedList(WireAlienwareDevice, wire, 'alienware_devices').map(
+		toLaptop,
+	);
 }
 
 /**
@@ -271,6 +300,19 @@ export type ApplicationState = {
 	 * and one arriving must not wipe the other.
 	 */
 	bulbs: Device[];
+
+	/**
+	 * Found on this machine — its own Alienware lighting controller. Apart
+	 * from the sweeps' lists for the same reason they are apart from each
+	 * other, and with its own switch.
+	 */
+	laptops: Device[];
+
+	/**
+	 * The zones of each Alienware machine, by participant, as its controller
+	 * was last told — the same kind of fact as `stripLighting`, one per zone.
+	 */
+	zoneLighting: Record<string, ZoneLighting[]>;
 
 	/**
 	 * The lighting of each device, by id. A device absent from the map is on
@@ -371,6 +413,8 @@ export const INITIAL_STATE: ApplicationState = {
 	claimable: [],
 	discovered: [],
 	bulbs: [],
+	laptops: [],
+	zoneLighting: {},
 	lighting: {},
 	stripLighting: {},
 	syncEffect: false,
@@ -444,6 +488,7 @@ export const ApplicationStore = signalStore(
 			...store.wired(),
 			...store.discovered(),
 			...store.bulbs(),
+			...store.laptops(),
 		]),
 
 		/**
@@ -467,7 +512,7 @@ export const ApplicationStore = signalStore(
 
 			return [
 				...store.claimable(),
-				...[...store.discovered(), ...store.bulbs()]
+				...[...store.discovered(), ...store.bulbs(), ...store.laptops()]
 					.map((device) => device.id)
 					.filter((id) => !held.has(id)),
 			];
@@ -536,6 +581,7 @@ export const ApplicationStore = signalStore(
 			if (source === 'chroma') void this.getDevices();
 			if (source === 'twinkly') void this.getStrips();
 			if (source === 'wiz') void this.getBulbs();
+			if (source === 'alienware') void this.getLaptops();
 		},
 
 		/**
@@ -794,6 +840,49 @@ export const ApplicationStore = signalStore(
 			patchState(store, (state) => ({
 				stripLighting: { ...state.stripLighting, [id]: parsed.output },
 			}));
+
+			// An Alienware machine answers its zones too. Parsed on their own:
+			// a bad zone list costs the zones, not the switch and colour above.
+			if (answer.type === 'Lighting' && answer.value.zones !== undefined) {
+				const zones = safeParse(ZonesLighting, answer.value.zones);
+				if (!zones.success) {
+					console.warn(`${id} answered zones in an unexpected shape`, answer);
+					return;
+				}
+				patchState(store, (state) => ({
+					zoneLighting: { ...state.zoneLighting, [id]: zones.output },
+				}));
+			}
+		},
+
+		/** The zones of an Alienware machine; empty for anything else. */
+		zonesFor(deviceId: string | undefined): ZoneLighting[] {
+			if (!deviceId) return [];
+			return store.zoneLighting()[deviceId] ?? [];
+		},
+
+		/**
+		 * One zone of an Alienware machine to one colour. Queued per zone, so
+		 * a drag on one picker never swallows the last write of another.
+		 */
+		setZoneColor(id: ParticipantId, zone: string, color: string): void {
+			patchState(store, (state) => ({
+				zoneLighting: {
+					...state.zoneLighting,
+					[id]: (state.zoneLighting[id] ?? []).map((each) =>
+						each.id === zone ? { ...each, color } : each,
+					),
+				},
+			}));
+			store._stripWrites.push(`${id}#${zone}`, () =>
+				backendApi.invoke('run_capability', {
+					participant: id,
+					request: {
+						type: 'AlienwareSetColor',
+						args: { color, zones: [zone] },
+					},
+				}),
+			);
 		},
 
 		/**
@@ -835,6 +924,13 @@ export const ApplicationStore = signalStore(
 					...state.stripLighting,
 					[id]: { ...this.stripLightingFor(id), color },
 				},
+				// One colour for a machine is every zone's colour.
+				...(state.zoneLighting[id] && {
+					zoneLighting: {
+						...state.zoneLighting,
+						[id]: state.zoneLighting[id].map((zone) => ({ ...zone, color })),
+					},
+				}),
 			}));
 			store._stripWrites.push(id, () =>
 				backendApi.invoke('run_capability', {
@@ -1074,11 +1170,40 @@ export const ApplicationStore = signalStore(
 		 * must stay quick.
 		 */
 		async getDiscovered(): Promise<Device[]> {
-			const [strips, bulbs] = await Promise.all([
+			const [strips, bulbs, laptops] = await Promise.all([
 				this.getStrips(),
 				this.getBulbs(),
+				this.getLaptops(),
 			]);
-			return [...strips, ...bulbs];
+			return [...strips, ...bulbs, ...laptops];
+		},
+
+		/**
+		 * The Alienware controllers of this machine. Not a sweep — the backend
+		 * reads sysfs — but asked with the sweeps, under its own switch.
+		 */
+		async getLaptops(): Promise<Device[]> {
+			if (!store.sources().alienware) {
+				patchState(store, { laptops: [] });
+				return [];
+			}
+
+			let found: unknown;
+			try {
+				found = await backendApi.invoke('alienware_devices', {});
+			} catch (error) {
+				console.warn(
+					'[moodlight] could not look for Alienware lighting',
+					error,
+				);
+				return store.laptops();
+			}
+
+			const laptops = toLaptops(found);
+			patchState(store, { laptops });
+			// Same as `getStrips`: a waiting group may have taken it back.
+			if (laptops.length > 0) void this.getGroups();
+			return laptops;
 		},
 
 		/** Sweep for Twinklys. */

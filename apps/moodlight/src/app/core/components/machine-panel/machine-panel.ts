@@ -73,6 +73,12 @@ export class MachinePanel {
 		found: 0,
 	});
 
+	/** The same, for this machine's own Alienware lighting. */
+	readonly alienware = input<{ enabled: boolean; found: number }>({
+		enabled: true,
+		found: 0,
+	});
+
 	/** The displays as the compositor listed them; `undefined` until asked. */
 	readonly displays = input<Displays | undefined>(undefined);
 
@@ -154,6 +160,7 @@ export class MachinePanel {
 		const strips = `${twinkly.found} ${twinkly.found === 1 ? 'strip' : 'strips'}`;
 		const wiz = this.wiz();
 		const bulbs = `${wiz.found} ${wiz.found === 1 ? 'bulb' : 'bulbs'}`;
+		const alienware = this.alienware();
 
 		return [
 			{
@@ -182,6 +189,15 @@ export class MachinePanel {
 					? `Built in — ${bulbs} found on the network`
 					: 'Built in — not looked for (switched off above)',
 				ok: wiz.enabled,
+			},
+			{
+				what: 'Alienware',
+				state: alienware.enabled
+					? alienware.found > 0
+						? 'Built in — the lighting of this machine was found'
+						: 'Built in — this machine has no Alienware lighting Moodlight knows'
+					: 'Built in — not looked for (switched off above)',
+				ok: alienware.enabled,
 			},
 		];
 	});

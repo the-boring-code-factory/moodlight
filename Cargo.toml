@@ -12,6 +12,7 @@
 resolver = "2"
 members = [
 	"apps/moodlight/src-tauri",
+	"libs/alienware",
 	"libs/openrazer",
 	"libs/palette",
 	"libs/theming",

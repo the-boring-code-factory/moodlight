@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-use crate::capability::{TwinklyPool, WizPool};
+use crate::capability::{AlienwarePool, TwinklyPool, WizPool};
 use crate::razer::engine::group::ParticipantId;
 
 /// How long a sweep listens. Long enough for a device that is busy drawing,
@@ -152,6 +152,69 @@ pub async fn wiz_bulbs(pool: &WizPool) -> Result<Vec<WizBulb>, wiz::Error> {
     Ok(bulbs)
 }
 
+/// An Alienware lighting controller, as the interface needs it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AlienwareDevice {
+    /// `alienware-0523` — see [`alienware_participant_id`].
+    pub participant: ParticipantId,
+    /// `Alienware 18`: the model, which is also the machine.
+    pub name: String,
+    /// `0523`, lower-case hex.
+    pub product_id: String,
+    /// The zones it lights, in the model's order.
+    pub zones: Vec<AlienwareZone>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AlienwareZone {
+    pub id: String,
+    pub label: String,
+}
+
+/// A controller's participant identifier: its product id.
+///
+/// Not a serial, because it has none — `HID_UNIQ` is a firmware version, the
+/// same on every unit. One controller per machine, so the product id is
+/// enough to be stable across reboots and renumbered `/dev/hidraw*` nodes.
+pub fn alienware_participant_id(product_id: u16) -> ParticipantId {
+    format!("alienware-{product_id:04x}")
+}
+
+/// The Alienware controllers on this machine. Reads sysfs only: nothing is
+/// opened, so looking never touches the lights.
+///
+/// A controller of a model this build has no zones for is left out, with a
+/// line in the log — it could be found but not driven.
+pub async fn alienware_devices(pool: &AlienwarePool) -> Vec<AlienwareDevice> {
+    let mut devices = Vec::new();
+    for found in alienware::discover() {
+        let Some(model) = found.model else {
+            eprintln!(
+                "info: Alienware controller {:04x} at {} — a model Moodlight has no zones for",
+                found.product_id,
+                found.node.display()
+            );
+            continue;
+        };
+        let participant = alienware_participant_id(found.product_id);
+        pool.remember(participant.clone(), found.node, model).await;
+        devices.push(AlienwareDevice {
+            participant,
+            name: model.name.to_string(),
+            product_id: format!("{:04x}", found.product_id),
+            zones: model
+                .zones
+                .iter()
+                .map(|zone| AlienwareZone {
+                    id: zone.id.to_string(),
+                    label: zone.label.to_string(),
+                })
+                .collect(),
+        });
+    }
+    devices
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,6 +223,11 @@ mod tests {
     fn keys_a_participant_by_its_mac() {
         // Stable across a change of address, which an IP is not.
         assert_eq!(participant_id("1C:9D:C2:85:DD:79"), "twinkly-1c9dc285dd79");
+    }
+
+    #[test]
+    fn keys_a_controller_by_its_product_id() {
+        assert_eq!(alienware_participant_id(0x0523), "alienware-0523");
     }
 
     #[test]

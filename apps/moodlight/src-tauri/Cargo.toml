@@ -20,6 +20,7 @@ tauri-build = { version = "2.3.0", features = [] }
 [dependencies]
 # The protocol libraries. Each knows its own hardware and nothing about groups,
 # ambiences or this application — see libs/twinkly/src/lib.rs.
+alienware = { path = "../../../libs/alienware" }
 openrazer = { path = "../../../libs/openrazer" }
 palette = { path = "../../../libs/palette" }
 twinkly = { path = "../../../libs/twinkly" }

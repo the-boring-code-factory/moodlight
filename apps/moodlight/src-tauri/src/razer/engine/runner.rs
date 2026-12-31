@@ -18,7 +18,7 @@ use tokio::time::{interval, MissedTickBehavior};
 
 use openrazer::backend::{BackendError, DeviceBackend};
 
-use crate::capability::{convert, convert_wiz, Network};
+use crate::capability::{convert, convert_wiz, AlienwareHandle, Network};
 
 use super::ambience::{Ambience, Tick};
 use super::cadence::{Achieved, Cadence};
@@ -44,6 +44,37 @@ enum Surface {
     /// A WiZ bulb: one colour, the ambience's average, like `Approximated` —
     /// but over UDP to a bulb rather than through the daemon.
     Lamp(Bulb),
+
+    /// An Alienware machine's lighting controller: one colour on every zone,
+    /// the ambience's average, like a bulb — but over USB, and paced.
+    Chassis(Chassis),
+}
+
+/// An Alienware controller being driven: its placed zones are a one-row
+/// picture, the rest show the picture's average.
+///
+/// Sent at the group's cadence whenever the picture changes, and never
+/// otherwise: USB does not lose what it delivers, unlike a bulb's UDP. A
+/// write — reset, wait for ready, the colours, execute — took at most 15 ms
+/// on the Alienware 18, and it sustained 130 a second with no visible
+/// flicker (2026-12-30), so no pacing of its own is needed.
+struct Chassis {
+    controller: Arc<AlienwareHandle>,
+    geometry: Geometry,
+    showing: Option<Vec<Rgb>>,
+}
+
+impl Chassis {
+    /// One colour per zone, in the model's order.
+    fn colours(&self, frame: &Frame) -> Vec<Rgb> {
+        let average = frame.average();
+        self.controller
+            .model()
+            .zones
+            .iter()
+            .map(|zone| zone.column.map_or(average, |column| frame.get(0, column)))
+            .collect()
+    }
 }
 
 /// A WiZ bulb being driven.
@@ -142,6 +173,24 @@ impl Runner {
     ) -> Result<Self, BackendError> {
         let serial = serial.into();
 
+        if serial.starts_with("alienware-") {
+            // Found by discovery or skipped with its reason. Not opened here:
+            // the first frame opens it, and fails the tick if it cannot.
+            let controller = network.alienware.device(&serial).await?;
+            // A model with no placed zone is still one colour: a 1×1 picture.
+            let geometry = Geometry::new(1, controller.model().columns().max(1));
+            return Ok(Self {
+                backend,
+                serial,
+                surface: Surface::Chassis(Chassis {
+                    controller,
+                    geometry,
+                    showing: None,
+                }),
+                group: Arc::from([]),
+            });
+        }
+
         if serial.starts_with("wiz-") {
             let device = network.bulbs.device(&serial).await?;
             // Asked once, so a bulb that has gone is skipped with a reason
@@ -223,15 +272,18 @@ impl Runner {
             Surface::Painted(painter) => painter.geometry(),
             Surface::Approximated { .. } | Surface::Lamp(_) => SINGLE,
             Surface::Streamed(strip) => strip.geometry,
+            Surface::Chassis(chassis) => chassis.geometry,
         }
     }
 
     pub fn is_painted(&self) -> bool {
         // Streamed counts: the string shows the full picture, not an average.
-        !matches!(
-            self.surface,
-            Surface::Approximated { .. } | Surface::Lamp(_)
-        )
+        // So does a chassis whose zones make a row.
+        match &self.surface {
+            Surface::Approximated { .. } | Surface::Lamp(_) => false,
+            Surface::Chassis(chassis) => chassis.geometry.can_hold_a_picture(),
+            Surface::Painted(_) | Surface::Streamed(_) => true,
+        }
     }
 
     /// Redraws until the ambience channel closes.
@@ -373,6 +425,14 @@ impl Runner {
                     bulb.sent = Some(Instant::now());
                 }
             }
+            Surface::Chassis(chassis) => {
+                let frame = ambience.compose_with(chassis.geometry, tick, &presses);
+                let colours = chassis.colours(&frame);
+                if chassis.showing.as_ref() != Some(&colours) {
+                    chassis.controller.show_zones(colours.clone()).await?;
+                    chassis.showing = Some(colours);
+                }
+            }
             Surface::Streamed(strip) => {
                 let frame = ambience.compose_with(strip.geometry, tick, &presses);
 
@@ -405,6 +465,7 @@ impl Runner {
             // the device is still in rt mode.
             Surface::Streamed(strip) => strip.asserted = None,
             Surface::Lamp(bulb) => bulb.showing = None,
+            Surface::Chassis(chassis) => chassis.showing = None,
         }
     }
 
@@ -432,6 +493,11 @@ impl Runner {
         // than `push` because this one has no next tick to repair it.
         if let Surface::Lamp(bulb) = &self.surface {
             let _ = bulb.device.set(wiz::Setting::Off).await;
+            return;
+        }
+        // Every zone black, and recorded as off so its page agrees.
+        if let Surface::Chassis(chassis) = &self.surface {
+            let _ = chassis.controller.switch_off().await;
             return;
         }
 

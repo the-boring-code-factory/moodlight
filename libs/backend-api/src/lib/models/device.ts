@@ -24,7 +24,8 @@ export type Device = {
 	 *
 	 * `strip` arrived with Twinkly — the first participant that reaches the
 	 * application over the network rather than over DBus — and `bulb` with
-	 * WiZ, the second.
+	 * WiZ, the second. `laptop` arrived with Alienware: the machine itself,
+	 * whose lighting controller is found on its own USB bus.
 	 */
 	kind:
 		| 'mouse'
@@ -35,17 +36,18 @@ export type Device = {
 		| 'unknown'
 		| 'streaming'
 		| 'strip'
-		| 'bulb';
+		| 'bulb'
+		| 'laptop';
 	visual: string;
 	id: string;
 	name: string;
 };
 
 /**
- * The kinds an enumeration answer may carry — seven of the nine above.
+ * The kinds an enumeration answer may carry — seven of the ten above.
  *
- * `bulb` is excluded for the same reason as `strip`: the store invents it, from
- * a `wiz_bulbs` answer.
+ * `bulb` and `laptop` are excluded for the same reason as `strip`: the store
+ * invents them, from a `wiz_bulbs` or an `alienware_devices` answer.
  *
  * ⚠️ **`strip` is excluded, and `streaming` is not**, which looks inconsistent
  * until you ask where each one comes from.

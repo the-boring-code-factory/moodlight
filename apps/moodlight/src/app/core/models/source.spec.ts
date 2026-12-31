@@ -32,6 +32,7 @@ describe('readSources', () => {
 			chroma: true,
 			twinkly: false,
 			wiz: true,
+			alienware: true,
 			govee: false,
 		});
 

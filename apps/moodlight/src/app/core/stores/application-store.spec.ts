@@ -8,9 +8,9 @@ import {
 	provideBackendApi,
 	still,
 	unusedCommands,
-	WireDeviceKind,
 	withMock,
 } from '@moodlight/backend-api';
+import { DEVICE_KINDS } from '../models/kind-filter';
 import { DEVICE_LIGHTING_DEFAULT } from '../models/lighting';
 import { STRIP_LIGHTING_DEFAULT } from '../models/strip-lighting';
 import { ApplicationStore } from './application-store';
@@ -64,7 +64,7 @@ describe('ApplicationStore', () => {
 	));
 
 	it('has a drawing for every kind a device can be', () => {
-		for (const kind of [...WireDeviceKind.options, 'strip']) {
+		for (const kind of DEVICE_KINDS) {
 			expect(existsSync(join(DRAWINGS, `${kind}.svg`)), kind).toBe(true);
 		}
 	});
@@ -682,6 +682,26 @@ describe('ApplicationStore, sources', () => {
 								},
 							];
 						},
+						alienware_devices: () => {
+							asked.push('alienware_devices');
+							return [
+								{
+									participant: 'alienware-0523',
+									name: 'Alienware 18',
+									product_id: '0523',
+									zones: [
+										{ id: 'keyboard-left', label: 'Keyboard, left' },
+										{ id: 'numpad', label: 'Numpad' },
+									],
+								},
+							];
+						},
+						...mockTwinkly([], '#ffffff', {
+							'alienware-0523': [
+								{ id: 'keyboard-left', label: 'Keyboard, left' },
+								{ id: 'numpad', label: 'Numpad' },
+							],
+						}),
 					}),
 				),
 			],
@@ -690,13 +710,82 @@ describe('ApplicationStore, sources', () => {
 		return { store: TestBed.inject(ApplicationStore), asked };
 	};
 
-	it('looks for all three by default', async () => {
+	it('looks for all four by default', async () => {
 		const { store, asked } = setup();
 
 		await store.getDevices();
 		await store.getDiscovered();
 
-		expect(asked).toEqual(['devices', 'twinkly_devices', 'wiz_bulbs']);
+		expect(asked).toEqual([
+			'devices',
+			'twinkly_devices',
+			'wiz_bulbs',
+			'alienware_devices',
+		]);
+	});
+
+	it('shows an Alienware machine as a laptop nobody holds yet', async () => {
+		const { store } = setup();
+
+		await store.getDiscovered();
+
+		expect(store.devices()).toContainEqual(
+			expect.objectContaining({
+				id: 'alienware-0523',
+				kind: 'laptop',
+				name: 'Alienware 18',
+				visual: 'assets/devices/laptop.svg',
+			}),
+		);
+		expect(store.unassigned()).toContain('alienware-0523');
+	});
+
+	it('does not look for Alienware lighting when its switch is off', async () => {
+		const { store, asked } = setup();
+		await store.getDiscovered();
+		store.setSource('alienware', false);
+		asked.length = 0;
+
+		await store.getDiscovered();
+
+		expect(asked).toEqual(['twinkly_devices', 'wiz_bulbs']);
+		expect(store.laptops()).toEqual([]);
+	});
+
+	it("reads a laptop's zones, and sets one without the others", async () => {
+		const { store } = setup();
+		await store.getDiscovered();
+		await store.getStripLighting('alienware-0523');
+
+		expect(store.zonesFor('alienware-0523').map((zone) => zone.id)).toEqual([
+			'keyboard-left',
+			'numpad',
+		]);
+
+		store.setZoneColor('alienware-0523', 'numpad', '#ff0000');
+		// Optimistic: the store shows the choice before the wire answers.
+		expect(store.zonesFor('alienware-0523')[1]?.color).toBe('#ff0000');
+
+		// And the backend got it — read back through the mock.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		await store.getStripLighting('alienware-0523');
+		expect(store.zonesFor('alienware-0523').map((zone) => zone.color)).toEqual([
+			'#ffffff',
+			'#ff0000',
+		]);
+	});
+
+	it("a laptop's single colour is every zone's", async () => {
+		const { store } = setup();
+		await store.getDiscovered();
+		await store.getStripLighting('alienware-0523');
+
+		store.setStripColor('alienware-0523', '#00ff00');
+
+		expect(store.zonesFor('alienware-0523').map((zone) => zone.color)).toEqual([
+			'#00ff00',
+			'#00ff00',
+		]);
 	});
 
 	it('shows a WiZ bulb as a device nobody holds yet', async () => {
@@ -722,7 +811,7 @@ describe('ApplicationStore, sources', () => {
 
 		await store.getDiscovered();
 
-		expect(asked).toEqual(['twinkly_devices']);
+		expect(asked).toEqual(['twinkly_devices', 'alienware_devices']);
 		expect(store.bulbs()).toEqual([]);
 	});
 
@@ -732,8 +821,8 @@ describe('ApplicationStore, sources', () => {
 
 		await store.getDiscovered();
 
-		// WiZ has its own switch, still on: its sweep is the only one asked.
-		expect(asked).toEqual(['wiz_bulbs']);
+		// WiZ and Alienware have their own switches, still on.
+		expect(asked).toEqual(['wiz_bulbs', 'alienware_devices']);
 		expect(store.discovered()).toEqual([]);
 	});
 

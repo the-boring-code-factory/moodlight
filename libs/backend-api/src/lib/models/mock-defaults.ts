@@ -31,6 +31,7 @@ export function unusedCommands(): Mock {
 		devices: [],
 		twinkly_devices: [],
 		wiz_bulbs: [],
+		alienware_devices: [],
 		choose_wallpaper_folder: null,
 		wallpaper_bank: [],
 		wallpaper_thumbnail: '',

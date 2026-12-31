@@ -84,6 +84,7 @@ pub fn run() {
             commands::devices,
             commands::twinkly_devices,
             commands::wiz_bulbs,
+            commands::alienware_devices,
             commands::choose_wallpaper_folder,
             commands::wallpaper_bank,
             commands::wallpaper_thumbnail,

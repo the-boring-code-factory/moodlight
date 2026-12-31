@@ -58,4 +58,7 @@ package() {
   install -Dm644 "${tauri}/icons/32x32.png" "${pkgdir}/usr/share/icons/hicolor/32x32/apps/moodlight.png"
   install -Dm644 "${tauri}/icons/128x128.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/moodlight.png"
   install -Dm644 "${tauri}/icons/128x128@2x.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/moodlight.png"
+  # Lets the person at the seat drive an Alienware lighting controller.
+  install -Dm644 libs/alienware/udev/70-moodlight-alienware.rules \
+    "${pkgdir}/usr/lib/udev/rules.d/70-moodlight-alienware.rules"
 }

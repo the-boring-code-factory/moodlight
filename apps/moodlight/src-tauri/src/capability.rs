@@ -9,6 +9,8 @@
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
@@ -36,6 +38,7 @@ pub enum AnyCapabilityRequest {
     Razer(RazerCapabilityRequest),
     Twinkly(TwinklyCapabilityRequest),
     Wiz(WizCapabilityRequest),
+    Alienware(AlienwareCapabilityRequest),
 }
 
 /// The Twinkly capabilities. Prefixed variant names, so the wire discriminator
@@ -76,6 +79,26 @@ pub enum WizCapabilityRequest {
     WizGetLighting,
 }
 
+/// The Alienware capabilities — Wiz's three, plus the zones a controller
+/// lights separately. Prefixed for the same reason.
+#[allow(clippy::enum_variant_names)]
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", content = "args")]
+pub enum AlienwareCapabilityRequest {
+    /// On shows the colours last chosen; off darkens every zone.
+    AlienwareSetPower { on: bool },
+    /// A colour on some zones, by id, or on all of them when `zones` is
+    /// absent. Kept while the machine is dark, shown at the next On — the
+    /// same two controls as a bulb.
+    AlienwareSetColor {
+        color: Rgb,
+        #[serde(default)]
+        zones: Option<Vec<String>>,
+    },
+    /// What the controller was last told — it cannot be read back.
+    AlienwareGetLighting,
+}
+
 // ─── The response ─────────────────────────────────────────────────────────────
 
 /// What `run_capability` answers. Untagged: each side keeps its own
@@ -88,6 +111,8 @@ pub enum AnyCapabilityResponse {
     /// A strip's or a bulb's lighting — one shape, so the page that shows it
     /// does not know which.
     NetworkLight(NetworkLightResponse),
+    /// An Alienware controller's: the bulb's shape, plus its zones.
+    Alienware(AlienwareResponse),
 }
 
 impl AnyCapabilityResponse {
@@ -112,6 +137,30 @@ pub struct StripLighting {
     pub color: Rgb,
 }
 
+/// `Lighting` again, so the page a bulb uses reads it unchanged: `on` and
+/// `color` mean what they mean for a bulb — `color` is the colour of every
+/// zone when they agree, else the first zone's — and `zones` is what only
+/// a controller has.
+#[derive(Debug, Serialize)]
+#[serde(tag = "type", content = "value")]
+pub enum AlienwareResponse {
+    Lighting(AlienwareLighting),
+}
+
+#[derive(Debug, Serialize)]
+pub struct AlienwareLighting {
+    pub on: bool,
+    pub color: Rgb,
+    pub zones: Vec<ZoneLighting>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ZoneLighting {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub color: Rgb,
+}
+
 /// What a Twinkly can be asked for, as the `type` names `run_capability` takes.
 ///
 /// A constant, unlike the Razer side: the light string protocol is the same on
@@ -129,6 +178,14 @@ pub const TWINKLY_CATALOGUE: &[&str] =
 /// the same for now, and a colour sent to one is not refused by the bulb —
 /// handling them is #160's follow-up.
 pub const WIZ_CATALOGUE: &[&str] = &["WizSetPower", "WizSetColor", "WizGetLighting"];
+
+/// What an Alienware controller can be asked for. The same on every model;
+/// only the zones differ, and they come with the device.
+pub const ALIENWARE_CATALOGUE: &[&str] = &[
+    "AlienwareSetPower",
+    "AlienwareSetColor",
+    "AlienwareGetLighting",
+];
 
 // ─── The pool ─────────────────────────────────────────────────────────────────
 
@@ -347,7 +404,275 @@ fn colour_setting(colour: Rgb) -> wiz::Setting {
     }
 }
 
-/// Everything found on the network rather than through the daemon.
+/// Every Alienware lighting controller found on this machine, by participant.
+///
+/// Unlike the network pools, the device is a file: the handle opens it on
+/// the first write and keeps it open. Discovery only reads sysfs, so finding
+/// a controller never touches it.
+#[derive(Default)]
+pub struct AlienwarePool {
+    controllers: Mutex<HashMap<ParticipantId, Arc<AlienwareHandle>>>,
+}
+
+/// One controller, and what it was last told.
+///
+/// ⚠️ The controller cannot be read back, so the colours here are the truth
+/// the page shows. Before the first write they are assumed: lit, white —
+/// the firmware's own default after a reset.
+pub struct AlienwareHandle {
+    node: PathBuf,
+    model: &'static alienware::Model,
+    /// A std mutex: every use is a short blocking write, run on the blocking
+    /// pool, never held across an await.
+    inner: std::sync::Mutex<AlienwareState>,
+}
+
+struct AlienwareState {
+    controller: Option<alienware::Controller>,
+    on: bool,
+    /// By zone id, in the model's order.
+    colours: Vec<Rgb>,
+}
+
+impl AlienwareHandle {
+    fn new(node: PathBuf, model: &'static alienware::Model) -> Self {
+        Self {
+            node,
+            model,
+            inner: std::sync::Mutex::new(AlienwareState {
+                controller: None,
+                on: true,
+                colours: vec![Rgb::new(255, 255, 255); model.zones.len()],
+            }),
+        }
+    }
+
+    pub fn model(&self) -> &'static alienware::Model {
+        self.model
+    }
+
+    /// Send what the state says: the chosen colours when lit, black when
+    /// not. Blocking — call it through [`Self::run`].
+    fn apply(&self, state: &mut AlienwareState) -> Result<(), alienware::Error> {
+        let colours: Vec<(u32, alienware::Rgb)> = if state.on {
+            group_by_colour(self.model, &state.colours)
+        } else {
+            vec![(self.model.all_zones(), alienware::Rgb::BLACK)]
+        };
+        self.write(state, &colours)
+    }
+
+    /// A colour per zone, in the model's order, leaving the chosen colours
+    /// alone — the engine's way in, so a group does not overwrite the page's
+    /// choice.
+    fn paint(&self, colours: &[Rgb]) -> Result<(), alienware::Error> {
+        let mut state = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let grouped = group_by_colour(self.model, colours);
+        self.write(&mut state, &grouped)
+    }
+
+    fn write(
+        &self,
+        state: &mut AlienwareState,
+        colours: &[(u32, alienware::Rgb)],
+    ) -> Result<(), alienware::Error> {
+        if state.controller.is_none() {
+            state.controller = Some(alienware::Controller::open(&self.node)?);
+        }
+        let controller = state.controller.as_mut().expect("opened above");
+        let written = controller.show(colours);
+        if written.is_err() {
+            // Reopened next time: a controller that failed may have been
+            // unplugged, and its file is then stale.
+            state.controller = None;
+        }
+        written
+    }
+
+    /// Run a blocking write on the blocking pool, so a slow controller does
+    /// not stall the async runtime.
+    async fn run<T: Send + 'static>(
+        self: &Arc<Self>,
+        job: impl FnOnce(&Self) -> Result<T, alienware::Error> + Send + 'static,
+    ) -> Result<T, BackendError> {
+        let handle = Arc::clone(self);
+        tokio::task::spawn_blocking(move || job(&handle))
+            .await
+            .map_err(|error| BackendError::Transport(error.to_string()))?
+            .map_err(convert_alienware)
+    }
+
+    /// The engine's frame, one colour per zone in the model's order.
+    pub async fn show_zones(self: &Arc<Self>, colours: Vec<Rgb>) -> Result<(), BackendError> {
+        self.run(move |handle| handle.paint(&colours)).await
+    }
+
+    /// Every zone dark, and recorded as off, so the page says so too: what a
+    /// group leaves behind when it stops. The chosen colours are kept for
+    /// the next On.
+    pub async fn switch_off(self: &Arc<Self>) -> Result<(), BackendError> {
+        self.run(|handle| {
+            let mut state = handle.inner.lock().unwrap_or_else(|e| e.into_inner());
+            state.on = false;
+            handle.apply(&mut state)
+        })
+        .await
+    }
+}
+
+/// Zones sharing a colour go out as one mask: fewer packets, and a uniform
+/// colour is a single block.
+fn group_by_colour(model: &alienware::Model, colours: &[Rgb]) -> Vec<(u32, alienware::Rgb)> {
+    let mut groups: Vec<(u32, Rgb)> = Vec::new();
+    for (zone, colour) in model.zones.iter().zip(colours) {
+        match groups.iter_mut().find(|(_, c)| c == colour) {
+            Some((mask, _)) => *mask |= zone.mask,
+            None => groups.push((zone.mask, *colour)),
+        }
+    }
+    groups
+        .into_iter()
+        .map(|(mask, colour)| (mask, to_alienware(colour)))
+        .collect()
+}
+
+fn to_alienware(colour: Rgb) -> alienware::Rgb {
+    alienware::Rgb::new(colour.r, colour.g, colour.b)
+}
+
+impl AlienwarePool {
+    /// Called by discovery, for every known controller it saw.
+    pub async fn remember(
+        &self,
+        participant: ParticipantId,
+        node: PathBuf,
+        model: &'static alienware::Model,
+    ) {
+        let mut controllers = self.controllers.lock().await;
+        let known = controllers
+            .get(&participant)
+            .is_some_and(|handle| handle.node == node);
+        if !known {
+            // New, or renumbered by the kernel (a resume can do that): a fresh
+            // handle, since the open file belongs to the old node.
+            controllers.insert(participant, Arc::new(AlienwareHandle::new(node, model)));
+        }
+    }
+
+    /// Run one Alienware capability.
+    pub async fn execute(
+        &self,
+        participant: &str,
+        request: AlienwareCapabilityRequest,
+    ) -> Result<AnyCapabilityResponse, BackendError> {
+        let handle = self.device(participant).await?;
+
+        match request {
+            AlienwareCapabilityRequest::AlienwareSetPower { on } => {
+                handle
+                    .run(move |handle| {
+                        let mut state = handle.inner.lock().unwrap_or_else(|e| e.into_inner());
+                        state.on = on;
+                        handle.apply(&mut state)
+                    })
+                    .await?;
+            }
+
+            AlienwareCapabilityRequest::AlienwareSetColor { color, zones } => {
+                let model = handle.model;
+                let chosen: Vec<usize> = match &zones {
+                    None => (0..model.zones.len()).collect(),
+                    Some(ids) => ids
+                        .iter()
+                        .map(|id| {
+                            model
+                                .zones
+                                .iter()
+                                .position(|zone| zone.id == id)
+                                .ok_or_else(|| {
+                                    BackendError::Protocol(format!(
+                                        "{participant} has no zone {id}"
+                                    ))
+                                })
+                        })
+                        .collect::<Result<_, _>>()?,
+                };
+                handle
+                    .run(move |handle| {
+                        let mut state = handle.inner.lock().unwrap_or_else(|e| e.into_inner());
+                        for index in chosen {
+                            state.colours[index] = color;
+                        }
+                        // Dark stays dark: kept for the next On, like a bulb.
+                        if state.on {
+                            handle.apply(&mut state)?;
+                        }
+                        Ok(())
+                    })
+                    .await?;
+            }
+
+            AlienwareCapabilityRequest::AlienwareGetLighting => {
+                let state = handle.inner.lock().unwrap_or_else(|e| e.into_inner());
+                // The colour of every zone when they agree, else the first
+                // zone's: either way, what the single picker should start on.
+                let color = state.colours.first().copied().unwrap_or(Rgb::new(0, 0, 0));
+                return Ok(AnyCapabilityResponse::Alienware(
+                    AlienwareResponse::Lighting(AlienwareLighting {
+                        on: state.on,
+                        color,
+                        zones: handle
+                            .model
+                            .zones
+                            .iter()
+                            .zip(&state.colours)
+                            .map(|(zone, colour)| ZoneLighting {
+                                id: zone.id,
+                                label: zone.label,
+                                color: *colour,
+                            })
+                            .collect(),
+                    }),
+                ));
+            }
+        }
+        Ok(AnyCapabilityResponse::ok())
+    }
+
+    /// The handle for one participant, for the engine's runner.
+    pub(crate) async fn device(
+        &self,
+        participant: &str,
+    ) -> Result<Arc<AlienwareHandle>, BackendError> {
+        self.controllers
+            .lock()
+            .await
+            .get(participant)
+            .cloned()
+            .ok_or_else(|| {
+                BackendError::DeviceNotFound(format!("{participant} — not found on this machine"))
+            })
+    }
+}
+
+/// The alienware crate's faults, in the same vocabulary. A refused open is the
+/// missing udev rule, and says so.
+pub(crate) fn convert_alienware(error: alienware::Error) -> BackendError {
+    match error {
+        alienware::Error::Io { node, source }
+            if source.kind() == std::io::ErrorKind::PermissionDenied =>
+        {
+            BackendError::Transport(format!(
+                "{node}: permission denied — the udev rule 70-moodlight-alienware.rules is not installed"
+            ))
+        }
+        other => BackendError::Transport(other.to_string()),
+    }
+}
+
+/// Everything that is not the OpenRazer daemon: the strips and bulbs found on
+/// the network, and the Alienware controllers found on this machine. The name
+/// stayed from when there were only the first two.
 ///
 /// One value for the engine to carry, so a protocol added here is not one more
 /// parameter threaded through every `start`.
@@ -355,6 +680,7 @@ fn colour_setting(colour: Rgb) -> wiz::Setting {
 pub struct Network {
     pub strips: TwinklyPool,
     pub bulbs: WizPool,
+    pub alienware: AlienwarePool,
 }
 
 /// The wiz crate's faults, in the same vocabulary.
@@ -461,6 +787,140 @@ mod tests {
             request,
             AnyCapabilityRequest::Wiz(WizCapabilityRequest::WizGetLighting)
         ));
+    }
+
+    #[test]
+    fn an_alienware_request_routes_to_alienware() {
+        let request: AnyCapabilityRequest = serde_json::from_str(
+            r##"{ "type": "AlienwareSetColor", "args": { "color": "#ff0000", "zones": ["numpad"] } }"##,
+        )
+        .unwrap();
+        let AnyCapabilityRequest::Alienware(AlienwareCapabilityRequest::AlienwareSetColor {
+            color,
+            zones,
+        }) = request
+        else {
+            panic!("routed to the wrong protocol");
+        };
+        assert_eq!(color, Rgb::new(0xff, 0, 0));
+        assert_eq!(zones, Some(vec!["numpad".to_string()]));
+
+        // `zones` absent means every zone.
+        let request: AnyCapabilityRequest = serde_json::from_str(
+            r##"{ "type": "AlienwareSetColor", "args": { "color": "#00ff00" } }"##,
+        )
+        .unwrap();
+        assert!(matches!(
+            request,
+            AnyCapabilityRequest::Alienware(AlienwareCapabilityRequest::AlienwareSetColor {
+                zones: None,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn zones_sharing_a_colour_go_out_as_one_mask() {
+        let model = &alienware::model::ALIENWARE_18;
+        let mut colours = vec![Rgb::new(255, 255, 255); model.zones.len()];
+        colours[3] = Rgb::new(255, 0, 0); // numpad
+        let groups = group_by_colour(model, &colours);
+
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].0, model.all_zones() & !0x0008);
+        assert_eq!(groups[1], (0x0008, alienware::Rgb::new(255, 0, 0)));
+    }
+
+    #[tokio::test]
+    async fn a_controller_answers_its_lighting_without_touching_it() {
+        let pool = AlienwarePool::default();
+        // A node that does not exist: reading must never open it.
+        pool.remember(
+            "alienware-0523".into(),
+            PathBuf::from("/nonexistent/hidraw"),
+            &alienware::model::ALIENWARE_18,
+        )
+        .await;
+
+        let answer = pool
+            .execute(
+                "alienware-0523",
+                AlienwareCapabilityRequest::AlienwareGetLighting,
+            )
+            .await
+            .unwrap();
+        let json = serde_json::to_value(&answer).unwrap();
+        assert_eq!(json["type"], "Lighting");
+        assert_eq!(json["value"]["on"], true);
+        assert_eq!(json["value"]["color"], "#ffffff");
+        assert_eq!(json["value"]["zones"].as_array().unwrap().len(), 10);
+        assert_eq!(json["value"]["zones"][3]["id"], "numpad");
+    }
+
+    #[tokio::test]
+    async fn a_zone_the_model_does_not_have_is_refused_before_any_write() {
+        let pool = AlienwarePool::default();
+        pool.remember(
+            "alienware-0523".into(),
+            PathBuf::from("/nonexistent/hidraw"),
+            &alienware::model::ALIENWARE_18,
+        )
+        .await;
+
+        let refused = pool
+            .execute(
+                "alienware-0523",
+                AlienwareCapabilityRequest::AlienwareSetColor {
+                    color: Rgb::new(1, 2, 3),
+                    zones: Some(vec!["touchpad".into()]),
+                },
+            )
+            .await;
+        assert!(matches!(refused, Err(BackendError::Protocol(_))));
+
+        // And a controller no discovery found is not found.
+        assert!(matches!(
+            pool.device("alienware-0524").await,
+            Err(BackendError::DeviceNotFound(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_colour_chosen_in_the_dark_is_kept_and_not_sent() {
+        let pool = AlienwarePool::default();
+        pool.remember(
+            "alienware-0523".into(),
+            PathBuf::from("/nonexistent/hidraw"),
+            &alienware::model::ALIENWARE_18,
+        )
+        .await;
+        // Off without a device: the write fails, but the state is recorded.
+        let handle = pool.device("alienware-0523").await.unwrap();
+        handle.inner.lock().unwrap().on = false;
+
+        // Dark: nothing is written, so the missing node is never opened.
+        pool.execute(
+            "alienware-0523",
+            AlienwareCapabilityRequest::AlienwareSetColor {
+                color: Rgb::new(0, 0x80, 0xff),
+                zones: Some(vec!["numpad".into()]),
+            },
+        )
+        .await
+        .unwrap();
+
+        let json = serde_json::to_value(
+            pool.execute(
+                "alienware-0523",
+                AlienwareCapabilityRequest::AlienwareGetLighting,
+            )
+            .await
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(json["value"]["on"], false);
+        assert_eq!(json["value"]["zones"][3]["color"], "#0080ff");
+        assert_eq!(json["value"]["zones"][0]["color"], "#ffffff");
     }
 
     #[test]

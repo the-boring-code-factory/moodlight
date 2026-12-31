@@ -80,6 +80,11 @@ export class SettingsPage {
 		found: this.#store.bulbs().length,
 	}));
 
+	protected readonly alienware = computed(() => ({
+		enabled: this.#store.sources().alienware,
+		found: this.#store.laptops().length,
+	}));
+
 	protected onLanguageChange(language: Language): void {
 		this.#store.setLanguage(language);
 	}

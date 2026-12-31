@@ -86,3 +86,78 @@ describe('mockTwinkly', () => {
 		});
 	});
 });
+
+describe('mockTwinkly, with an Alienware machine', () => {
+	const LAPTOP = 'alienware-0523';
+	const zoned = () =>
+		new BackendApiService({
+			...unusedCommands(),
+			...mockTwinkly([], '#ffffff', {
+				[LAPTOP]: [
+					{ id: 'keyboard-left', label: 'Keyboard, left' },
+					{ id: 'numpad', label: 'Numpad' },
+				],
+			}),
+		});
+	const read = (api: BackendApiService) =>
+		api.invoke('run_capability', {
+			participant: LAPTOP,
+			request: { type: 'AlienwareGetLighting' },
+		});
+
+	it('colours the zones named, and only those', async () => {
+		const api = zoned();
+		await api.invoke('run_capability', {
+			participant: LAPTOP,
+			request: {
+				type: 'AlienwareSetColor',
+				args: { color: '#ff0000', zones: ['numpad'] },
+			},
+		});
+
+		expect(await read(api)).toEqual({
+			type: 'Lighting',
+			value: {
+				on: true,
+				color: '#ffffff',
+				zones: [
+					{ id: 'keyboard-left', label: 'Keyboard, left', color: '#ffffff' },
+					{ id: 'numpad', label: 'Numpad', color: '#ff0000' },
+				],
+			},
+		});
+	});
+
+	it('colours every zone when none is named', async () => {
+		const api = zoned();
+		await api.invoke('run_capability', {
+			participant: LAPTOP,
+			request: { type: 'AlienwareSetColor', args: { color: '#00ff00' } },
+		});
+
+		const answer = await read(api);
+		expect(answer.type === 'Lighting' && answer.value.color).toBe('#00ff00');
+		expect(
+			answer.type === 'Lighting' &&
+				answer.value.zones?.every((zone) => zone.color === '#00ff00'),
+		).toBe(true);
+	});
+
+	it('refuses a zone the machine does not have, changing nothing', async () => {
+		const api = zoned();
+		await expect(
+			api.invoke('run_capability', {
+				participant: LAPTOP,
+				request: {
+					type: 'AlienwareSetColor',
+					args: { color: '#0000ff', zones: ['numpad', 'touchpad'] },
+				},
+			}),
+		).rejects.toEqual({ Protocol: `${LAPTOP} has no zone touchpad` });
+
+		const answer = await read(api);
+		expect(answer.type === 'Lighting' && answer.value.zones?.[1]?.color).toBe(
+			'#ffffff',
+		);
+	});
+});

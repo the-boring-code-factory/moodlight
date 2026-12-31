@@ -8,6 +8,7 @@ import type { Composition } from './composition';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
 import type { WireWizBulb } from './wiz';
+import type { WireAlienwareDevice } from './alienware';
 import type { CacheSize, Listed, Slideshow, SlideshowStep } from './slideshow';
 import type { ThemingDecision } from './theming';
 import type { WallpaperSetter } from './wallpaper';
@@ -278,6 +279,16 @@ export type BackendCommands = {
 		args: Record<string, never>;
 		options: Record<string, never>;
 		returnType: WireWizBulb[];
+	};
+
+	/**
+	 * The Alienware lighting controllers of this machine. Reads sysfs only —
+	 * no sweep, no poller — so it is quick, and asked alongside the sweeps.
+	 */
+	alienware_devices: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: WireAlienwareDevice[];
 	};
 
 	/**

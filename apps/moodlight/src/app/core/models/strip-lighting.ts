@@ -1,5 +1,6 @@
 import {
 	type InferOutput,
+	array,
 	boolean,
 	hexColor,
 	length,
@@ -35,3 +36,18 @@ export const STRIP_LIGHTING_DEFAULT: StripLighting = {
 	on: false,
 	color: '#00ff00',
 };
+
+/**
+ * One zone of an Alienware machine and its colour, as `AlienwareGetLighting`
+ * reports it — the controller cannot be read back, so this is what the
+ * backend last told it.
+ */
+export const ZoneLighting = object({
+	id: string(),
+	label: string(),
+	color: pipe(string(), hexColor(), length(7)),
+});
+export type ZoneLighting = InferOutput<typeof ZoneLighting>;
+
+/** Every zone, in the machine's order. */
+export const ZonesLighting = array(ZoneLighting);

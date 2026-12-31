@@ -1,0 +1,16 @@
+[package]
+name = "alienware"
+version = "0.1.0"
+description = "Drive the lighting controller of Alienware computers over hidraw"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+
+# hidraw and its ioctl are Linux's. Elsewhere the crate builds and finds
+# nothing, so the application compiles for Windows unchanged.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.192"
