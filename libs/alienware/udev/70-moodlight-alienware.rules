@@ -1,0 +1,3 @@
+# Let the person at the seat drive the lighting controller of an Alienware
+# computer, without root. `uaccess` grants the active local session only.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="187c", TAG+="uaccess"

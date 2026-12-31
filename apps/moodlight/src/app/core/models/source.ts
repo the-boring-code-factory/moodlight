@@ -15,13 +15,16 @@ import {
  * sweep of the whole subnet, and a machine on a large or hostile network has
  * good reason to say no to the second without saying no to the first. WiZ is
  * a sweep too, of its own port, and has its own switch for the same reason.
+ * Alienware looks at this machine's own USB devices — nothing leaves it — and
+ * has a switch so a machine whose lighting is managed elsewhere can say no.
  */
-export type Source = 'chroma' | 'twinkly' | 'wiz' | 'govee';
+export type Source = 'chroma' | 'twinkly' | 'wiz' | 'alienware' | 'govee';
 
 export const Sources = object({
 	chroma: boolean(),
 	twinkly: boolean(),
 	wiz: boolean(),
+	alienware: boolean(),
 	govee: boolean(),
 });
 export type Sources = InferOutput<typeof Sources>;
@@ -36,6 +39,7 @@ export const SOURCES_DEFAULT: Sources = {
 	chroma: true,
 	twinkly: true,
 	wiz: true,
+	alienware: true,
 	govee: false,
 };
 
@@ -47,6 +51,7 @@ export const SOURCE_LABELS: Record<Source, string> = {
 	chroma: 'Razer Chroma',
 	twinkly: 'Twinkly',
 	wiz: 'WiZ',
+	alienware: 'Alienware',
 	govee: 'Govee',
 };
 
@@ -54,6 +59,7 @@ export const SOURCE_DETAILS: Record<Source, string> = {
 	chroma: 'Peripherals reported by the OpenRazer daemon.',
 	twinkly: 'Light strings found by sweeping the local network.',
 	wiz: 'Wi-Fi bulbs (Philips WiZ and others) found on the local network.',
+	alienware: "This Alienware computer's own lighting, over USB.",
 	govee: 'Not implemented yet.',
 };
 
@@ -79,6 +85,7 @@ export function readSources(storage: Storage | undefined): Sources {
 				chroma: optional(boolean()),
 				twinkly: optional(boolean()),
 				wiz: optional(boolean()),
+				alienware: optional(boolean()),
 				govee: optional(boolean()),
 			}),
 			JSON.parse(saved),

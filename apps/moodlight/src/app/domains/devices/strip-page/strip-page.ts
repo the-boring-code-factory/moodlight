@@ -15,9 +15,12 @@ import {
 	type PageBarDescriptor,
 } from '../../page-bar/page-bar';
 import { StripLightingSection } from './lighting/strip-lighting';
+import { StripZonesSection } from './zones/strip-zones';
 
 /**
- * A light strip — a Twinkly today, whatever answers discovery tomorrow.
+ * A light strip — a Twinkly today, whatever answers discovery tomorrow — and
+ * the other single lights that share its two controls: a WiZ bulb, and an
+ * Alienware machine, which adds its zones.
  *
  * The same shape as the other device pages, so the dialog treats a strip like
  * a mouse. One thing is its own: the lighting shown is the *device's*, read
@@ -44,7 +47,7 @@ export class StripPage {
 	protected readonly device = computed(() => this.#store.deviceById(this.id()));
 
 	protected readonly section = computed(() =>
-		this.descriptor.find(
+		this.descriptor().find(
 			(item) => item.title === this.#store.sectionFor(this.id()),
 		),
 	);
@@ -54,12 +57,21 @@ export class StripPage {
 		device: this.device(),
 	}));
 
-	descriptor: PageBarDescriptor = [
-		{
-			title: 'lighting',
-			component: StripLightingSection,
-		},
-	];
+	/**
+	 * One section for a strip or a bulb; a laptop adds its zones, the only
+	 * light here that has several.
+	 */
+	protected readonly descriptor = computed(
+		(): PageBarDescriptor => [
+			{
+				title: 'lighting',
+				component: StripLightingSection,
+			},
+			...(this.device()?.kind === 'laptop'
+				? [{ title: 'zones', component: StripZonesSection }]
+				: []),
+		],
+	);
 
 	constructor() {
 		// Read, not awaited: the page renders the store's answer immediately

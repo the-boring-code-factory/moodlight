@@ -3,7 +3,8 @@
  *
  * The Rust side routes on the request's `type`: Razer capabilities go to the
  * platform backend (DBus or REST), `Twinkly*` ones go over HTTP to the strip,
- * `Wiz*` ones over UDP to the bulb.
+ * `Wiz*` ones over UDP to the bulb, `Alienware*` ones over USB to the
+ * machine's own lighting controller.
  * The caller names the device by `participant` and never learns which protocol
  * answered — see `src-tauri/src/capability.rs`, the other half of this file.
  */
@@ -41,7 +42,12 @@ export type CapabilityRequest =
 	// shown at the next On.
 	| { type: 'WizSetPower'; args: { on: boolean } }
 	| { type: 'WizSetColor'; args: { color: string } }
-	| { type: 'WizGetLighting' };
+	| { type: 'WizGetLighting' }
+	// The same three for an Alienware controller, plus its zones: a colour
+	// goes to the zones named, or to every zone when `zones` is absent.
+	| { type: 'AlienwareSetPower'; args: { on: boolean } }
+	| { type: 'AlienwareSetColor'; args: { color: string; zones?: string[] } }
+	| { type: 'AlienwareGetLighting' };
 
 /**
  * Every answer `run_capability` can give to the requests above. `Ok` is the
@@ -52,6 +58,14 @@ export type CapabilityResponse =
 	| { type: 'Ok' }
 	| {
 			type: 'Lighting';
-			/** `color` is `#rrggbb` — what `syn-color-picker` produces. */
-			value: { on: boolean; color: string };
+			/**
+			 * `color` is `#rrggbb` — what `syn-color-picker` produces. `zones`
+			 * comes from an Alienware controller only: each zone's colour, with
+			 * `color` the first zone's.
+			 */
+			value: {
+				on: boolean;
+				color: string;
+				zones?: { id: string; label: string; color: string }[];
+			};
 	  };

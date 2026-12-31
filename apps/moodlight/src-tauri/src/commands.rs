@@ -1,7 +1,7 @@
 use tauri::State;
 
 use crate::capability::{AnyCapabilityRequest, AnyCapabilityResponse};
-use crate::discovery::{TwinklyDevice, WizBulb};
+use crate::discovery::{AlienwareDevice, TwinklyDevice, WizBulb};
 use crate::razer::engine::ambience::Ambience;
 use crate::razer::engine::cadence::Cadence;
 use crate::razer::engine::composition::Composition;
@@ -38,6 +38,9 @@ pub async fn run_capability(
             state.strips().execute(&participant, request).await
         }
         AnyCapabilityRequest::Wiz(request) => state.bulbs().execute(&participant, request).await,
+        AnyCapabilityRequest::Alienware(request) => {
+            state.alienware().execute(&participant, request).await
+        }
     }
 }
 
@@ -165,6 +168,20 @@ pub async fn wiz_bulbs(state: State<'_, RazerState>) -> Result<Vec<WizBulb>, Bac
             Vec::new()
         });
     adopt_found(&state, found.iter().map(|bulb| &bulb.participant)).await;
+    Ok(found)
+}
+
+/// The Alienware lighting controllers of this machine.
+///
+/// No sweep and no poller, unlike the network: it reads sysfs, which takes
+/// microseconds, and a laptop's controller does not come and go. The
+/// dashboard asks whenever it looks for the others.
+#[tauri::command]
+pub async fn alienware_devices(
+    state: State<'_, RazerState>,
+) -> Result<Vec<AlienwareDevice>, BackendError> {
+    let found = crate::discovery::alienware_devices(state.alienware()).await;
+    adopt_found(&state, found.iter().map(|device| &device.participant)).await;
     Ok(found)
 }
 

@@ -57,6 +57,23 @@ export const baseProviders = [
 	}),
 ];
 
+/**
+ * The Alienware 18's zones, as `libs/alienware/src/model.rs` names them — the
+ * one machine with a known zone table so far.
+ */
+const ALIENWARE_18_ZONES = [
+	{ id: 'keyboard-left', label: 'Keyboard, left' },
+	{ id: 'keyboard-centre', label: 'Keyboard, centre' },
+	{ id: 'keyboard-right', label: 'Keyboard, right' },
+	{ id: 'numpad', label: 'Numpad' },
+	{ id: 'led-left', label: 'Left LED' },
+	{ id: 'led-right', label: 'Right LED' },
+	{ id: 'hood', label: 'Hood' },
+	{ id: 'alien-logo', label: 'Alien logo' },
+	{ id: 'wifi-led', label: 'Wi-Fi LED' },
+	{ id: 'power-button', label: 'Power button' },
+] as const;
+
 export function makeAppConfig(config: Config) {
 	const isTauri = (): boolean => !!(window as any).__TAURI_INTERNALS__;
 	const isTauriDetected = isTauri();
@@ -159,6 +176,17 @@ export function makeAppConfig(config: Config) {
 					},
 				],
 
+				// The laptop on the bench — an Alienware 18, with the ten zones
+				// its controller lit when each was blinked in turn.
+				alienware_devices: [
+					{
+						participant: 'alienware-0523',
+						name: 'Alienware 18',
+						product_id: '0523',
+						zones: [...ALIENWARE_18_ZONES],
+					},
+				],
+
 				// The browser has no network to watch; the switches still answer.
 				watch_twinkly: null,
 				watch_wiz: null,
@@ -234,11 +262,11 @@ export function makeAppConfig(config: Config) {
 				// The strip above, controllable: lit or dark, one static
 				// colour. Stateful for the same reason the groups are — the
 				// panel writes, then reads what it wrote.
-				...mockTwinkly([
-					'twinkly-1c9dc285dd79',
-					'wiz-a8bb50000001',
-					'wiz-a8bb50000002',
-				]),
+				...mockTwinkly(
+					['twinkly-1c9dc285dd79', 'wiz-a8bb50000001', 'wiz-a8bb50000002'],
+					undefined,
+					{ 'alienware-0523': ALIENWARE_18_ZONES },
+				),
 
 				// A show that can be arranged but never rotates: there is no
 				// desktop here and no clock worth running. The arrangement is

@@ -50,6 +50,13 @@ compilation. None of them is cached by Nx — it cannot see the Rust inputs.
   `256x256.png` instead.
 - **Paths in an overlay are relative to `src-tauri/`**, not to the overlay —
   hence `../../../installers/linux/…`.
+- **The Alienware udev rule ships with deb, rpm and both AUR packages, not
+  the AppImage.** `libs/alienware/udev/70-moodlight-alienware.rules` goes to
+  `/usr/lib/udev/rules.d/` through `bundle.linux.<format>.files` (and an
+  `install` line in `-git`; `-bin` unpacks the deb). An AppImage cannot write
+  outside itself: its users install the rule by hand. Either way it applies to
+  a controller from the next boot, or after
+  `udevadm trigger --action=change --subsystem-match=hidraw`.
 - **The `-bin` checksum is the release's `.deb`**, not your local one: the
   builds are not reproducible. `aur.yml` downloads it from the release;
   by hand, render with `render.sh --deb <the release's .deb>`.

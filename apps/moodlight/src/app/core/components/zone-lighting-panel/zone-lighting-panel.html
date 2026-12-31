@@ -1,0 +1,14 @@
+<syn-panel>
+  <h2>Zones</h2>
+
+  @for (zone of zones(); track zone.id) {
+    <syn-color-picker
+      [value]="zone.color"
+      (valueChange)="onColorChange(zone.id, $event)"
+    >
+      {{ zone.label }}
+    </syn-color-picker>
+  } @empty {
+    <p>No zones reported yet.</p>
+  }
+</syn-panel>

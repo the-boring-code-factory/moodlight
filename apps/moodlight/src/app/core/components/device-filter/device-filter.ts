@@ -17,7 +17,13 @@ import {
 } from '../../models/source';
 import { ApplicationStore } from '../../stores/application-store';
 
-const SOURCE_ORDER: readonly Source[] = ['chroma', 'twinkly', 'wiz', 'govee'];
+const SOURCE_ORDER: readonly Source[] = [
+	'chroma',
+	'twinkly',
+	'wiz',
+	'alienware',
+	'govee',
+];
 
 /**
  * The brands by name, short enough for a pill — named rather than drawn: with
@@ -28,6 +34,7 @@ const BRAND_NAMES: Record<Source, string> = {
 	chroma: 'Razer',
 	twinkly: 'Twinkly',
 	wiz: 'WiZ',
+	alienware: 'Alienware',
 	govee: 'Govee',
 };
 

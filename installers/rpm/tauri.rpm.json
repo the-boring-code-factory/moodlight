@@ -4,7 +4,10 @@
 		"linux": {
 			"rpm": {
 				"recommends": ["openrazer-daemon"],
-				"desktopTemplate": "../../../installers/linux/moodlight.desktop"
+				"desktopTemplate": "../../../installers/linux/moodlight.desktop",
+				"files": {
+					"/usr/lib/udev/rules.d/70-moodlight-alienware.rules": "../../../libs/alienware/udev/70-moodlight-alienware.rules"
+				}
 			}
 		}
 	}

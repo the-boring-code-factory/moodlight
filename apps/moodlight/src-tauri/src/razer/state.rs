@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 use tokio::sync::Mutex;
 
-use crate::capability::{Network, TwinklyPool, WizPool, TWINKLY_CATALOGUE, WIZ_CATALOGUE};
+use crate::capability::{
+    AlienwarePool, Network, TwinklyPool, WizPool, ALIENWARE_CATALOGUE, TWINKLY_CATALOGUE,
+    WIZ_CATALOGUE,
+};
 use crate::razer::engine::ambience::{Ambience, ColourSource, PaletteOrigin};
 use crate::razer::engine::cadence::Cadence;
 use crate::razer::engine::composition::Composition;
@@ -118,6 +121,11 @@ impl RazerState {
     /// The WiZ bulbs, for discovery to fill.
     pub fn bulbs(&self) -> &WizPool {
         &self.network.bulbs
+    }
+
+    /// The Alienware controllers, for discovery to fill.
+    pub fn alienware(&self) -> &AlienwarePool {
+        &self.network.alienware
     }
 
     /// The groups to start from, and whether they were **invented here** and
@@ -273,6 +281,14 @@ impl RazerState {
         // shape ahead of that refactor.
         // Checked the same way as a strip, so a bulb no sweep has seen is not
         // described as reachable.
+        if participant.starts_with("alienware-") {
+            self.network.alienware.device(participant).await?;
+            return Ok(ALIENWARE_CATALOGUE
+                .iter()
+                .map(|c| (*c).to_string())
+                .collect());
+        }
+
         if participant.starts_with("wiz-") {
             self.network.bulbs.device(participant).await?;
             return Ok(WIZ_CATALOGUE.iter().map(|c| (*c).to_string()).collect());
@@ -465,6 +481,10 @@ impl RazerState {
             } else if participant.starts_with("wiz-") {
                 if let Ok(bulb) = self.network.bulbs.device(participant).await {
                     let _ = bulb.set(wiz::Setting::Off).await;
+                }
+            } else if participant.starts_with("alienware-") {
+                if let Ok(controller) = self.network.alienware.device(participant).await {
+                    let _ = controller.switch_off().await;
                 }
             } else if let Ok(backend) = self.backend() {
                 let _ = backend.set_chroma_static(participant, 0, 0, 0).await;
