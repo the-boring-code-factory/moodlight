@@ -12,6 +12,7 @@ const LINKS = [
   { text: 'Screenshots', path: '/gallery' },
   { text: 'Devices', path: '/devices' },
   { text: 'Download', path: '/download' },
+  { text: "What's new", path: '/whats-new' },
 ];
 const here = (path: string) =>
   route.path.replace(/\.html$/, '') === withBase(path) ? 'page' : undefined;

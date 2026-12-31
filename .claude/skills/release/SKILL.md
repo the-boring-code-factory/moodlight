@@ -55,6 +55,31 @@ The generated notes list the merged PRs, grouped by label
 included. Write a **human summary at the top** — three to five lines of what
 changes for a user, in English — and have the maintainer read it.
 
+The website's What's new page (`apps/website/releases.data.mts`) shows that
+summary and nothing else, so its shape matters:
+
+```md
+## Moodlight 0.2.0 — Razer capabilities
+
+Three to five sentences, or a short list: what changes for someone using it.
+
+<!-- Release notes generated using configuration in .github/release.yml at v0.2.0 -->
+```
+
+- Everything above GitHub's generated part (the `<!-- Release notes
+generated` comment, `## What's Changed` or `**Full Changelog**`) is the
+  summary.
+- The first `## ` heading is dropped: the page already names the version.
+- Write what the reader can now do or use: a new device, a new setting, a
+  way to support the project. Leave out what they cannot act on — internal
+  names, a hidden feature, the website itself (they are reading it), build
+  tooling.
+- Plain Markdown: raw HTML is dropped. A release with no summary shows "No
+  summary was written for this version".
+
+The page is rebuilt when the release is published, since `website.yml` runs
+on `release: published`.
+
 🛑 **Editing a draft through the API publishes it** unless `draft` is sent
 again: `gh api -X PATCH repos/<repo>/releases/<id> -F body=@notes.md -F draft=true`.
 Without `draft=true`, v0.1.3 went public the moment its notes were saved.
