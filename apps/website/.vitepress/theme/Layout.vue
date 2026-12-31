@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { useData, useRoute, withBase } from 'vitepress';
+import { computed } from 'vue';
+import { useReveal } from './reveal';
 
 const { page, frontmatter } = useData();
 const route = useRoute();
+useReveal(
+  computed(() => Boolean(frontmatter.value['home'])),
+  computed(() => route.path),
+);
 const REPOSITORY = 'https://github.com/the-boring-code-factory/moodlight';
 // Where donations go. Also in .github/FUNDING.yml, which puts the same link
 // behind the repository's Sponsor button. Left empty, the icon is hidden.
