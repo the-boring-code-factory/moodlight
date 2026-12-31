@@ -71,6 +71,7 @@ export default defineConfig({
 						{ text: 'Open decisions', link: '/product/open-decisions' },
 						{ text: 'Plan and outcomes', link: '/product/plan' },
 						{ text: 'Execution plan', link: '/product/plan-execution' },
+						{ text: 'Razer device pages', link: '/product/device-pages' },
 						{ text: 'Core journeys', link: '/product/journeys' },
 						{ text: 'Tickets', link: '/product/tickets/' },
 					],
