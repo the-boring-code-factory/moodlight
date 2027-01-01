@@ -5,6 +5,7 @@ import {
 	blend,
 	Composition,
 	composeLayers,
+	coverOf,
 	everything,
 	type Layer,
 	leadOf,
@@ -37,6 +38,7 @@ const of = (layers: Layer[]): Composition => ({
 });
 
 const cells = (list: [number, number][]): Selection => ({
+	devices: {},
 	shapes: { '6x22': { kind: 'cells', cells: list } },
 	otherwise: false,
 });
@@ -109,6 +111,36 @@ describe('maskOf', () => {
 		);
 	});
 
+	it('takes a device named before its shape', () => {
+		// Two strips of one size: the left one lit whole, the right one on its
+		// first LED only, and any other strip on none of it.
+		const selection: Selection = {
+			devices: {
+				'twinkly-left': { kind: 'all' },
+				'twinkly-right': { kind: 'cells', cells: [[0, 0]] },
+			},
+			shapes: { '1x14': { kind: 'none' } },
+			otherwise: true,
+		};
+		expect(maskOf(selection, 1, 14, 'twinkly-left')).toEqual(
+			Array(14).fill(true),
+		);
+		const right = maskOf(selection, 1, 14, 'twinkly-right');
+		expect(right?.filter(Boolean)).toHaveLength(1);
+		expect(right?.[0]).toBe(true);
+		expect(maskOf(selection, 1, 14, 'twinkly-other')).toBeNull();
+		expect(maskOf(selection, 1, 14)).toBeNull();
+
+		// A device given nothing stays dark, whatever its shape would take.
+		const dark: Selection = {
+			devices: { 'twinkly-left': { kind: 'none' } },
+			shapes: {},
+			otherwise: true,
+		};
+		expect(maskOf(dark, 1, 14, 'twinkly-left')).toBeNull();
+		expect(maskOf(dark, 1, 14, 'twinkly-other')).toEqual(Array(14).fill(true));
+	});
+
 	it('ignores a cell outside the device', () => {
 		const mask = maskOf(
 			cells([
@@ -119,6 +151,54 @@ describe('maskOf', () => {
 			22,
 		);
 		expect(mask?.filter(Boolean)).toHaveLength(1);
+	});
+});
+
+describe('composeLayers, per device', () => {
+	it('draws two devices of one shape with their own layers', () => {
+		const only = (device: string): Selection => ({
+			devices: { [device]: { kind: 'all' } },
+			shapes: {},
+			otherwise: false,
+		});
+		const composition = of([
+			layer(RED, only('twinkly-left')),
+			layer(BLUE, only('twinkly-right')),
+		]);
+		const draw = (device: string) =>
+			composeLayers(composition, 1, 14, at(0), [], device)[0]?.[5];
+		expect(draw('twinkly-left')).toBe(RED);
+		expect(draw('twinkly-right')).toBe(BLUE);
+	});
+
+	it('keeps a mask as all, none, or its cells', () => {
+		expect(coverOf([true, true], 2)).toEqual({ kind: 'all' });
+		expect(coverOf([false, false], 2)).toEqual({ kind: 'none' });
+		expect(coverOf([false, true, true, false], 2)).toEqual({
+			kind: 'cells',
+			cells: [
+				[0, 1],
+				[1, 0],
+			],
+		});
+	});
+
+	it('reads a selection saved before devices were named', () => {
+		const parsed = safeParse(Composition, {
+			name: 'old',
+			layers: [
+				{
+					name: 'WASD',
+					visible: true,
+					opacity: 1,
+					selection: { shapes: { '6x22': { kind: 'all' } }, otherwise: false },
+					effects: [],
+				},
+			],
+		});
+		expect(
+			parsed.success && parsed.output.layers[0]?.selection.devices,
+		).toEqual({});
 	});
 });
 

@@ -385,7 +385,7 @@ impl Runner {
 
         match &mut self.surface {
             Surface::Painted(painter) => {
-                let frame = ambience.compose_with(painter.geometry(), tick, &presses);
+                let frame = ambience.compose_for(&self.serial, painter.geometry(), tick, &presses);
                 // A painted surface only exists where a backend did.
                 let backend = self.backend.as_deref().ok_or_else(|| {
                     BackendError::DaemonUnavailable("the daemon went away".into())
@@ -393,7 +393,9 @@ impl Runner {
                 painter.draw(backend, &frame).await?;
             }
             Surface::Approximated { showing } => {
-                let colour = ambience.compose_with(SINGLE, tick, &presses).average();
+                let colour = ambience
+                    .compose_for(&self.serial, SINGLE, tick, &presses)
+                    .average();
                 // Same idea as the dirty rows: an unchanged colour is a round
                 // trip that would tell the device what it already shows.
                 if *showing != Some(colour) {
@@ -407,7 +409,9 @@ impl Runner {
                 }
             }
             Surface::Lamp(bulb) => {
-                let colour = ambience.compose_with(SINGLE, tick, &presses).average();
+                let colour = ambience
+                    .compose_for(&self.serial, SINGLE, tick, &presses)
+                    .average();
                 let due = bulb.sent.map_or(true, |at| at.elapsed() > RESEND);
                 if bulb.showing != Some(colour) || due {
                     // Pushed, not awaited: a lost datagram is repaired by the
@@ -426,7 +430,7 @@ impl Runner {
                 }
             }
             Surface::Chassis(chassis) => {
-                let frame = ambience.compose_with(chassis.geometry, tick, &presses);
+                let frame = ambience.compose_for(&self.serial, chassis.geometry, tick, &presses);
                 let colours = chassis.colours(&frame);
                 if chassis.showing.as_ref() != Some(&colours) {
                     chassis.controller.show_zones(colours.clone()).await?;
@@ -434,7 +438,7 @@ impl Runner {
                 }
             }
             Surface::Streamed(strip) => {
-                let frame = ambience.compose_with(strip.geometry, tick, &presses);
+                let frame = ambience.compose_for(&self.serial, strip.geometry, tick, &presses);
 
                 // HTTP only every few seconds; the frames themselves are UDP.
                 if strip.asserted.map_or(true, |at| at.elapsed() > REASSERT_RT) {

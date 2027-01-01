@@ -38,6 +38,8 @@ export function mockGroups(
 	| 'set_group_members'
 	| 'set_group_ambience'
 	| 'set_group_composition'
+	| 'follow_composition'
+	| 'preview_composition'
 	| 'set_group_cadence'
 	| 'start_group'
 	| 'stop_group'
@@ -175,15 +177,30 @@ export function mockGroups(
 		},
 
 		// Editing the card's ambience goes back to one, as the backend does.
+		// Colours chosen on a card end any following, as in the backend.
 		set_group_ambience: ({ id, ambience }) =>
-			update(id, { ambience, composition: null }),
+			update(id, { ambience, composition: null, follows: null }),
 
 		// A copy; its lead speaks for the group.
 		set_group_composition: ({ id, composition }) =>
 			update(id, {
 				composition,
+				follows: null,
 				ambience: leadOf(composition) ?? find(id).ambience,
 			}),
+
+		// No library here — `mockStudio` keeps it — so only the name is
+		// recorded: what a card reads. The draft's preview has no hardware to
+		// light, and is only checked for groups that exist.
+		follow_composition: ({ ids, name }) => {
+			for (const id of ids) update(id, { follows: name });
+			return null;
+		},
+
+		preview_composition: ({ ids }) => {
+			for (const id of ids) find(id);
+			return null;
+		},
 
 		set_group_cadence: ({ id, cadence }) => update(id, { cadence }),
 

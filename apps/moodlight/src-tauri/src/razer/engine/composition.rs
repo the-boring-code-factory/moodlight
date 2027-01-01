@@ -57,7 +57,7 @@ impl Blend {
     }
 }
 
-/// What a layer covers on one shape of device.
+/// What a layer covers on one device, or one shape of device.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Cover {
@@ -70,14 +70,20 @@ pub enum Cover {
     },
 }
 
-/// Which LEDs a layer lands on, per device shape.
+/// Which LEDs a layer lands on: the device's own entry, by participant id,
+/// so two Twinklys of one size take different effects; then its shape's,
+/// which carries a selection to another device of that shape; then
+/// `otherwise`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Selection {
+    /// Keyed by participant — `twinkly-…`, a Razer serial.
+    #[serde(default)]
+    pub devices: BTreeMap<String, Cover>,
     /// Keyed by `Selection::shape` — `"6x22"`, `"1x14"`.
     #[serde(default)]
     pub shapes: BTreeMap<String, Cover>,
-    /// For a shape not listed: the whole device, or nothing of it.
+    /// For a device and a shape not listed: the whole device, or nothing of it.
     pub otherwise: bool,
 }
 
@@ -85,6 +91,7 @@ impl Selection {
     /// Every LED of every device.
     pub fn everything() -> Self {
         Self {
+            devices: BTreeMap::new(),
             shapes: BTreeMap::new(),
             otherwise: true,
         }
@@ -98,8 +105,15 @@ impl Selection {
     /// What it covers on a device of this shape, cell by cell, row by row.
     /// `None` when it covers nothing, so a layer can be skipped whole.
     pub fn mask(&self, geometry: Geometry) -> Option<Vec<bool>> {
+        self.mask_for(geometry, None)
+    }
+
+    /// The same, for one device: its own entry first, then its shape's.
+    pub fn mask_for(&self, geometry: Geometry, device: Option<&str>) -> Option<Vec<bool>> {
         let count = geometry.led_count();
-        let cover = self.shapes.get(&Self::shape(geometry));
+        let cover = device
+            .and_then(|device| self.devices.get(device))
+            .or_else(|| self.shapes.get(&Self::shape(geometry)));
         let mask = match cover {
             Some(Cover::All) => vec![true; count],
             Some(Cover::None) => return None,
@@ -214,12 +228,33 @@ impl Composition {
     /// The frame: layers bottom to top, each blended over what is beneath
     /// within its selection, at its opacity.
     pub fn compose_with(&self, geometry: Geometry, tick: Tick, presses: &[Press]) -> Frame {
+        self.compose_on(None, geometry, tick, presses)
+    }
+
+    /// The frame for one participant, whose own selections it takes.
+    pub fn compose_for(
+        &self,
+        device: &str,
+        geometry: Geometry,
+        tick: Tick,
+        presses: &[Press],
+    ) -> Frame {
+        self.compose_on(Some(device), geometry, tick, presses)
+    }
+
+    fn compose_on(
+        &self,
+        device: Option<&str>,
+        geometry: Geometry,
+        tick: Tick,
+        presses: &[Press],
+    ) -> Frame {
         let mut frame = Frame::black(geometry);
         for layer in self.layers.iter().filter(|layer| layer.visible) {
             if layer.effects.is_empty() || layer.opacity <= 0.0 {
                 continue;
             }
-            let Some(mask) = layer.selection.mask(geometry) else {
+            let Some(mask) = layer.selection.mask_for(geometry, device) else {
                 continue;
             };
 
@@ -308,6 +343,7 @@ mod tests {
 
     fn cells(cells: &[[u8; 2]]) -> Selection {
         Selection {
+            devices: BTreeMap::new(),
             shapes: BTreeMap::from([(
                 "6x22".to_string(),
                 Cover::Cells {
@@ -348,6 +384,62 @@ mod tests {
         assert_eq!(keys_only.mask(STRIP), None);
         keys_only.otherwise = true;
         assert_eq!(keys_only.mask(STRIP), Some(vec![true; 14]));
+    }
+
+    #[test]
+    fn a_device_named_takes_its_own_entry_before_its_shape() {
+        // Two strips of one size: the left one lit whole, the right one on
+        // its first LED only, and any other strip on none of it.
+        let mut selection = Selection {
+            devices: BTreeMap::from([
+                ("twinkly-left".to_string(), Cover::All),
+                (
+                    "twinkly-right".to_string(),
+                    Cover::Cells {
+                        cells: vec![[0, 0]],
+                    },
+                ),
+            ]),
+            shapes: BTreeMap::from([("1x14".to_string(), Cover::None)]),
+            otherwise: true,
+        };
+        assert_eq!(
+            selection.mask_for(STRIP, Some("twinkly-left")),
+            Some(vec![true; 14])
+        );
+        let right = selection.mask_for(STRIP, Some("twinkly-right")).unwrap();
+        assert_eq!(right.iter().filter(|cell| **cell).count(), 1);
+        assert!(right[0]);
+        assert_eq!(selection.mask_for(STRIP, Some("twinkly-other")), None);
+        assert_eq!(selection.mask(STRIP), None);
+
+        // A device given nothing stays dark, whatever its shape would take.
+        selection.shapes.clear();
+        selection
+            .devices
+            .insert("twinkly-left".to_string(), Cover::None);
+        assert_eq!(selection.mask_for(STRIP, Some("twinkly-left")), None);
+        assert_eq!(
+            selection.mask_for(STRIP, Some("twinkly-other")),
+            Some(vec![true; 14])
+        );
+    }
+
+    #[test]
+    fn two_devices_of_one_shape_draw_their_own_layers() {
+        let only = |device: &str| Selection {
+            devices: BTreeMap::from([(device.to_string(), Cover::All)]),
+            shapes: BTreeMap::new(),
+            otherwise: false,
+        };
+        let composition = of(vec![
+            layer(RED, only("twinkly-left")),
+            layer(BLUE, only("twinkly-right")),
+        ]);
+        let left = composition.compose_for("twinkly-left", STRIP, Tick::at(0.0), &[]);
+        let right = composition.compose_for("twinkly-right", STRIP, Tick::at(0.0), &[]);
+        assert_eq!(left.get(0, 5), RED);
+        assert_eq!(right.get(0, 5), BLUE);
     }
 
     #[test]
@@ -417,6 +509,7 @@ mod tests {
                 "blend": "lighter",
                 "opacity": 0.8,
                 "selection": {
+                    "devices": { "twinkly-left": { "kind": "all" } },
                     "shapes": { "6x22": { "kind": "cells", "cells": [[2, 3]] }, "1x14": { "kind": "all" } },
                     "otherwise": false
                 },
@@ -435,6 +528,10 @@ mod tests {
         assert_eq!(composition.tempo, Some(96.0));
         assert_eq!(composition.layers[0].blend, Blend::Lighter);
         assert_eq!(composition.layers[0].effects[0].beats, Some(2.0));
+        assert_eq!(
+            composition.layers[0].selection.devices.get("twinkly-left"),
+            Some(&Cover::All)
+        );
         let again: Composition =
             serde_json::from_str(&serde_json::to_string(&composition).unwrap()).unwrap();
         assert_eq!(again, composition);

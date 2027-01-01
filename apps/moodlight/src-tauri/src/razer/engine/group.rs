@@ -66,6 +66,15 @@ pub struct Group {
     /// Absent from every group saved before there was a studio.
     #[serde(default)]
     pub composition: Option<Composition>,
+    /// The studio's composition it follows, by name: saving that one again
+    /// gives it the new version. Ended by colours chosen anywhere else — a
+    /// card's, the show's — as following the show is.
+    #[serde(default)]
+    pub follows: Option<String>,
+    /// The studio's draft, drawn instead while it is being edited for this
+    /// group. Never saved: a restart, or leaving the studio, ends it.
+    #[serde(skip)]
+    pub preview: Option<Composition>,
     pub cadence: Cadence,
     /// Whether it should be drawing. Kept here rather than inferred from a
     /// running engine, so a group can be prepared and left off — an evening
@@ -76,8 +85,9 @@ pub struct Group {
 impl Group {
     /// What its engine draws: the composition, or the ambience as one.
     pub fn drawn(&self) -> Composition {
-        self.composition
+        self.preview
             .clone()
+            .or_else(|| self.composition.clone())
             .unwrap_or_else(|| Composition::single(self.ambience.clone()))
     }
 }
@@ -153,6 +163,8 @@ impl Conductor {
             members: participants,
             ambience,
             composition: None,
+            follows: None,
+            preview: None,
             cadence: Cadence::default(),
             started: true,
         });
@@ -225,6 +237,8 @@ impl Conductor {
             members,
             ambience,
             composition: None,
+            follows: None,
+            preview: None,
             cadence: Cadence::default(),
             started: false,
         });
@@ -267,6 +281,7 @@ impl Conductor {
         let group = self.group_mut(id);
         group.ambience = ambience;
         group.composition = None;
+        group.follows = None;
         self.push(id);
         Ok(())
     }
@@ -285,6 +300,53 @@ impl Conductor {
             group.ambience = lead.clone();
         }
         group.composition = Some(composition);
+        group.follows = None;
+        self.push(id);
+        Ok(())
+    }
+
+    /// Makes a group follow a composition of the studio's library: it draws
+    /// this version now, and the next one each time it is saved again.
+    pub fn follow(&mut self, id: GroupId, composition: Composition) -> Result<(), GroupError> {
+        self.require(id)?;
+        let group = self.group_mut(id);
+        if let Some(lead) = composition.lead() {
+            group.ambience = lead.clone();
+        }
+        group.follows = Some(composition.name.clone());
+        group.composition = Some(composition);
+        self.push(id);
+        Ok(())
+    }
+
+    /// The groups following the composition of this name.
+    pub fn followers(&self, name: &str) -> Vec<GroupId> {
+        self.groups
+            .iter()
+            .filter(|group| group.follows.as_deref() == Some(name))
+            .map(|group| group.id)
+            .collect()
+    }
+
+    /// Ends every following of a composition gone from the library: its
+    /// followers keep the last version they drew.
+    pub fn unfollow(&mut self, name: &str) {
+        for group in &mut self.groups {
+            if group.follows.as_deref() == Some(name) {
+                group.follows = None;
+            }
+        }
+    }
+
+    /// Draws the studio's draft on a group while it is edited — or, with
+    /// `None`, goes back to what the group shows.
+    pub fn preview(
+        &mut self,
+        id: GroupId,
+        composition: Option<Composition>,
+    ) -> Result<(), GroupError> {
+        self.require(id)?;
+        self.group_mut(id).preview = composition;
         self.push(id);
         Ok(())
     }
@@ -687,5 +749,86 @@ mod tests {
         let group: Group = serde_json::from_str(json).unwrap();
         assert_eq!(group.composition, None);
         assert_eq!(group.drawn(), Composition::single(group.ambience.clone()));
+    }
+
+    fn named(name: &str, colour: Rgb) -> Composition {
+        let mut composition = Composition::single(Ambience::still(colour));
+        composition.name = name.into();
+        composition
+    }
+
+    #[test]
+    fn a_group_follows_a_composition_until_a_card_recolours_it() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        let night = named("Night desk", Rgb::new(0, 0, 255));
+
+        conductor.follow(id, night.clone()).unwrap();
+        assert_eq!(conductor.followers("Night desk"), vec![id]);
+        assert_eq!(conductor.group(id).unwrap().drawn(), night);
+
+        conductor.set_ambience(id, red()).unwrap();
+        assert_eq!(conductor.group(id).unwrap().follows, None);
+        assert!(conductor.followers("Night desk").is_empty());
+    }
+
+    #[test]
+    fn a_copy_given_ends_the_following_too() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        conductor
+            .follow(id, named("Night desk", Rgb::BLACK))
+            .unwrap();
+
+        conductor
+            .set_composition(id, named("Other", Rgb::BLACK))
+            .unwrap();
+        assert_eq!(conductor.group(id).unwrap().follows, None);
+    }
+
+    #[test]
+    fn a_composition_removed_leaves_its_followers_their_last_version() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        let night = named("Night desk", Rgb::new(0, 0, 255));
+        conductor.follow(id, night.clone()).unwrap();
+
+        conductor.unfollow("Night desk");
+        let group = conductor.group(id).unwrap();
+        assert_eq!(group.follows, None);
+        assert_eq!(group.drawn(), night);
+    }
+
+    #[test]
+    fn a_preview_is_drawn_over_what_the_group_shows_and_never_saved() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        let draft = named("Draft", Rgb::new(0, 255, 0));
+
+        conductor.preview(id, Some(draft.clone())).unwrap();
+        let group = conductor.group(id).unwrap();
+        assert_eq!(group.drawn(), draft);
+        let saved = serde_json::to_value(group).unwrap();
+        assert!(
+            saved.get("preview").is_none(),
+            "never written to groups.json"
+        );
+
+        conductor.preview(id, None).unwrap();
+        assert_eq!(
+            conductor.group(id).unwrap().drawn(),
+            Composition::single(red())
+        );
+    }
+
+    #[test]
+    fn a_group_saved_before_following_follows_nothing() {
+        let json = r##"{"id":1,"name":"Desk","members":["kbd"],
+            "ambience":{"colour":{"type":"palette","colours":["#ff0000"],"turnsPerSecond":0,"repeats":0},
+                        "motion":{"type":"none"},"brightness":{"type":"fixed","level":1}},
+            "cadence":"normal","started":true}"##;
+        let group: Group = serde_json::from_str(json).unwrap();
+        assert_eq!(group.follows, None);
+        assert_eq!(group.preview, None);
     }
 }

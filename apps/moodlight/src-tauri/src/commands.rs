@@ -497,21 +497,81 @@ pub async fn compositions(
     Ok(library.list().await)
 }
 
-/// Saves a composition under its name, replacing one of the same name.
+/// Saves a composition under its name, replacing one of the same name — and
+/// gives the new version to every group following it.
 #[tauri::command]
 pub async fn save_composition(
     composition: Composition,
     library: State<'_, crate::studio::Library>,
+    state: State<'_, RazerState>,
 ) -> Result<(), String> {
-    library.save(composition).await
+    library.save(composition.clone()).await?;
+    state.refresh_followers(&composition).await;
+    Ok(())
 }
 
+/// Removes a composition from the library. The groups following it keep the
+/// last version they drew, and follow nothing.
 #[tauri::command]
 pub async fn remove_composition(
     name: String,
     library: State<'_, crate::studio::Library>,
+    state: State<'_, RazerState>,
 ) -> Result<(), String> {
-    library.remove(&name).await
+    library.remove(&name).await?;
+    state.unfollow(&name).await;
+    Ok(())
+}
+
+/// Makes these groups follow the library's composition of this name — as a
+/// group can follow the show — drawing it at once.
+///
+/// ⚠️ It ends their following the show, as other colours do: the next
+/// picture would otherwise paint over it.
+#[tauri::command]
+pub async fn follow_composition(
+    ids: Vec<GroupId>,
+    name: String,
+    library: State<'_, crate::studio::Library>,
+    state: State<'_, RazerState>,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    app: tauri::AppHandle,
+) -> Result<(), String> {
+    let composition = library
+        .list()
+        .await
+        .into_iter()
+        .find(|kept| kept.name == name)
+        .ok_or_else(|| format!("no composition called {name} in the library"))?;
+    let mut released = false;
+    for id in ids {
+        state
+            .follow_composition(id, composition.clone())
+            .await
+            .map_err(|error| error.to_string())?;
+        released |= service.release(id).await;
+    }
+    if released {
+        announce(&app, &service).await;
+    }
+    Ok(())
+}
+
+/// Draws the studio's draft on these groups while it is edited, or — with no
+/// composition — puts back what they show. Never saved.
+#[tauri::command]
+pub async fn preview_composition(
+    ids: Vec<GroupId>,
+    composition: Option<Composition>,
+    state: State<'_, RazerState>,
+) -> Result<(), String> {
+    for id in ids {
+        state
+            .preview_composition(id, composition.clone())
+            .await
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 /// Where each device stands on the studio's desk. A device absent from the

@@ -89,6 +89,22 @@
       <a routerLink="/backgrounds">the show</a> — choosing other colours stops
       that.
     </p>
+  } @else if (group().follows; as follows) {
+    <!--
+      As the show's, seen from the group: saving it again in the studio
+      reaches this group; other colours chosen below end it.
+    -->
+    <p class="group-card__follows">
+      ▶ Follows «{{ follows }}» from
+      @if (studioShown) {
+        <a routerLink="/studio" [queryParams]="{ group: group().id }"
+          >the studio</a
+        >
+      } @else {
+        the studio
+      }
+      — choosing other colours stops that.
+    </p>
   }
 
   <!--
