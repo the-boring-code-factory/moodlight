@@ -19,6 +19,17 @@
       background-color: var(--syn-surface-container);
     }
 
+    .desk-view__groups {
+      border: 1px solid
+        color-mix(in srgb, var(--syn-primary) 45%, var(--syn-surface-container));
+      background-color: var(--syn-surface-container);
+      color: var(--syn-primary);
+    }
+
+    .desk-view__groups syn-toggle-group {
+      border-color: transparent;
+    }
+
     .desk-view__section syn-button-group {
       background: none;
       border-color: transparent;

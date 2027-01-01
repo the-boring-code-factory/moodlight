@@ -1,4 +1,4 @@
-import { maskOf, type Selection, shapeOf } from '@moodlight/backend-api';
+import { maskOf, type Selection } from '@moodlight/backend-api';
 import { AVERAGED, type DeskLed } from './desk-drawing';
 import type { Placed } from './desk-layout';
 
@@ -8,8 +8,11 @@ export type Point = { x: number; y: number };
 /** One drawn LED, where it stands on the desk, and the cell it lights. */
 export type DeskCell = {
 	device: string;
-	/** The shape its selection is kept under (`"6x22"`), and its size. */
-	shape: string;
+	/** Its element name — `<device>/<element>` is its id (`desk-elements.ts`). */
+	element: string;
+	/** Its groups — `numpad`, `even` — to pick by name. */
+	groups: readonly string[];
+	/** The size of its device's matrix. */
 	rows: number;
 	columns: number;
 	row: number;
@@ -71,7 +74,8 @@ export function cellsOf(placed: readonly Placed[]): DeskCell[] {
 			.filter((led) => led.column !== AVERAGED)
 			.map((led) => ({
 				device: device.id,
-				shape: shapeOf(drawing.rows, drawing.columns),
+				element: led.element,
+				groups: led.groups ?? [],
 				rows: drawing.rows,
 				columns: drawing.columns,
 				row: led.row,
@@ -129,63 +133,87 @@ export function within(
 	return cells.filter((cell) => cell.points.some(test));
 }
 
-/** What a selection covers now, per shape on the desk, cell by cell. */
+/** What a selection covers now, per device on the desk, cell by cell. */
 export function masksOf(
 	selection: Selection | undefined,
 	cells: readonly DeskCell[],
 ): Map<string, { columns: number; mask: boolean[] }> {
 	const masks = new Map<string, { columns: number; mask: boolean[] }>();
-	for (const { shape, rows, columns } of cells) {
-		if (masks.has(shape)) continue;
+	for (const { device, rows, columns } of cells) {
+		if (masks.has(device)) continue;
 		const mask =
-			(selection && maskOf(selection, rows, columns)) ??
+			(selection && maskOf(selection, rows, columns, device)) ??
 			Array<boolean>(rows * columns).fill(false);
-		masks.set(shape, { columns, mask });
+		masks.set(device, { columns, mask });
 	}
 	return masks;
 }
 
 /**
  * The selection after a pick: the cells taken replace it, join it, or are
- * taken out of it. Answers only the shapes that change.
+ * taken out of it. Answers only the devices that change.
  *
- * ⚠️ Kept per **shape** (STU-3): taking a key on one keyboard takes it on
- * every keyboard of that shape, and replacing clears every shape on the desk
- * the pick did not reach.
+ * Kept per **device**: two Twinklys of one size are picked apart, and
+ * replacing clears every device on the desk the pick did not reach.
  */
 export function pick(
 	selection: Selection | undefined,
 	cells: readonly DeskCell[],
 	taken: readonly DeskCell[],
 	mode: Mode,
-): { shape: string; columns: number; mask: boolean[] }[] {
+): { device: string; columns: number; mask: boolean[] }[] {
 	const before = masksOf(selection, cells);
 	const after = new Map(
-		[...before].map(([shape, { columns, mask }]) => [
-			shape,
+		[...before].map(([device, { columns, mask }]) => [
+			device,
 			{ columns, mask: mode === 'replace' ? mask.map(() => false) : [...mask] },
 		]),
 	);
 	for (const cell of taken) {
-		const entry = after.get(cell.shape);
+		const entry = after.get(cell.device);
 		if (!entry) continue;
 		entry.mask[cell.row * cell.columns + cell.column] = mode !== 'subtract';
 	}
 	return [...after]
-		.filter(([shape, { mask }]) => {
-			const old = before.get(shape)?.mask ?? [];
+		.filter(([device, { mask }]) => {
+			const old = before.get(device)?.mask ?? [];
 			return mask.some((on, index) => on !== old[index]);
 		})
-		.map(([shape, { columns, mask }]) => ({ shape, columns, mask }));
+		.map(([device, { columns, mask }]) => ({ device, columns, mask }));
 }
 
 /** Whether one drawn LED is in the selection, for the desk to outline it. */
 export function isPicked(
 	masks: ReadonlyMap<string, { columns: number; mask: readonly boolean[] }>,
-	shape: string,
+	device: string,
 	led: DeskLed,
 ): boolean {
 	if (led.column === AVERAGED) return false;
-	const entry = masks.get(shape);
+	const entry = masks.get(device);
 	return !!entry?.mask[led.row * entry.columns + led.column];
+}
+
+/** The cells of a group, on every device that has it: `numpad`, `even`. */
+export const ofGroup = (
+	cells: readonly DeskCell[],
+	group: string,
+): DeskCell[] => cells.filter((cell) => cell.groups.includes(group));
+
+/**
+ * How many elements a selection covers on the desk. Two drawn LEDs lighting
+ * one cell — a headset's two cups — are one element.
+ */
+export function countPicked(
+	selection: Selection | undefined,
+	cells: readonly DeskCell[],
+): number {
+	const masks = masksOf(selection, cells);
+	const seen = new Set<string>();
+	for (const cell of cells) {
+		const entry = masks.get(cell.device);
+		if (entry?.mask[cell.row * cell.columns + cell.column]) {
+			seen.add(`${cell.device}/${cell.element}`);
+		}
+	}
+	return seen.size;
 }

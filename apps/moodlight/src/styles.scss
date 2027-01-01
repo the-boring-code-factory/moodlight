@@ -8,6 +8,8 @@
 @use '../src/app/domains/studio-page/_studio-page.theme.scss' as studio-page;
 @use '../src/app/domains/studio-page/stack-list/_stack-list.theme.scss' as
   stack-list;
+@use '../src/app/domains/studio-page/devices-panel/_devices-panel.theme.scss' as
+  devices-panel;
 @use '../src/app/domains/backgrounds-page/_backgrounds-page.theme.scss' as
   backgrounds-page;
 @use '../src/app/appbar/_appbar.theme.scss' as appbar;
@@ -116,6 +118,7 @@ $theme-dark: theme.create-theme-dark(
   @include dashboard.apply($theme-dark);
   @include studio-page.apply($theme-dark);
   @include stack-list.apply($theme-dark);
+  @include devices-panel.apply($theme-dark);
   @include backgrounds-page.apply($theme-dark);
   @include appbar.apply($theme-dark);
   @include pagebar.apply($theme-dark);
@@ -171,6 +174,61 @@ $theme-dark: theme.create-theme-dark(
   border-radius: 0.75rem;
   max-height: calc(100vh - 4rem);
   overflow: auto;
+}
+
+// The CDK's menus — on a device of the desk, on the desk, on a layer. They
+// open in the overlay, outside any component, so they are painted here, as
+// the dialog panel is: `.syn-menu` on the `cdkMenu`, `.syn-menu-item` on each
+// `cdkMenuItem`, `.syn-menu-key` for a shortcut or a sub-menu's arrow,
+// `.syn-menu-rule` between sections.
+.syn-menu {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 12rem;
+  padding: 4px;
+  border: 1px solid
+    color-mix(in srgb, var(--syn-primary) 45%, var(--syn-surface-container));
+  border-radius: 0.75rem;
+  background-color: var(--syn-surface-container);
+  color: var(--syn-on-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+.syn-menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:not([aria-disabled='true']),
+  &:focus-visible {
+    outline: none;
+    background-color: color-mix(in srgb, var(--syn-primary) 18%, transparent);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.syn-menu-key {
+  font: inherit;
+  font-size: 0.8em;
+  color: var(--syn-on-surface-variant);
+}
+
+.syn-menu-rule {
+  margin: 4px 0;
+  border: none;
+  border-top: 1px solid color-mix(in srgb, var(--syn-primary) 30%, transparent);
 }
 
 .cdk-overlay-dark-backdrop {

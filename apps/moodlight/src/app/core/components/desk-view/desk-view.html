@@ -16,16 +16,22 @@
     (pointerup)="onDeskUp($event)"
     (pointercancel)="onDeskUp()"
     (wheel)="onWheel($event)"
+    [cdkContextMenuTriggerFor]="deskMenu"
   >
     @for (each of drawn(); track each.device.id) {
       <g
         class="desk-view__device"
         [class.desk-view__device--beneath]="each.drawing.beneath"
         [class.desk-view__device--picking]="picking()"
+        [class.desk-view__device--ghost]="isGhost(each)"
         tabindex="0"
         role="group"
-        aria-roledescription="movable device"
+        [attr.aria-roledescription]="
+          isGhost(each) ? 'hidden device' : 'movable device'
+        "
         [attr.aria-label]="each.device.name"
+        [cdkContextMenuTriggerFor]="deviceMenu"
+        [cdkContextMenuTriggerData]="{ $implicit: each }"
         [attr.data-device]="each.device.id"
         [attr.transform]="transformOf(each)"
         (pointerdown)="onDeviceDown($event, each)"
@@ -36,7 +42,7 @@
           @if (led.round) {
             <ellipse
               class="desk-view__led"
-              [class.desk-view__led--picked]="picking() && pickedLed(each, led)"
+              [class.desk-view__led--picked]="pickedLed(each, led)"
               [attr.cx]="led.x + led.width / 2"
               [attr.cy]="led.y + led.height / 2"
               [attr.rx]="led.width / 2"
@@ -46,7 +52,7 @@
           } @else if (led.ring) {
             <rect
               class="desk-view__led desk-view__led--ring"
-              [class.desk-view__led--picked]="picking() && pickedLed(each, led)"
+              [class.desk-view__led--picked]="pickedLed(each, led)"
               [attr.x]="led.x + 3"
               [attr.y]="led.y + 3"
               [attr.width]="led.width - 6"
@@ -58,7 +64,7 @@
           } @else {
             <rect
               class="desk-view__led"
-              [class.desk-view__led--picked]="picking() && pickedLed(each, led)"
+              [class.desk-view__led--picked]="pickedLed(each, led)"
               [attr.x]="led.x"
               [attr.y]="led.y"
               [attr.width]="led.width"
@@ -79,7 +85,13 @@
       </g>
     } @empty {
       <text class="desk-view__empty" x="0" y="0" text-anchor="middle">
-        No device to light yet.
+        {{
+          allHidden()
+            ? 'Turn a group on to see its devices.'
+            : groupOptions().length
+              ? 'No device to light yet.'
+              : 'No device is in a group yet: make one on the dashboard.'
+        }}
       </text>
     }
     @if (marquee(); as drawing) {
@@ -130,6 +142,21 @@
       }
     }
   </svg>
+  <!--
+    The groups, over the desk's middle: a composition is given to a group, so
+    the desk shows the devices of the groups turned on here.
+  -->
+  @if (groupOptions().length) {
+    <div class="desk-view__groups">
+      <span class="desk-view__groups-label" aria-hidden="true">Groups</span>
+      <syn-toggle-group
+        ariaLabel="Groups shown on the desk"
+        [options]="groupOptions()"
+        [value]="shownGroups()"
+        (valueChange)="showGroups($event)"
+      ></syn-toggle-group>
+    </div>
+  }
   <!--
     A drawing program's bar, floating over the corner: the tools the page
     gives the desk, then the view's own actions — zoom, the whole desk, the
@@ -265,6 +292,121 @@
 </div>
 
 <!--
+  The menu on a device: a right click, or the Menu key or Shift+F10 on the
+  device that has focus. What is done to the device itself, as a CAD program
+  offers on an object.
+-->
+<ng-template #deviceMenu let-each>
+  <div class="syn-menu" cdkMenu [attr.aria-label]="each.device.name">
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="toggleHidden(each)"
+    >
+      {{ isGhost(each) ? 'Show' : 'Hide' }}
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="isolate(each)"
+    >
+      Show only this one
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!anyGhost()"
+      (cdkMenuItemTriggered)="showAll()"
+    >
+      Show all
+    </button>
+    <hr class="syn-menu-rule" role="separator" />
+    @for (way of pickModes; track way.mode) {
+      <button
+        class="syn-menu-item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="isGhost(each) || !selection()"
+        [cdkMenuTriggerFor]="groupMenu"
+        [cdkMenuTriggerData]="{ $implicit: each, mode: way.mode }"
+      >
+        {{ way.label }}
+        <span class="syn-menu-key" aria-hidden="true">›</span>
+      </button>
+    }
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="isGhost(each)"
+      (cdkMenuItemTriggered)="turn(each)"
+    >
+      Turn 15°
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="resetPlace(each)"
+    >
+      Restore initial position
+    </button>
+  </div>
+</ng-template>
+
+<!--
+  A device's own groups, to pick: offered by what the device is — rows and
+  the numpad on a keyboard, even and odd LEDs on a string.
+-->
+<ng-template #groupMenu let-each let-mode="mode">
+  <div class="syn-menu" cdkMenu [attr.aria-label]="each.device.name">
+    @for (choice of groupsOn(each); track choice.group) {
+      <button
+        class="syn-menu-item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="pickOn(each, choice.group, mode)"
+      >
+        {{ choice.label }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<!--
+  The menu on the empty desk: what is done to the whole selection, and to the
+  view. A device's own menu wins over it on the device.
+-->
+<ng-template #deskMenu>
+  <div class="syn-menu" cdkMenu aria-label="The desk">
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!selection()"
+      (cdkMenuItemTriggered)="selectAll()"
+    >
+      Select all <kbd class="syn-menu-key">Ctrl+A</kbd>
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!selection()"
+      (cdkMenuItemTriggered)="selectNone()"
+    >
+      Select none <kbd class="syn-menu-key">Ctrl+Shift+A</kbd>
+    </button>
+    <hr class="syn-menu-rule" role="separator" />
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!anyGhost()"
+      (cdkMenuItemTriggered)="showAll()"
+    >
+      Show all
+    </button>
+    <button class="syn-menu-item" cdkMenuItem (cdkMenuItemTriggered)="fit()">
+      Whole desk <kbd class="syn-menu-key">0</kbd>
+    </button>
+  </div>
+</ng-template>
+
+<!--
   Read out with the desk rather than shown: the walkthrough (#182) is where
   the interface presents itself.
 -->
@@ -272,7 +414,9 @@
   Drag a device to move it, or the empty desk to look around; the wheel zooms, +
   and − too, 0 shows the whole desk. With a selection tool, press an LED, a
   device, or draw round them; Shift adds, Alt takes away. From the keyboard: Tab
-  to a device, the arrows move it (Shift for a millimetre), R turns it.
+  to a device, the arrows move it (Shift for a millimetre), R turns it. The menu
+  key, or a right click, offers to hide a device, show only it, or select its
+  elements.
 </p>
 <p class="desk-view__status cdk-visually-hidden" role="status">
   {{ status() }}

@@ -26,6 +26,14 @@ export type DeskLed = {
 	ring?: boolean;
 	/** The key or zone it is, when it has a name. */
 	label?: string;
+	/**
+	 * Its element name, unique on the device and the same from one model to
+	 * the next where the hardware is the same — `Numpad7`, `led-3`,
+	 * `right-side-2`. `<device>/<element>` is its id (`desk-elements.ts`).
+	 */
+	element: string;
+	/** The groups it belongs to — `numpad`, `row-3`, `even` — for picking by name. */
+	groups?: readonly string[];
 };
 
 export type Drawing = {
@@ -72,6 +80,18 @@ const KEYBOARD_MARGIN = 14;
 /** The function row stands half a key above the others. */
 const FUNCTION_ROW_GAP = 0.5;
 
+/** The groups a key belongs to, by its code and its matrix row. */
+function keyGroups(code: string, row: number): string[] {
+	const groups = [`row-${row + 1}`];
+	if (code.startsWith('Numpad') || code === 'NumLock') groups.push('numpad');
+	else if (code.startsWith('Arrow')) groups.push('arrows');
+	else if (code.startsWith('Key')) groups.push('letters');
+	else if (code.startsWith('Digit')) groups.push('digits');
+	else if (/^F\d+$/.test(code)) groups.push('function-keys');
+	if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(code)) groups.push('wasd');
+	return groups;
+}
+
 /**
  * A full-size keyboard, from its key layout: each cap where it sits, lit by
  * the cell its key has in the 6×22 matrix (`key-matrix.ts`).
@@ -98,6 +118,8 @@ function keyboard(): Drawing {
 					width: width * UNIT - CAP_GAP,
 					height: UNIT - CAP_GAP,
 					label: keyName(cell.code),
+					element: cell.code,
+					groups: keyGroups(cell.code, place[0]),
 				});
 			}
 			along += width;
@@ -131,6 +153,8 @@ function keypad(): Drawing {
 			leds.push({
 				row,
 				column,
+				element: `key-${row * 5 + column + 1}`,
+				groups: [`row-${row + 1}`],
 				x: 14 + column * pitch,
 				y: 14 + row * pitch + (column === 2 ? -4 : 0),
 				width: cap,
@@ -143,6 +167,8 @@ function keypad(): Drawing {
 		leds.push({
 			row,
 			column: 5,
+			element: `thumb-${row + 1}`,
+			groups: ['thumb'],
 			x: 122,
 			y: 70 + row * 14,
 			width: 14,
@@ -173,7 +199,16 @@ function mouse(): Drawing {
 	const width = 68;
 	const height = 124;
 	const leds: DeskLed[] = [
-		{ row: 0, column: 0, x: 30, y: 16, width: 8, height: 18, label: 'Wheel' },
+		{
+			row: 0,
+			column: 0,
+			x: 30,
+			y: 16,
+			width: 8,
+			height: 18,
+			label: 'Wheel',
+			element: 'wheel',
+		},
 		{
 			row: 0,
 			column: 1,
@@ -183,12 +218,31 @@ function mouse(): Drawing {
 			height: 20,
 			round: true,
 			label: 'Logo',
+			element: 'logo',
 		},
 	];
 	for (let index = 0; index < 6; index++) {
 		const y = 34 + index * 12;
-		leds.push({ row: 0, column: 2 + index, x: 3, y, width: 5, height: 9 });
-		leds.push({ row: 0, column: 8 + index, x: 60, y, width: 5, height: 9 });
+		leds.push({
+			row: 0,
+			column: 2 + index,
+			x: 3,
+			y,
+			width: 5,
+			height: 9,
+			element: `left-side-${index + 1}`,
+			groups: ['left-side'],
+		});
+		leds.push({
+			row: 0,
+			column: 8 + index,
+			x: 60,
+			y,
+			width: 5,
+			height: 9,
+			element: `right-side-${index + 1}`,
+			groups: ['right-side'],
+		});
 	}
 	return {
 		width,
@@ -211,7 +265,18 @@ function mousemat(): Drawing {
 		outline: roundedRect(0, 0, width, height, 12),
 		rows: 1,
 		columns: 1,
-		leds: [{ row: 0, column: 0, x: 0, y: 0, width, height, ring: true }],
+		leds: [
+			{
+				row: 0,
+				column: 0,
+				x: 0,
+				y: 0,
+				width,
+				height,
+				ring: true,
+				element: 'edge',
+			},
+		],
 		beneath: true,
 	};
 }
@@ -240,6 +305,9 @@ function strip(lights: number): Drawing {
 		leds.push({
 			row: 0,
 			column: index,
+			// Counted from one, as the lights on a string are.
+			element: `led-${index + 1}`,
+			groups: [(index + 1) % 2 === 0 ? 'even' : 'odd'],
 			x: 6 + along * GARLAND_PITCH + 4,
 			y: 6 + line * GARLAND_PITCH + 4,
 			width: 10,
@@ -271,7 +339,16 @@ function bulb(): Drawing {
 		rows: 1,
 		columns: 1,
 		leds: [
-			{ row: 0, column: 0, x: 9, y: 9, width: 44, height: 44, round: true },
+			{
+				row: 0,
+				column: 0,
+				x: 9,
+				y: 9,
+				width: 44,
+				height: 44,
+				round: true,
+				element: 'bulb',
+			},
 		],
 	};
 }
@@ -283,7 +360,10 @@ function bulb(): Drawing {
  * zones without one take the frame's average, as the engine does.
  */
 const ALIENWARE_18_ZONES: Readonly<
-	Record<string, Omit<DeskLed, 'row' | 'column'> & { column?: number }>
+	Record<
+		string,
+		Omit<DeskLed, 'row' | 'column' | 'element'> & { column?: number }
+	>
 > = {
 	hood: { x: 136, y: 18, width: 160, height: 8 },
 	'alien-logo': { x: 204, y: 62, width: 24, height: 24, round: true },
@@ -311,6 +391,12 @@ function laptop(): Drawing {
 			column: column ?? AVERAGED,
 			...shape,
 			label,
+			element: label,
+			groups: label.startsWith('keyboard-')
+				? ['keyboard']
+				: label === 'numpad'
+					? ['keyboard', 'numpad']
+					: undefined,
 		}),
 	);
 	return {
@@ -338,8 +424,26 @@ function headset(): Drawing {
 		rows: 1,
 		columns: 1,
 		leds: [
-			{ row: 0, column: 0, x: 4, y: 110, width: 50, height: 86, round: true },
-			{ row: 0, column: 0, x: 136, y: 110, width: 50, height: 86, round: true },
+			{
+				row: 0,
+				column: 0,
+				x: 4,
+				y: 110,
+				width: 50,
+				height: 86,
+				round: true,
+				element: 'cups',
+			},
+			{
+				row: 0,
+				column: 0,
+				x: 136,
+				y: 110,
+				width: 50,
+				height: 86,
+				round: true,
+				element: 'cups',
+			},
 		],
 	};
 }
@@ -353,7 +457,16 @@ function box(): Drawing {
 		rows: 1,
 		columns: 1,
 		leds: [
-			{ row: 0, column: 0, x: 10, y: 10, width: 90, height: 90, ring: true },
+			{
+				row: 0,
+				column: 0,
+				x: 10,
+				y: 10,
+				width: 90,
+				height: 90,
+				ring: true,
+				element: 'light',
+			},
 		],
 	};
 }

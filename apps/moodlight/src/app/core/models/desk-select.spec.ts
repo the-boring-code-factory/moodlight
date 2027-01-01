@@ -31,6 +31,13 @@ const device = (kind: Device['kind'], id: string, name = id): Device => ({
 	visual: '',
 });
 
+/** A string's drawing: one is always made for a strip. */
+const strip = (each: Device) => {
+	const drawing = drawingOf({ ...each, lights: 20 });
+	if (!drawing) throw new Error('a strip is always drawn');
+	return drawing;
+};
+
 const placed = (rotation = 0) =>
 	arrange(
 		[
@@ -44,7 +51,7 @@ const placed = (rotation = 0) =>
 		[{ participant: 'kbd', x: 0, y: 0, rotation }],
 	);
 
-const nothing: Selection = { shapes: {}, otherwise: false };
+const nothing: Selection = { devices: {}, shapes: {}, otherwise: false };
 
 describe('desk geometry', () => {
 	it('turns a point onto the desk and back', () => {
@@ -91,10 +98,10 @@ describe('picking', () => {
 		);
 		const changes = pick(everything(), cells, taken, 'replace');
 
-		const board = changes.find(({ shape }) => shape === '6x22');
+		const board = changes.find(({ device }) => device === 'kbd');
 		expect(board?.mask.filter(Boolean).length).toBe(taken.length);
-		// Replacing clears the other shapes on the desk.
-		const mouse = changes.find(({ shape }) => shape === '1x14');
+		// Replacing clears the other devices on the desk.
+		const mouse = changes.find(({ device }) => device === 'mouse');
 		expect(mouse?.mask.some(Boolean)).toBe(false);
 	});
 
@@ -105,14 +112,34 @@ describe('picking', () => {
 		);
 		const added = pick(nothing, cells, wheel, 'add');
 		expect(added).toHaveLength(1);
-		expect(added[0]).toMatchObject({ shape: '1x14' });
+		expect(added[0]).toMatchObject({ device: 'mouse' });
 		expect(added[0]?.mask.filter(Boolean)).toHaveLength(1);
 
 		const all = pick(everything(), cells, wheel, 'subtract');
-		const mouse = all.find(({ shape }) => shape === '1x14');
+		const mouse = all.find(({ device }) => device === 'mouse');
 		expect(mouse?.mask.filter(Boolean)).toHaveLength(13);
 		// Adding what is already there changes nothing.
 		expect(pick(everything(), cells, wheel, 'add')).toEqual([]);
+	});
+
+	it('picks two devices of one size apart', () => {
+		const strings = arrange(
+			[device('strip', 'twinkly-left'), device('strip', 'twinkly-right')].map(
+				(each) => ({ device: each, drawing: strip(each) }),
+			),
+			[],
+		);
+		const cells = cellsOf(strings);
+		const first = cells.filter(
+			(cell) => cell.device === 'twinkly-left' && cell.element === 'led-1',
+		);
+
+		const changes = pick(nothing, cells, first, 'add');
+
+		expect(changes).toEqual([
+			expect.objectContaining({ device: 'twinkly-left' }),
+		]);
+		expect(changes[0]?.mask.filter(Boolean)).toHaveLength(1);
 	});
 
 	it('finds a turned device’s keys where they now stand', () => {

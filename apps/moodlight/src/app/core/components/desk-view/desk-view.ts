@@ -13,14 +13,26 @@ import {
 	viewChild,
 } from '@angular/core';
 import {
+	CdkContextMenuTrigger,
+	CdkMenu,
+	CdkMenuItem,
+	CdkMenuTrigger,
+} from '@angular/cdk/menu';
+import {
 	at,
 	type Composition,
 	composeLayers,
 	type Selection,
-	shapeOf,
 } from '@moodlight/backend-api';
-import { Button, ButtonGroup, type ButtonGroupOption } from '@moodlight/ui';
+import {
+	Button,
+	ButtonGroup,
+	type ButtonGroupOption,
+	ToggleGroup,
+	type ToggleGroupOption,
+} from '@moodlight/ui';
 import { AVERAGED, type DeskLed } from '../../models/desk-drawing';
+import { byGroupOrder, groupName } from '../../models/desk-elements';
 import { bounds, type Placed } from '../../models/desk-layout';
 import {
 	cellsOf,
@@ -112,8 +124,8 @@ const PICKING: ReadonlySet<DeskTool> = new Set([
 	'lasso',
 ]);
 
-/** A change to the selection, for one shape: what it now covers. */
-export type CoverChange = { shape: string; columns: number; mask: boolean[] };
+/** A change to the selection, for one device: what it now covers. */
+export type CoverChange = { device: string; columns: number; mask: boolean[] };
 
 /** Shift adds to the selection, Alt takes away: an image editor's keys. */
 const modeOf = (event: { shiftKey: boolean; altKey: boolean }): Mode =>
@@ -155,8 +167,9 @@ function average(frame: readonly (readonly string[])[]): string {
 }
 
 /**
- * The studio's desk: every device, drawn where it stands, lit by the
- * composition being built.
+ * The studio's desk: the devices of the groups turned on in the bar over
+ * it, drawn where they stand, lit by the composition being built. A device
+ * in no group is not drawn: nothing could take what is composed on it.
  *
  * Each device is lit **as the engine lights it today**, device by device, on
  * its own matrix: the picture across the whole desk comes with STU-13.
@@ -169,7 +182,15 @@ function average(frame: readonly (readonly string[])[]): string {
 	selector: 'desk-view',
 	templateUrl: './desk-view.html',
 	styleUrl: './desk-view.scss',
-	imports: [Button, ButtonGroup],
+	imports: [
+		Button,
+		ButtonGroup,
+		CdkContextMenuTrigger,
+		CdkMenu,
+		CdkMenuItem,
+		CdkMenuTrigger,
+		ToggleGroup,
+	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
 		class: 'desk-view',
@@ -185,7 +206,7 @@ export class DeskView {
 	readonly tool = model<DeskTool>('move');
 	/** The selection being edited — the current layer's. Outlined on the desk. */
 	readonly selection = input<Selection | undefined>(undefined);
-	/** A pick changed the selection, shape by shape. */
+	/** A pick changed the selection, device by device. */
 	readonly cover = output<CoverChange[]>();
 	/** A still frame at this many seconds, for stories and tests. */
 	readonly frozenAt = input<number | undefined>(undefined);
@@ -200,7 +221,7 @@ export class DeskView {
 
 	protected readonly placed = computed<Placed[]>(() => {
 		const dragging = this.#dragging();
-		return this.#desk.placed().map((each) =>
+		return this.#desk.shown().map((each) =>
 			dragging && each.device.id === dragging.id
 				? {
 						...each,
@@ -217,10 +238,23 @@ export class DeskView {
 		),
 	);
 
-	/** Chosen by the user; until then, the whole desk. */
+	/** The devices hidden: drawn as ghosts, never framed, picked or moved. */
+	protected readonly ghosts = computed(() => new Set(this.#desk.ghosts()));
+	protected isGhost({ device }: Placed): boolean {
+		return this.ghosts().has(device.id);
+	}
+
+	/**
+	 * Chosen by the user; until then, the whole desk — what is not hidden,
+	 * or every device when all are.
+	 */
 	readonly #chosenView = signal<View | null>(null);
 	protected readonly view = computed<View>(
-		() => this.#chosenView() ?? bounds(this.#desk.placed()),
+		() =>
+			this.#chosenView() ??
+			bounds(
+				this.#desk.visible().length ? this.#desk.visible() : this.#desk.shown(),
+			),
 	);
 	protected readonly viewBox = computed(() => {
 		const { x, y, width, height } = this.view();
@@ -245,6 +279,8 @@ export class DeskView {
 				drawing.rows,
 				drawing.columns,
 				tick,
+				[],
+				device.id,
 			);
 			const mean = drawing.leds.some((led) => led.column === AVERAGED)
 				? average(frame)
@@ -263,21 +299,44 @@ export class DeskView {
 
 	protected readonly status = signal('');
 
+	// ── the groups shown ─────────────────────────────────────────────────
+
+	/** The bar over the desk: a group per button, its devices in the tooltip. */
+	protected readonly groupOptions = computed<ToggleGroupOption[]>(() => {
+		const names = new Map(
+			this.#desk.placed().map(({ device }) => [device.id, device.name]),
+		);
+		return this.#desk.groups().map(({ id, name, members }) => ({
+			value: String(id),
+			label: name,
+			hint: `${name}: ${members.map((one) => names.get(one) ?? one).join(', ')}`,
+		}));
+	});
+	protected readonly shownGroups = computed(() =>
+		this.#desk.shownGroups().map(String),
+	);
+	/** Groups exist, and every one is turned off. */
+	protected readonly allHidden = computed(
+		() => this.#desk.groups().length > 0 && this.shownGroups().length === 0,
+	);
+
+	protected showGroups(values: readonly string[]): void {
+		this.#desk.showGroups(values.map(Number));
+		// The whole desk again: what is shown changed size.
+		this.#chosenView.set(null);
+	}
+
 	protected readonly picking = computed(() => PICKING.has(this.tool()));
 
-	readonly #cells = computed(() => cellsOf(this.#desk.placed()));
+	readonly #cells = computed(() => cellsOf(this.#desk.visible()));
 
-	/** What the selection covers, per shape: what the desk outlines. */
+	/** What the selection covers, per device: what the desk outlines. */
 	protected readonly masks = computed(() =>
 		masksOf(this.selection(), this.#cells()),
 	);
 
 	protected pickedLed(each: Placed, led: DeskLed): boolean {
-		return isPicked(
-			this.masks(),
-			shapeOf(each.drawing.rows, each.drawing.columns),
-			led,
-		);
+		return isPicked(this.masks(), each.device.id, led);
 	}
 
 	/** The shape being drawn by a selection tool, in desk millimetres. */
@@ -305,6 +364,7 @@ export class DeskView {
 		const cells = this.#cells();
 		// The topmost first: the mat is drawn beneath the rest.
 		for (const each of [...this.drawn()].reverse()) {
+			if (this.isGhost(each)) continue;
 			const local = toLocal(each, point);
 			const { drawing, device } = each;
 			const led = drawing.leds.find(
@@ -567,6 +627,8 @@ export class DeskView {
 		// Only the move tool moves a device. With the hand it is part of the
 		// view, and a selection tool picks it: the desk handles both.
 		if (event.button !== 0 || this.tool() !== 'move') return;
+		// A ghost stays put: the drag pans the desk under it instead.
+		if (this.#desk.ghosts().includes(device.id)) return;
 		event.stopPropagation();
 		const at = this.#toDesk(event);
 		if (!at) return;
@@ -601,6 +663,7 @@ export class DeskView {
 		event: KeyboardEvent,
 		{ device, placement }: Placed,
 	): void {
+		if (this.#desk.ghosts().includes(device.id)) return;
 		const step = event.shiftKey ? 1 : STEP;
 		const moves: Record<string, [number, number]> = {
 			ArrowLeft: [-step, 0],
@@ -625,6 +688,113 @@ export class DeskView {
 			this.status.set(
 				`${device.name} turned to ${((rotation % 360) + 360) % 360}°.`,
 			);
+		}
+	}
+
+	// ── the menu on a device ─────────────────────────────────────────────
+
+	protected readonly anyGhost = computed(() =>
+		this.#desk.shown().some(({ device }) => this.ghosts().has(device.id)),
+	);
+
+	protected toggleHidden(each: Placed): void {
+		const hide = !this.isGhost(each);
+		this.#desk.setHidden([each.device.id], hide);
+		this.status.set(`${each.device.name} ${hide ? 'hidden' : 'shown'}.`);
+	}
+
+	protected isolate(each: Placed): void {
+		this.#desk.isolate(each.device.id);
+		this.status.set(`Only ${each.device.name} is shown.`);
+	}
+
+	protected showAll(): void {
+		this.#desk.setHidden(
+			this.#desk.shown().map(({ device }) => device.id),
+			false,
+		);
+		this.status.set('Every device is shown.');
+	}
+
+	/**
+	 * Every element shown, for the current layer: a right click on the empty
+	 * desk, or Ctrl+A. Hidden devices are left as they were.
+	 */
+	selectAll(): void {
+		if (!this.selection()) return;
+		this.#emit(this.#cells(), 'replace');
+		this.status.set('Every element shown is selected.');
+	}
+
+	/** Nothing shown, for the current layer: the desk's menu, or Ctrl+Shift+A. */
+	selectNone(): void {
+		if (!this.selection()) return;
+		this.#emit([], 'replace');
+		this.status.set('Nothing shown is selected.');
+	}
+
+	/**
+	 * How a device's menu picks. Always onto what is already selected: a
+	 * layer is built device by device, and a pick that replaced the rest
+	 * would undo the last one. Select all and Select none, on the empty desk,
+	 * are the ways to start again.
+	 */
+	protected readonly pickModes: readonly { mode: Mode; label: string }[] = [
+		{ mode: 'add', label: 'Select' },
+		{ mode: 'subtract', label: 'Remove from selection' },
+	];
+
+	/**
+	 * What a device's menu offers to pick: all of it, then its own groups —
+	 * rows and the numpad on a keyboard, even and odd LEDs on a string.
+	 */
+	protected groupsOn(each: Placed): { group: string | null; label: string }[] {
+		const groups = new Set(
+			this.#cells()
+				.filter((cell) => cell.device === each.device.id)
+				.flatMap((cell) => cell.groups),
+		);
+		return [
+			{ group: null, label: 'Every element' },
+			...[...groups]
+				.sort(byGroupOrder)
+				.map((group) => ({ group, label: groupName(group) })),
+		];
+	}
+
+	/** One of the device's groups, or all of it, picked for the current layer. */
+	protected pickOn(each: Placed, group: string | null, mode: Mode): void {
+		this.#emit(
+			this.#cells().filter(
+				(cell) =>
+					cell.device === each.device.id &&
+					(group === null || cell.groups.includes(group)),
+			),
+			mode,
+		);
+		const what = group === null ? 'every element' : groupName(group);
+		this.status.set(
+			`${each.device.name}: ${what} ${
+				mode === 'replace'
+					? 'selected'
+					: mode === 'add'
+						? 'added to the selection'
+						: 'taken from the selection'
+			}.`,
+		);
+	}
+
+	protected turn({ device, placement }: Placed): void {
+		const rotation = placement.rotation + TURN;
+		void this.#desk.place(device.id, placement.x, placement.y, rotation);
+		this.status.set(
+			`${device.name} turned to ${((rotation % 360) + 360) % 360}°.`,
+		);
+	}
+
+	protected async resetPlace({ device }: Placed): Promise<void> {
+		if (await this.#desk.resetPlace(device.id)) {
+			this.status.set(`${device.name} is back in its initial position.`);
 		}
 	}
 
