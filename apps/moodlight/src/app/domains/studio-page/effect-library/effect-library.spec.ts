@@ -125,9 +125,7 @@ describe('EffectLibrary', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 		await settle();
 		const confirm = screen.getByRole('group', { name: 'Delete Night desk?' });
-		expect(confirm).toHaveTextContent(
-			'Desk keeps what it draws, and follows nothing.',
-		);
+		expect(confirm).toHaveTextContent('Desk will follow Dawn.');
 		expect(removed).toEqual([]);
 
 		fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));

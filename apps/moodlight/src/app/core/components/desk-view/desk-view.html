@@ -87,7 +87,9 @@
       <text class="desk-view__empty" x="0" y="0" text-anchor="middle">
         {{
           allHidden()
-            ? 'Turn a group on to see its devices.'
+            ? composing()
+              ? 'No group follows this effect: turn one on to light it.'
+              : 'Turn a group on to see its devices.'
             : groupOptions().length
               ? 'No device to light yet.'
               : 'No device is in a group yet: make one on the dashboard.'

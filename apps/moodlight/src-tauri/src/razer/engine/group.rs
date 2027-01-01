@@ -312,6 +312,15 @@ impl Conductor {
         Ok(())
     }
 
+    /// Ends one group's following of a studio composition — it joined the
+    /// show, say. It keeps what it draws; saving the composition again no
+    /// longer reaches it. Nothing to do for a group following nothing.
+    pub fn stop_following(&mut self, id: GroupId) {
+        if let Some(group) = self.groups.iter_mut().find(|group| group.id == id) {
+            group.follows = None;
+        }
+    }
+
     /// The groups following the composition of this id.
     pub fn followers(&self, composition: &str) -> Vec<GroupId> {
         self.groups
@@ -753,6 +762,18 @@ mod tests {
             conductor.group(id).unwrap().follows.as_deref(),
             Some("a1b2")
         );
+    }
+
+    #[test]
+    fn a_group_that_stops_following_keeps_what_it_draws() {
+        let mut conductor = Conductor::default();
+        let id = conductor.create("Desk", ids(&["kbd"]), red()).unwrap();
+        let night = named("Night desk", Rgb::new(0, 0, 255));
+        conductor.follow(id, night.clone()).unwrap();
+
+        conductor.stop_following(id);
+        assert!(conductor.followers(&night.id).is_empty());
+        assert_eq!(conductor.group(id).unwrap().drawn(), night);
     }
 
     #[test]

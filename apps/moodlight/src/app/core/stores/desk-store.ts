@@ -16,6 +16,7 @@ import { drawingOf } from '../models/desk-drawing';
 import { readDeskHidden, writeDeskHidden } from '../models/desk-hidden';
 import { arrange, type Placed } from '../models/desk-layout';
 import { ApplicationStore } from './application-store';
+import { WallpapersStore } from './wallpapers-store';
 import { EditHistory } from './edit-history';
 
 /**
@@ -36,6 +37,12 @@ type DeskState = {
 	 * saved, and not an edit: a way of looking, like the zoom.
 	 */
 	hidden: GroupId[];
+	/**
+	 * The studio composition the desk composes, by id — `null` outside the
+	 * studio. While set, the groups on are not a way of looking but a fact:
+	 * the ones following it, read from the groups themselves.
+	 */
+	composing: string | null;
 	/**
 	 * The devices hidden on the desk: drawn as ghosts, left out of the whole
 	 * desk's frame and of picks. Still lit — hiding is a way of looking,
@@ -59,68 +66,108 @@ export const DeskStore = signalStore(
 		saved: [],
 		problem: null,
 		hidden: [],
+		composing: null,
 		ghosts: readDeskHidden(storage()),
 	})),
-	withComputed((store, app = inject(ApplicationStore)) => {
-		/**
-		 * The devices on the desk. Every device the application found and can
-		 * light — a WiZ bulb or an Alienware is found only while its source is
-		 * switched on — drawn and placed.
-		 */
-		const placed = computed<Placed[]>(() =>
-			arrange(
-				app.devices().flatMap((device) => {
-					const drawing = drawingOf(device);
-					return drawing ? [{ device, drawing }] : [];
-				}),
-				store.saved(),
-			),
-		);
-
-		/**
-		 * The groups with a device on the desk, as the bar offers them. A
-		 * composition is given to a group, so the desk shows groups.
-		 */
-		const groups = computed<DeskGroup[]>(() => {
-			const here = new Set(placed().map(({ device }) => device.id));
-			return app.groups().flatMap(({ group }) => {
-				const members = group.members.filter((id) => here.has(id));
-				return members.length
-					? [{ id: group.id, name: group.name, members }]
-					: [];
-			});
-		});
-
-		/** The groups turned on in the bar. */
-		const shownGroups = computed<GroupId[]>(() =>
-			groups()
-				.map(({ id }) => id)
-				.filter((id) => !store.hidden().includes(id)),
-		);
-
-		/**
-		 * What the desk draws and picks on: the devices of the groups turned
-		 * on. A device in no group is never drawn — nothing could take what
-		 * is composed on it.
-		 */
-		const shown = computed<Placed[]>(() => {
-			const on = new Set(shownGroups());
-			const members = new Set(
-				groups()
-					.filter(({ id }) => on.has(id))
-					.flatMap(({ members }) => members),
+	withComputed(
+		(
+			store,
+			app = inject(ApplicationStore),
+			wallpapers = inject(WallpapersStore),
+		) => {
+			/**
+			 * The devices on the desk. Every device the application found and can
+			 * light — a WiZ bulb or an Alienware is found only while its source is
+			 * switched on — drawn and placed.
+			 */
+			const placed = computed<Placed[]>(() =>
+				arrange(
+					app.devices().flatMap((device) => {
+						const drawing = drawingOf(device);
+						return drawing ? [{ device, drawing }] : [];
+					}),
+					store.saved(),
+				),
 			);
-			return placed().filter(({ device }) => members.has(device.id));
-		});
 
-		/** The devices on the desk not hidden: what is framed and picked. */
-		const visible = computed<Placed[]>(() => {
-			const ghosts = new Set(store.ghosts());
-			return shown().filter(({ device }) => !ghosts.has(device.id));
-		});
+			/**
+			 * The groups with a device on the desk, as the bar offers them. A
+			 * composition is given to a group, so the desk shows groups.
+			 */
+			const groups = computed<DeskGroup[]>(() => {
+				const here = new Set(placed().map(({ device }) => device.id));
+				return app.groups().flatMap(({ group }) => {
+					const members = group.members.filter((id) => here.has(id));
+					return members.length
+						? [{ id: group.id, name: group.name, members }]
+						: [];
+				});
+			});
 
-		return { placed, groups, shownGroups, shown, visible };
-	}),
+			/**
+			 * The groups turned on in the bar. While a composition is open, the
+			 * ones that follow it — a group fed by the show follows the show,
+			 * whatever it last followed; otherwise the ones not turned off.
+			 */
+			const shownGroups = computed<GroupId[]>(() => {
+				const composing = store.composing();
+				if (composing === null) {
+					return groups()
+						.map(({ id }) => id)
+						.filter((id) => !store.hidden().includes(id));
+				}
+				const fed = new Set(wallpapers.show().targets);
+				const follows = new Map(
+					app.groups().map(({ group }) => [group.id, group.follows]),
+				);
+				return groups()
+					.map(({ id }) => id)
+					.filter((id) => !fed.has(id) && follows.get(id) === composing);
+			});
+
+			/**
+			 * What each group on the desk follows, in words — for the bar to say
+			 * why one is off. Nothing for a group following nothing.
+			 */
+			const following = computed<ReadonlyMap<GroupId, 'show' | string>>(() => {
+				const fed = new Set(wallpapers.show().targets);
+				return new Map(
+					app
+						.groups()
+						.flatMap(({ group }): [GroupId, string][] =>
+							fed.has(group.id)
+								? [[group.id, 'show']]
+								: group.follows
+									? [[group.id, group.follows]]
+									: [],
+						),
+				);
+			});
+
+			/**
+			 * What the desk draws and picks on: the devices of the groups turned
+			 * on. A device in no group is never drawn — nothing could take what
+			 * is composed on it.
+			 */
+			const shown = computed<Placed[]>(() => {
+				const on = new Set(shownGroups());
+				const members = new Set(
+					groups()
+						.filter(({ id }) => on.has(id))
+						.flatMap(({ members }) => members),
+				);
+				return placed().filter(({ device }) => members.has(device.id));
+			});
+
+			/** The devices on the desk not hidden: what is framed and picked. */
+			const visible = computed<Placed[]>(() => {
+				const ghosts = new Set(store.ghosts());
+				return shown().filter(({ device }) => !ghosts.has(device.id));
+			});
+
+			return { placed, groups, shownGroups, following, shown, visible };
+		},
+	),
 	withMethods(
 		(store, backendApi = inject(BackendApi), history = inject(EditHistory)) => {
 			const write = async (saved: Placement[]): Promise<boolean> => {
@@ -138,6 +185,14 @@ export const DeskStore = signalStore(
 			};
 
 			return {
+				/**
+				 * The studio composition the desk composes — the groups on become
+				 * its followers — or `null` to look freely again.
+				 */
+				compose(id: string | null): void {
+					patchState(store, { composing: id });
+				},
+
 				/** Shows the devices of these groups, and hides the others'. */
 				showGroups(ids: readonly GroupId[]): void {
 					patchState(store, {

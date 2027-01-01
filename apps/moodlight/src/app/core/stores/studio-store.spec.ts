@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import {
+	type Composition,
 	provideBackendApi,
 	single,
 	still,
 	unusedCommands,
 	withMock,
 } from '@moodlight/backend-api';
-import { StudioStore } from './studio-store';
+import { nextAfter, StudioStore } from './studio-store';
 
 describe('StudioStore', () => {
 	const setup = () => {
@@ -124,5 +125,16 @@ describe('StudioStore', () => {
 		const store = setup();
 		expect(await store.importCompositions()).toBeNull();
 		expect(store.library()).toEqual([]);
+	});
+
+	it('gives a removed composition’s place to the next, or the one before', () => {
+		const [a, b, c] = ['a', 'b', 'c'].map((id) => ({
+			...single(still('#000000'), id),
+			id,
+		}));
+		const library = [a, b, c] as Composition[];
+		expect(nextAfter(library, 'a')?.id).toBe('b');
+		expect(nextAfter(library, 'c')?.id).toBe('b');
+		expect(nextAfter([a] as Composition[], 'a')).toBeUndefined();
 	});
 });

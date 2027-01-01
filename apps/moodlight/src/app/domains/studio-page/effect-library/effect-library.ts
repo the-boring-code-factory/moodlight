@@ -12,6 +12,7 @@ import type { Composition } from '@moodlight/backend-api';
 import { Button, TextField } from '@moodlight/ui';
 import { AmbiencePreview } from '../../../core/components/ambience-preview/ambience-preview';
 import { PlaceIcon } from '../../../core/components/place-icon/place-icon';
+import { nextAfter } from '../../../core/stores/studio-store';
 
 /** A new name for one composition of the library. */
 export type LibraryRename = { id: string; name: string };
@@ -164,12 +165,20 @@ export class EffectLibrary {
 
 	// ── deleting, in two presses ──────────────────────────────────────────
 
-	/** What deleting costs: the groups following it, left following nothing. */
+	/**
+	 * What deleting costs. The one open: its groups follow the one taking its
+	 * place. Another: its groups keep what they draw, and follow nothing.
+	 */
 	protected costOf(id: string): string {
 		const following = this.followers()[id] ?? [];
 		if (!following.length) return '';
 		const one = following.length === 1;
-		return `${following.join(', ')} ${one ? 'keeps' : 'keep'} what ${one ? 'it draws' : 'they draw'}, and ${one ? 'follows' : 'follow'} nothing.`;
+		const names = following.join(', ');
+		if (id === this.openId()) {
+			const next = nextAfter(this.library(), id);
+			return `${names} will follow ${next ? next.name : 'a new effect'}.`;
+		}
+		return `${names} ${one ? 'keeps' : 'keep'} what ${one ? 'it draws' : 'they draw'}, and ${one ? 'follows' : 'follow'} nothing.`;
 	}
 
 	protected keep(): void {

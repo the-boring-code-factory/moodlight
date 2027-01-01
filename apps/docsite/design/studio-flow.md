@@ -171,8 +171,7 @@ lighting:
   compositions scrolled sideways, each drawn running, the open one marked;
   ← → Home End move along it, Escape puts it down. **Choosing one opens it,
   and the groups turned on follow it at once.** Its toolbar: New,
-  Duplicate, Rename (or a double click or F2 on a card), Delete — in two
-  presses, saying which groups keep what they draw — Import, Export (the
+  Duplicate, Rename (or a double click or F2 on a card), Delete — in two presses, saying what becomes of its groups: deleting the one open moves the groups on to the next in the row, which opens (the one before when it was the last, a new one when none is left) — Import, Export (the
   one open), Export all, and a filter by name.
 - **Effects travel as files** (STU-31): a `.json` stamped
   `"format": "moodlight-effects"` and a version, holding a list of
@@ -271,15 +270,26 @@ it is edited, with no save button, the same day.
 - **Kept by id.** A composition has an id that survives a rename —
   renaming by name would fork it at every letter typed. One saved before
   there were ids is given one when the library is read.
-- **Followed by the groups turned on**, by id (`follows`, in
-  `groups.json`): from the first edit, or at once when a composition is
-  chosen in the library or made new. Opening the studio changes nothing on
-  the hardware until then. Each save reaches every follower, turned on or
-  not; removing it leaves its followers the last version, following
-  nothing. The draft's separate, unsaved preview is gone: the saved
-  composition is the draft.
+- **The groups on are its followers**, by id (`follows`, in
+  `groups.json`). The bar over the desk is not a way of looking but what
+  the groups do: a group is on when it follows the composition open. Turning
+  one on makes it follow — the composition is saved first if it was not —
+  and turning it off ends that, leaving it lit as it was. A group the show
+  feeds, or following another composition, is off, and its tooltip says
+  what it follows. Choosing a composition in the library, or making a new
+  one, takes the groups on along to it. Opening the studio changes nothing
+  on the hardware. Each save reaches every follower; removing it leaves its
+  followers the last version, following nothing. The draft's separate,
+  unsaved preview is gone: the saved composition is the draft.
+  _Until 2026-12-31 the bar was a local way of looking, and a group the
+  show took over still showed on, as if it followed the studio._
+- **Resumed where it was left** (STU-32): the composition last edited or
+  chosen is the one open when the studio is entered again, and the one the
+  library shows chosen. Kept by the window, as the hidden devices are.
 - **Ended like the show's.** Colours chosen on a card, a copy, or the show
-  end the following; following a composition ends the show's. The card says
+  end the following — joining the show ends it even before the show has a
+  picture to give; following a composition ends the show's. A group follows
+  one thing. The card says
   "Follows «Night desk» from the studio" — the name looked up by id in
   the library — and opening the studio from it opens that composition.
 

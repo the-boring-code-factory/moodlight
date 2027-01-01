@@ -361,6 +361,13 @@ impl RazerState {
             .await
     }
 
+    /// Ends a group's following of a studio composition, leaving what it
+    /// draws alone.
+    pub async fn stop_following(&self, id: GroupId) {
+        self.with_groups(|conductor| conductor.stop_following(id))
+            .await;
+    }
+
     /// A composition saved again: every group following it takes the new
     /// version.
     pub async fn refresh_followers(&self, composition: &Composition) {

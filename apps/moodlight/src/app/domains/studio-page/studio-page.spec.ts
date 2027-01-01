@@ -8,8 +8,11 @@ import {
 	BackendApi,
 	type GroupStatus,
 	type Mock,
+	emptySlideshow,
 	mockGroups,
+	mockStudio,
 	provideBackendApi,
+	single,
 	still,
 	unusedCommands,
 	withMock,
@@ -18,6 +21,7 @@ import { fireEvent, render, screen, within } from '@testing-library/angular';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { DeskStore } from '../../core/stores/desk-store';
 import { StudioStore } from '../../core/stores/studio-store';
+import { WallpapersStore } from '../../core/stores/wallpapers-store';
 import { StudioPage } from './studio-page';
 
 const setup = async (
@@ -69,7 +73,15 @@ const setup = async (
 			await settle();
 		},
 	};
-	return { user, view };
+	/** Turns a group on — or off — in the bar over the desk. */
+	const press = async (name: string) => {
+		await TestBed.inject(ApplicationStore).getDevices();
+		await settle();
+		const bar = screen.getByRole('group', { name: 'Groups shown on the desk' });
+		await user.click(within(bar).getByRole('checkbox', { name }));
+		await settle();
+	};
+	return { user, view, press };
 };
 
 /** Longer than the pause before an edit is saved. */
@@ -108,9 +120,9 @@ describe('StudioPage', () => {
 	});
 
 	it('shows the devices on the desk under their own tab, group by group', async () => {
-		const { user } = await setup();
+		const { user, press } = await setup();
 
-		await TestBed.inject(ApplicationStore).getDevices();
+		await press('All devices');
 		await user.click(screen.getByRole('tab', { name: 'Devices' }));
 		const panel = screen.getByRole('tabpanel', { name: 'Devices' });
 		expect(
@@ -125,8 +137,8 @@ describe('StudioPage', () => {
 	});
 
 	it('selects every element shown with Ctrl+A, and none with Ctrl+Shift+A', async () => {
-		const { view } = await setup();
-		await TestBed.inject(ApplicationStore).getDevices();
+		const { view, press } = await setup();
+		await press('All devices');
 		const studio = TestBed.inject(StudioStore);
 		studio.addLayer();
 		await view.fixture.whenStable();
@@ -196,12 +208,11 @@ describe('StudioPage', () => {
 	});
 
 	it('opens the one chosen in the library, and the groups follow it', async () => {
-		const { user, view } = await setup();
-		await TestBed.inject(ApplicationStore).getDevices();
+		const { user, view, press } = await setup();
+		await press('All devices');
 		const studio = TestBed.inject(StudioStore);
 		await user.click(screen.getByRole('button', { name: /^Effects/ }));
-		await user.click(screen.getByRole('button', { name: '+ New' }));
-		await wait();
+		// Turned on, it follows Effect 1, saved for it; a new one takes it along.
 		await user.click(screen.getByRole('button', { name: '+ New' }));
 		await wait();
 		expect(studio.draft().name).toBe('Effect 2');
@@ -219,25 +230,91 @@ describe('StudioPage', () => {
 		expect(groups[0]?.group.follows).toBe(studio.draft().id);
 	});
 
-	it('makes the groups turned on over the desk follow what is edited', async () => {
-		const { view } = await setup();
-		await TestBed.inject(ApplicationStore).getDevices();
-		await view.fixture.whenStable();
+	it('makes a group turned on follow the one open, and one turned off stop', async () => {
+		const { press } = await setup();
+		const follows = async () =>
+			(
+				(await TestBed.inject(BackendApi).invoke('groups', {})) as GroupStatus[]
+			)[0]?.group.follows ?? null;
 
-		TestBed.inject(StudioStore).addLayer();
-		await view.fixture.whenStable();
-		await wait();
-
+		await press('All devices');
 		expect(
 			await screen.findByText('All devices follows Effect 1.'),
 		).toBeVisible();
+		expect(await follows()).toBe(TestBed.inject(StudioStore).draft().id);
+		expect(TestBed.inject(DeskStore).shownGroups()).toEqual([0]);
+
+		await press('All devices');
+		expect(
+			await screen.findByText(
+				'All devices keeps Effect 1, and follows nothing.',
+			),
+		).toBeVisible();
+		expect(await follows()).toBeNull();
+		expect(TestBed.inject(DeskStore).shownGroups()).toEqual([]);
+	});
+
+	it('keeps the groups on when the one open is deleted: they follow the next', async () => {
+		const night = { ...single(still('#0000ff'), 'Night desk'), id: 'night' };
+		const dawn = { ...single(still('#ffaa00'), 'Dawn'), id: 'dawn' };
+		localStorage.setItem('moodlight.studioLast', 'night');
+		const { user, press } = await setup({}, mockStudio([night, dawn]));
+		await press('All devices');
+		expect(TestBed.inject(DeskStore).shownGroups()).toEqual([0]);
+
+		await user.click(screen.getByRole('button', { name: /^Effects/ }));
+		await user.click(screen.getByRole('button', { name: 'Delete' }));
+		const confirm = screen.getByRole('group', { name: 'Delete Night desk?' });
+		expect(confirm).toHaveTextContent('All devices will follow Dawn.');
+		await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+		await wait();
+
+		const studio = TestBed.inject(StudioStore);
+		expect(studio.library().map(({ name }) => name)).toEqual(['Dawn']);
+		expect(studio.draft().name).toBe('Dawn');
+		expect(TestBed.inject(DeskStore).shownGroups()).toEqual([0]);
 		const groups = (await TestBed.inject(BackendApi).invoke(
 			'groups',
 			{},
 		)) as GroupStatus[];
-		expect(groups[0]?.group.follows).toBe(
-			TestBed.inject(StudioStore).draft().id,
+		expect(groups[0]?.group.follows).toBe('dawn');
+	});
+
+	it('shows a group the background show feeds as off, whatever it followed', async () => {
+		const night = { ...single(still('#0000ff'), 'Night desk'), id: 'night' };
+		localStorage.setItem('moodlight.studioLast', 'night');
+		await setup(
+			{},
+			{
+				...mockStudio([night]),
+				slideshow: { ...emptySlideshow(), targets: [0] },
+			},
 		);
+		await TestBed.inject(ApplicationStore).followComposition([0], 'night');
+		await TestBed.inject(WallpapersStore).refreshFollowers();
+		// The mock's slideshow is a fixed answer: still feeding the group.
+		expect(TestBed.inject(StudioStore).draft().name).toBe('Night desk');
+		expect(TestBed.inject(DeskStore).shownGroups()).toEqual([]);
+	});
+
+	it('opens the effect last edited when entered again', async () => {
+		const night = { ...single(still('#0000ff'), 'Night desk'), id: 'night' };
+		const dawn = { ...single(still('#ffaa00'), 'Dawn'), id: 'dawn' };
+		localStorage.setItem('moodlight.studioLast', 'dawn');
+		const { view, user } = await setup({}, mockStudio([night, dawn]));
+		expect(TestBed.inject(StudioStore).draft().name).toBe('Dawn');
+		await user.click(screen.getByRole('button', { name: /^Effects/ }));
+		expect(screen.getByRole('button', { name: /^Dawn/ })).toHaveAttribute(
+			'aria-current',
+			'true',
+		);
+
+		// An edit makes the one edited the one to resume.
+		await user.click(screen.getByRole('button', { name: /^Night desk/ }));
+		TestBed.inject(StudioStore).addLayer();
+		await view.fixture.whenStable();
+		await wait();
+		expect(localStorage.getItem('moodlight.studioLast')).toBe('night');
 	});
 
 	it('leaves the groups alone while nothing is edited', async () => {

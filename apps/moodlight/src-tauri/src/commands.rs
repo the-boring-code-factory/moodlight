@@ -344,6 +344,12 @@ pub async fn set_slideshow(
         .copied()
         .filter(|group| !before.contains(group))
         .collect();
+    // A group follows one thing: joining the show ends its following a studio
+    // composition, even before the show has a picture to give it — else the
+    // next save in the studio would paint over the show.
+    for group in &joined {
+        state.stop_following(*group).await;
+    }
     if let (Some(image), false) = (after.playing, joined.is_empty()) {
         let path = image.display().to_string();
         let colours = tokio::task::spawn_blocking(move || crate::wallpapers::palette_of(&path))

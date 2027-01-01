@@ -65,6 +65,19 @@ export function nextName(library: readonly Composition[]): string {
 	return `Effect ${n}`;
 }
 
+/**
+ * What takes a removed composition's place: the next in the library, or the
+ * one before when it was the last; nothing when it was alone.
+ */
+export const nextAfter = (
+	library: readonly Composition[],
+	id: string,
+): Composition | undefined => {
+	const index = library.findIndex((kept) => kept.id === id);
+	if (index < 0) return undefined;
+	return library[index + 1] ?? library[index - 1];
+};
+
 export const StudioStore = signalStore(
 	{ providedIn: 'root' },
 	withState<StudioState>({

@@ -28,7 +28,9 @@ import {
 import { ApplicationStore } from '../../core/stores/application-store';
 import { DeskStore } from '../../core/stores/desk-store';
 import { EditHistory } from '../../core/stores/edit-history';
-import { freshDraft, StudioStore } from '../../core/stores/studio-store';
+import { nextAfter, StudioStore } from '../../core/stores/studio-store';
+import { WallpapersStore } from '../../core/stores/wallpapers-store';
+import { readStudioLast, writeStudioLast } from '../../core/models/studio-last';
 import { DevicesPanel } from './devices-panel/devices-panel';
 import {
 	EffectLibrary,
@@ -44,10 +46,13 @@ import { LayersPanel } from './layers-panel/layers-panel';
  * layer stacks effects and lands on what is beneath with its own blend and
  * opacity; a composition stacks layers. What is built is **saved as it is
  * edited**, under an id that survives a rename — there is no save button.
- * The groups turned on over the desk are the ones it is composed for: from
- * the first edit, or as soon as it is chosen, they **follow it** — each save
- * reaches them, as a picture of the show reaches the groups following the
- * show (STU-29).
+ * The groups on over the desk are **the ones following it**, read from the
+ * groups themselves: turning one on makes it follow — each save reaches it,
+ * as a picture of the show reaches the groups following the show — and
+ * turning it off ends that, leaving it lit as it was (STU-29). A group fed
+ * by the show, or following another effect, is off. Choosing another effect
+ * in the library takes the groups on along to it. The effect last edited is
+ * the one open when the studio is entered again (STU-32).
  *
  * A group's plain ambience is a composition of one layer and one effect, so
  * a group opened here (`?group=<id>`) starts from what it shows.
@@ -57,6 +62,9 @@ import { LayersPanel } from './layers-panel/layers-panel';
  * the one the desk shows and picks for; the effects panel shows what that
  * layer does over its selection.
  */
+const storage = () =>
+	typeof localStorage === 'undefined' ? undefined : localStorage;
+
 @Component({
 	selector: 'studio-page',
 	templateUrl: './studio-page.html',
@@ -171,7 +179,11 @@ export class StudioPage implements OnInit, OnDestroy {
 	/** An edit not saved yet, kept to be saved on leaving. */
 	#pending: Composition | null = null;
 
+	readonly #wallpapers = inject(WallpapersStore);
+
 	constructor() {
+		// The desk composes the one open: its groups on are its followers.
+		effect(() => this.#desk.compose(this.draft().id));
 		effect((onCleanup) => {
 			const draft = this.draft();
 			const pristine = this.#pristine();
@@ -183,31 +195,27 @@ export class StudioPage implements OnInit, OnDestroy {
 		});
 	}
 
-	/** Saves the draft, then makes the groups turned on follow it. */
-	async #save(): Promise<void> {
+	/** Saves the draft, and remembers it as the one last edited. */
+	async #save(): Promise<boolean> {
 		this.#studio.nameIfBlank();
 		const draft = this.draft();
 		this.#pending = null;
 		this.#pristine.set(draft);
-		if (!(await this.#studio.save(draft))) return;
-		await this.#follow(draft);
+		if (!(await this.#studio.save(draft))) return false;
+		writeStudioLast(storage(), draft.id);
+		return true;
 	}
 
-	/**
-	 * The groups turned on over the desk that do not follow it yet start to:
-	 * saving it again reaches them from then on, in the backend.
-	 */
-	async #follow(composition: Composition): Promise<void> {
-		const following = (id: GroupId) =>
-			this.#app.groups().find(({ group }) => group.id === id)?.group.follows ===
-			composition.id;
-		const ids = this.#desk.shownGroups().filter((id) => !following(id));
+	/** These groups follow this composition, saved. Says so, or why not. */
+	async #follow(
+		ids: readonly GroupId[],
+		composition: Composition,
+	): Promise<void> {
 		if (ids.length === 0) return;
 		const problem = await this.#app.followComposition(ids, composition.id);
-		const names = this.#desk
-			.groups()
-			.filter(({ id }) => ids.includes(id))
-			.map((group) => group.name);
+		// Following it ended following the show: the show says who it feeds.
+		await this.#wallpapers.refreshFollowers();
+		const names = this.#names(ids);
 		this.status.set(
 			problem
 				? `The groups could not follow ${composition.name}: ${problem}`
@@ -215,9 +223,44 @@ export class StudioPage implements OnInit, OnDestroy {
 		);
 	}
 
+	#names(ids: readonly GroupId[]): string[] {
+		return this.#desk
+			.groups()
+			.filter(({ id }) => ids.includes(id))
+			.map((group) => group.name);
+	}
+
+	/**
+	 * The bar over the desk, pressed: a group turned on follows the one open
+	 * — saved first if it was not yet — and one turned off stops, keeping
+	 * what it draws. The bar then shows what the groups do.
+	 */
+	protected async onGroups(wanted: readonly GroupId[]): Promise<void> {
+		const on = this.#desk.shownGroups();
+		const joining = wanted.filter((id) => !on.includes(id));
+		const leaving = on.filter((id) => !wanted.includes(id));
+		if (joining.length) {
+			if (this.#pending || !this.#studio.saved()) {
+				if (!(await this.#save())) return;
+			}
+			await this.#follow(joining, this.draft());
+		}
+		if (leaving.length) {
+			const draft = this.draft();
+			for (const id of leaving) {
+				await this.#app.setGroupComposition(id, draft);
+			}
+			const names = this.#names(leaving);
+			this.status.set(
+				`${names.join(', ')} ${names.length > 1 ? 'keep' : 'keeps'} ${draft.name}, and ${names.length > 1 ? 'follow' : 'follows'} nothing.`,
+			);
+		}
+	}
+
 	ngOnDestroy(): void {
 		// The last edit, if the pause before saving it had not passed.
 		if (this.#pending) void this.#save();
+		this.#desk.compose(null);
 	}
 
 	async ngOnInit(): Promise<void> {
@@ -225,6 +268,8 @@ export class StudioPage implements OnInit, OnDestroy {
 			this.#studio.getLibrary(),
 			this.#app.getGroups(),
 			this.#desk.load(),
+			// Who the show feeds: those groups follow it, not the studio.
+			this.#wallpapers.refreshFollowers(),
 		]);
 		// ⚠️ Read as text first: `Number(null)` is 0, which is a real group.
 		const asked = this.#route.snapshot.queryParamMap.get('group');
@@ -243,40 +288,41 @@ export class StudioPage implements OnInit, OnDestroy {
 			);
 			this.status.set(`Opened what ${group.name} shows.`);
 		} else if (!this.#studio.saved()) {
-			// What the groups turned on follow, if one of them does.
+			// The one last edited; else one a group on the desk follows.
 			const followed = this.#desk
-				.shownGroups()
-				.map(
-					(id) =>
-						this.#app.groups().find(({ group }) => group.id === id)?.group
-							.follows,
-				)
+				.groups()
+				.map(({ id }) => this.#desk.following().get(id))
 				.map(kept)
 				.find(Boolean);
-			if (followed) this.#studio.open(followed);
+			const resumed = kept(readStudioLast(storage())) ?? followed;
+			if (resumed) this.#studio.open(resumed);
 		}
 		this.#pristine.set(this.draft());
 	}
 
 	// ── the library ───────────────────────────────────────────────────────
 
-	/** Choosing one opens it, and the groups turned on follow it at once. */
+	/** Choosing one opens it, and takes the groups on along to it. */
 	protected async open(id: string | undefined): Promise<void> {
 		const chosen = this.#studio.library().find((kept) => kept.id === id);
 		if (!chosen) return;
 		if (this.#pending) await this.#save();
+		const on = this.#desk.shownGroups();
 		this.#studio.open(chosen);
 		this.#pristine.set(this.draft());
+		writeStudioLast(storage(), chosen.id);
 		this.status.set(`Opened ${chosen.name}.`);
-		await this.#follow(chosen);
+		await this.#follow(on, chosen);
 	}
 
-	/** A new composition, saved at once and followed as any chosen one. */
+	/** A new composition, saved at once; the groups on go along to it. */
 	protected async startOver(): Promise<void> {
 		if (this.#pending) await this.#save();
+		const on = this.#desk.shownGroups();
 		this.#studio.startOver();
-		await this.#save();
+		if (!(await this.#save())) return;
 		this.status.set(`${this.draft().name}, new.`);
+		await this.#follow(on, this.draft());
 	}
 
 	/** A copy, saved beside it, opened and followed as any chosen one. */
@@ -306,19 +352,30 @@ export class StudioPage implements OnInit, OnDestroy {
 	}
 
 	/**
-	 * Gone from the library; its followers keep what they draw. The one open
-	 * gives way to the next in the library, or to a new one not yet saved.
+	 * Gone from the library. The one open gives way to the next in the row —
+	 * the one before when it was the last, a new one when none is left — and
+	 * the groups on stay on: they follow the one taking its place. Another
+	 * one's followers keep what they draw, and follow nothing.
 	 */
 	protected async removeKept(id: string): Promise<void> {
-		const { name } =
-			this.#studio.library().find((kept) => kept.id === id) ?? this.draft();
-		if (id === this.draft().id) this.#pending = null;
+		const library = this.#studio.library();
+		const { name } = library.find((kept) => kept.id === id) ?? this.draft();
+		const open = id === this.draft().id;
+		const on = open ? this.#desk.shownGroups() : [];
+		const next = nextAfter(library, id);
+		if (open) this.#pending = null;
 		if (!(await this.#studio.remove(id))) return;
-		if (id === this.draft().id) {
-			this.#studio.open(this.#studio.library()[0] ?? freshDraft());
-			this.#pristine.set(this.draft());
-		}
 		this.status.set(`${name} is no longer in the library.`);
+		if (!open) return;
+		if (next) {
+			this.#studio.open(next);
+			this.#pristine.set(this.draft());
+			writeStudioLast(storage(), next.id);
+		} else {
+			this.#studio.startOver();
+			if (!(await this.#save())) return;
+		}
+		await this.#follow(on, this.draft());
 	}
 
 	// ── files ─────────────────────────────────────────────────────────────

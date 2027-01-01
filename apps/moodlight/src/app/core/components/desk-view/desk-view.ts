@@ -22,6 +22,7 @@ import {
 	at,
 	type Composition,
 	composeLayers,
+	type GroupId,
 	type Selection,
 } from '@moodlight/backend-api';
 import {
@@ -49,6 +50,7 @@ import {
 	within,
 } from '../../models/desk-select';
 import { DeskStore } from '../../stores/desk-store';
+import { StudioStore } from '../../stores/studio-store';
 import { EditHistory } from '../../stores/edit-history';
 
 /**
@@ -199,6 +201,7 @@ function average(frame: readonly (readonly string[])[]): string {
 })
 export class DeskView {
 	readonly #desk = inject(DeskStore);
+	readonly #studio = inject(StudioStore);
 
 	/** What lights the devices. Nothing: they are drawn dark. */
 	readonly composition = input<Composition | null | undefined>(undefined);
@@ -208,6 +211,12 @@ export class DeskView {
 	readonly selection = input<Selection | undefined>(undefined);
 	/** A pick changed the selection, device by device. */
 	readonly cover = output<CoverChange[]>();
+	/**
+	 * While a composition is open (`DeskStore.compose`), the groups asked to
+	 * be on: the host makes them follow it, and the others stop. The bar
+	 * follows what the groups really do, not the press.
+	 */
+	readonly groupsChange = output<GroupId[]>();
 	/** A still frame at this many seconds, for stories and tests. */
 	readonly frozenAt = input<number | undefined>(undefined);
 
@@ -306,14 +315,29 @@ export class DeskView {
 		const names = new Map(
 			this.#desk.placed().map(({ device }) => [device.id, device.name]),
 		);
-		return this.#desk.groups().map(({ id, name, members }) => ({
-			value: String(id),
-			label: name,
-			hint: `${name}: ${members.map((one) => names.get(one) ?? one).join(', ')}`,
-		}));
+		const composing = this.#desk.composing();
+		const following = this.#desk.following();
+		return this.#desk.groups().map(({ id, name, members }) => {
+			const follows = following.get(id);
+			const elsewhere =
+				composing === null || follows === undefined || follows === composing
+					? ''
+					: follows === 'show'
+						? ' — follows the background show'
+						: ` — follows ${this.#studio.library().find((kept) => kept.id === follows)?.name ?? 'another effect'}`;
+			return {
+				value: String(id),
+				label: name,
+				hint: `${name}: ${members.map((one) => names.get(one) ?? one).join(', ')}${elsewhere}`,
+			};
+		});
 	});
 	protected readonly shownGroups = computed(() =>
 		this.#desk.shownGroups().map(String),
+	);
+	/** Whether the groups on are the open composition's followers. */
+	protected readonly composing = computed(
+		() => this.#desk.composing() !== null,
 	);
 	/** Groups exist, and every one is turned off. */
 	protected readonly allHidden = computed(
@@ -321,7 +345,11 @@ export class DeskView {
 	);
 
 	protected showGroups(values: readonly string[]): void {
-		this.#desk.showGroups(values.map(Number));
+		if (this.#desk.composing() !== null) {
+			this.groupsChange.emit(values.map(Number));
+		} else {
+			this.#desk.showGroups(values.map(Number));
+		}
 		// The whole desk again: what is shown changed size.
 		this.#chosenView.set(null);
 	}
