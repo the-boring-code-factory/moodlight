@@ -1,0 +1,39 @@
+// Colour only — every dimension lives in toolbar.scss.
+//
+// On the theme roles, like the rest of the migrated components: `$theme` is
+// accepted for compatibility with `ui.scss`, which still passes the legacy map,
+// and is deliberately unused.
+
+@mixin apply($theme: null) {
+  syn-toolbar,
+  div[syn-toolbar] {
+    border-color: color-mix(in srgb, var(--syn-primary) 45%, transparent);
+    color: var(--syn-on-surface);
+
+    .syn-toolbar__action {
+      color: inherit;
+
+      &:hover:not([aria-disabled='true']) {
+        background-color: color-mix(
+          in srgb,
+          var(--syn-primary) 14%,
+          transparent
+        );
+        color: var(--syn-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--syn-primary);
+        outline-offset: 1px;
+      }
+
+      &[aria-disabled='true'] {
+        opacity: 0.35;
+      }
+    }
+
+    .syn-toolbar__separator {
+      background-color: color-mix(in srgb, var(--syn-primary) 35%, transparent);
+    }
+  }
+}

@@ -25,6 +25,7 @@ import {
 	styleUrl: './text-field.scss',
 	host: {
 		'[class.syn-text-field--disabled]': 'disabled()',
+		'[class.syn-text-field--icon]': '!!icon()',
 	},
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,6 +46,12 @@ export class TextField {
 
 	/** Shown when the field is empty. Not a label — it disappears when typing. */
 	readonly placeholder = input('');
+
+	/**
+	 * Path data for a 24×24 stroked icon drawn inside the field, before the
+	 * text — a magnifier for a search. Decoration: the field keeps its name.
+	 */
+	readonly icon = input<string | undefined>(undefined);
 
 	/** Only needed when the field has no projected label. */
 	readonly ariaLabel = input<string | undefined>(undefined);

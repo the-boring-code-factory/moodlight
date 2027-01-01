@@ -27,6 +27,28 @@ export const Default: Story = {
 	},
 };
 
+/** An icon inside the field, before the text: a magnifier for a search. */
+export const WithIcon: Story = {
+	name: 'Text field with an icon',
+	render: () => ({
+		template: `<syn-text-field ariaLabel="Find an effect by name" placeholder="Find…"
+			icon="M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4"></syn-text-field>`,
+	}),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole('textbox', {
+			name: 'Find an effect by name',
+		});
+		const icon = canvasElement.querySelector('.syn-text-field__icon');
+		await expect(icon).toBeTruthy();
+		// The text starts after the icon, never under it.
+		await expect(
+			field.getBoundingClientRect().left +
+				Number.parseFloat(getComputedStyle(field).paddingLeft),
+		).toBeGreaterThan(icon?.getBoundingClientRect().right ?? 0);
+	},
+};
+
 export const WithValue: Story = {
 	name: 'Text field with a value',
 	render: () => ({

@@ -32,6 +32,19 @@ const press = (input: HTMLInputElement, key: string) =>
 	input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
 describe('TextField', () => {
+	it('draws an icon before the text, hidden from assistive technology', async () => {
+		const { container } = await setup({ icon: 'M4 4h16', ariaLabel: 'Find' });
+		const icon = container.querySelector('.syn-text-field__icon');
+		expect(icon).toHaveAttribute('aria-hidden', 'true');
+		expect(container.querySelector('path')).toHaveAttribute('d', 'M4 4h16');
+		expect(screen.getByRole('textbox', { name: 'Find' })).toBeTruthy();
+	});
+
+	it('draws no icon unless given one', async () => {
+		const { container } = await setup();
+		expect(container.querySelector('.syn-text-field__icon')).toBeNull();
+	});
+
 	it('is a real text input', async () => {
 		await setup({ ariaLabel: 'Group name' });
 

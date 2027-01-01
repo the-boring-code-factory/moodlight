@@ -137,10 +137,10 @@ describe('EffectLibrary', () => {
 		const { handle, created, settle } = await setup();
 		fireEvent.click(handle);
 		await settle();
-		fireEvent.click(screen.getByRole('button', { name: '+ New' }));
+		fireEvent.click(screen.getByRole('button', { name: 'New effect' }));
 		expect(created()).toBe(1);
 
-		fireEvent.keyDown(screen.getByRole('button', { name: '+ New' }), {
+		fireEvent.keyDown(screen.getByRole('button', { name: 'New effect' }), {
 			key: 'Escape',
 		});
 		await settle();
@@ -152,9 +152,13 @@ describe('EffectLibrary', () => {
 		const { handle, exported, imported, settle } = await setup();
 		fireEvent.click(handle);
 		await settle();
-		fireEvent.click(screen.getByRole('button', { name: 'Import' }));
-		fireEvent.click(screen.getByRole('button', { name: 'Export' }));
-		fireEvent.click(screen.getByRole('button', { name: 'Export all' }));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Import effects from a file' }),
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'Export this effect' }));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Export the whole library' }),
+		);
 		expect(imported()).toBe(1);
 		expect(exported).toEqual(['night', 'all']);
 	});

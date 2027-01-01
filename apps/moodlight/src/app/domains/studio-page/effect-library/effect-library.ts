@@ -9,10 +9,22 @@ import {
 	signal,
 } from '@angular/core';
 import type { Composition } from '@moodlight/backend-api';
-import { Button, TextField } from '@moodlight/ui';
+import { Button, TextField, Toolbar, type ToolbarAction } from '@moodlight/ui';
 import { AmbiencePreview } from '../../../core/components/ambience-preview/ambience-preview';
 import { PlaceIcon } from '../../../core/components/place-icon/place-icon';
 import { nextAfter } from '../../../core/stores/studio-store';
+
+/** 24×24 stroked icons, as path data (`ToolbarAction.icon`). */
+const ICONS = {
+	new: 'M12 5v14M5 12h14',
+	duplicate: 'M9 9h11v11H9zM5 15H4V4h11v1',
+	rename: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+	delete: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+	import: 'M12 3v12M7 10l5 5 5-5M4 17v3h16v-3',
+	export: 'M12 15V3M7 8l5-5 5 5M4 17v3h16v-3',
+	exportAll: 'M12 12V3M8 7l4-4 4 4M4 12v8h16v-8M8 16h8',
+	search: 'M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14M20 20l-4-4',
+} as const;
 
 /** A new name for one composition of the library. */
 export type LibraryRename = { id: string; name: string };
@@ -36,7 +48,7 @@ export type LibraryRename = { id: string; name: string };
 	selector: 'effect-library',
 	templateUrl: './effect-library.html',
 	styleUrl: './effect-library.scss',
-	imports: [AmbiencePreview, Button, PlaceIcon, TextField],
+	imports: [AmbiencePreview, Button, PlaceIcon, TextField, Toolbar],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { '(keydown.escape)': 'close()' },
 })
@@ -65,6 +77,7 @@ export class EffectLibrary {
 	/** Whether the drawer is up. */
 	readonly opened = signal(false);
 	protected readonly query = signal('');
+	protected readonly icons = ICONS;
 	/** The composition whose name is being typed, by id. */
 	protected readonly editing = signal<string | null>(null);
 	/** The composition asked to be deleted, waiting for the second press. */
@@ -81,6 +94,63 @@ export class EffectLibrary {
 			? this.library().filter(({ name }) => name.toLowerCase().includes(query))
 			: this.library();
 	});
+
+	/** The toolbar: what is done to the one open, then files. */
+	protected readonly actions = computed<ToolbarAction[]>(() => {
+		const none = !this.current();
+		return [
+			{ value: 'new', label: 'New effect', icon: ICONS.new },
+			{
+				value: 'duplicate',
+				label: 'Duplicate',
+				icon: ICONS.duplicate,
+				disabled: none,
+			},
+			{
+				value: 'rename',
+				label: 'Rename',
+				icon: ICONS.rename,
+				shortcut: 'F2',
+				disabled: none,
+			},
+			{
+				value: 'delete',
+				label: 'Delete',
+				icon: ICONS.delete,
+				shortcut: 'Delete',
+				disabled: none,
+			},
+			{
+				value: 'import',
+				label: 'Import effects from a file',
+				icon: ICONS.import,
+				separated: true,
+			},
+			{
+				value: 'export',
+				label: 'Export this effect',
+				icon: ICONS.export,
+				disabled: none,
+			},
+			{
+				value: 'export-all',
+				label: 'Export the whole library',
+				icon: ICONS.exportAll,
+				disabled: this.library().length === 0,
+			},
+		];
+	});
+
+	protected onAction(action: string): void {
+		const id = this.openId();
+		if (action === 'new') this.create.emit();
+		if (action === 'duplicate') this.duplicate.emit(id);
+		if (action === 'rename') this.startRename(id);
+		if (action === 'delete') this.confirming.set(id);
+		if (action === 'import') this.import.emit();
+		if (action === 'export') this.export.emit(id);
+		if (action === 'export-all') this.export.emit('all');
+	}
 
 	protected readonly confirmed = computed(() =>
 		this.library().find(({ id }) => id === this.confirming()),
@@ -117,6 +187,11 @@ export class EffectLibrary {
 		if (event.key === 'F2') {
 			event.preventDefault();
 			this.startRename(id);
+			return;
+		}
+		if (event.key === 'Delete') {
+			event.preventDefault();
+			this.confirming.set(id);
 			return;
 		}
 		const last = this.shown().length - 1;

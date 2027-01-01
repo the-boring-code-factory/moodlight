@@ -213,7 +213,7 @@ describe('StudioPage', () => {
 		const studio = TestBed.inject(StudioStore);
 		await user.click(screen.getByRole('button', { name: /^Effects/ }));
 		// Turned on, it follows Effect 1, saved for it; a new one takes it along.
-		await user.click(screen.getByRole('button', { name: '+ New' }));
+		await user.click(screen.getByRole('button', { name: 'New effect' }));
 		await wait();
 		expect(studio.draft().name).toBe('Effect 2');
 

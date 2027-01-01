@@ -34,68 +34,17 @@
     class="effect-library__drawer"
     aria-label="The effect library"
   >
-    <div class="effect-library__tools" role="toolbar" aria-label="The library">
-      <button
-        syn-button
-        variant="secondary"
-        type="button"
-        (click)="create.emit()"
-      >
-        + New
-      </button>
-      <button
-        syn-button
-        variant="ghost"
-        type="button"
-        [disabled]="!current()"
-        (click)="duplicate.emit(openId())"
-      >
-        Duplicate
-      </button>
-      <button
-        syn-button
-        variant="ghost"
-        type="button"
-        [disabled]="!current()"
-        (click)="startRename(openId())"
-      >
-        Rename
-      </button>
-      <button
-        syn-button
-        variant="ghost"
-        type="button"
-        [disabled]="!current()"
-        (click)="confirming.set(openId())"
-      >
-        Delete
-      </button>
-      <span class="effect-library__gap" aria-hidden="true"></span>
-      <button syn-button variant="ghost" type="button" (click)="import.emit()">
-        Import
-      </button>
-      <button
-        syn-button
-        variant="ghost"
-        type="button"
-        [disabled]="!current()"
-        (click)="export.emit(openId())"
-      >
-        Export
-      </button>
-      <button
-        syn-button
-        variant="ghost"
-        type="button"
-        [disabled]="library().length === 0"
-        (click)="export.emit('all')"
-      >
-        Export all
-      </button>
+    <div class="effect-library__tools">
+      <syn-toolbar
+        ariaLabel="The library"
+        [actions]="actions()"
+        (action)="onAction($event)"
+      ></syn-toolbar>
       <syn-text-field
         class="effect-library__search"
         ariaLabel="Find an effect by name"
         placeholder="Find…"
+        [icon]="icons.search"
         [value]="query()"
         (valueChange)="query.set($event)"
       ></syn-text-field>

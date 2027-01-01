@@ -52,7 +52,7 @@ export const Composing: Story = {
 
 		const handle = canvas.getByRole('button', { name: /^Effects/ });
 		await userEvent.click(handle);
-		await userEvent.click(canvas.getByRole('button', { name: '+ New' }));
+		await userEvent.click(canvas.getByRole('button', { name: 'New effect' }));
 		await waitFor(
 			() =>
 				expect(

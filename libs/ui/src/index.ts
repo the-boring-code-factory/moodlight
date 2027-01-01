@@ -19,6 +19,7 @@ export * from './lib/swatches/swatches';
 export * from './lib/switch/switch';
 export * from './lib/text-field/text-field';
 export * from './lib/toggle-group/toggle-group';
+export * from './lib/toolbar/toolbar';
 export * from './lib/transport/transport';
 export * from './lib/theming/oklch';
 export * from './lib/theming/palette';
