@@ -13,6 +13,7 @@ export * from './lib/paginator/paginator';
 export * from './lib/panel/panel';
 export * from './lib/select/select';
 export * from './lib/slider/slider';
+export * from './lib/tab-bar/tab-bar';
 export * from './lib/temperature-slider/temperature-slider';
 export * from './lib/swatches/swatches';
 export * from './lib/switch/switch';
