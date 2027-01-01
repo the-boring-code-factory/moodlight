@@ -1,0 +1,31 @@
+// Structure only: the colours are the atoms' and stack-list's.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.effects-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.effects-panel__beats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.effects-panel__note {
+  margin: 0;
+  font-size: 0.85rem;
+}

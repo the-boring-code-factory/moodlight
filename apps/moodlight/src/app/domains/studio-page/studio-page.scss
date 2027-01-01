@@ -17,7 +17,7 @@ h2 {
   text-transform: uppercase;
 }
 
-// One line of verbs over the work: name, save, open, start over, give.
+// One line of verbs over the work: name, save, open, start over, keep time.
 .studio-page__bar {
   // A panel is a column by default; this one is a line of verbs.
   flex-direction: row;
@@ -31,13 +31,6 @@ h2 {
   min-width: 14rem;
 }
 
-.studio-page__give {
-  display: inline-flex;
-  align-items: end;
-  gap: 0.5rem;
-  margin-inline-start: auto;
-}
-
 // In the row with the verbs rather than on a line of its own: it is empty
 // most of the time, and a line kept for it would be taken from the desk.
 .studio-page__status {
@@ -46,8 +39,8 @@ h2 {
   align-self: center;
 }
 
-// An editor: the tool rail, the workspace, the panels. The workspace takes
-// what is left; the panels keep a width a form reads well at.
+// An editor: the workspace takes what is left, the panels keep a width a
+// form reads well at. The desk takes the height left under the bar.
 .studio-page__work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
@@ -59,8 +52,7 @@ h2 {
   }
 }
 
-// The workspace stays in sight while the panels scroll, and the desk takes
-// the height the window has left under the bar.
+// The workspace stays in sight while the panels scroll.
 .studio-page__workspace {
   position: sticky;
   top: 1rem;
@@ -74,57 +66,9 @@ h2 {
   min-width: 0;
 }
 
-.studio-page__shape {
-  margin-bottom: 0.75rem;
-}
-
-.studio-page__layer {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.75rem;
-  align-items: end;
-
-  h2 {
-    grid-column: 1 / -1;
-  }
-}
-
-.studio-page__field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.studio-page__effect > syn-select {
-  display: block;
-  margin-bottom: 0.75rem;
-}
-
-.studio-page__hint {
-  margin: 0;
-  font-size: 0.85em;
-}
-
-.studio-page__lands-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-
-  > span {
-    margin-inline-end: auto;
-  }
-}
-
-.studio-page__tempo,
-.studio-page__beats {
+.studio-page__tempo {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-}
-
-.studio-page__beats {
-  display: flex;
-  margin-bottom: 0.75rem;
 }

@@ -40,4 +40,51 @@ describe('StudioStore', () => {
 		await store.remove('A');
 		expect(store.library()).toEqual([]);
 	});
+
+	it('keeps a pick on the desk under each device, in one step', async () => {
+		const store = setup();
+		store.setCovers([
+			{ device: 'twinkly-left', columns: 4, mask: [true, false, true, false] },
+			{
+				device: 'twinkly-right',
+				columns: 4,
+				mask: [false, false, false, false],
+			},
+		]);
+
+		expect(store.currentLayer()?.selection.devices).toEqual({
+			'twinkly-left': {
+				kind: 'cells',
+				cells: [
+					[0, 0],
+					[0, 2],
+				],
+			},
+			'twinkly-right': { kind: 'none' },
+		});
+		// The shapes are left alone: they are what carries a selection away.
+		expect(store.currentLayer()?.selection.shapes).toEqual({});
+	});
+
+	it('duplicates a layer just above it, chosen, and the copy edits apart', () => {
+		const store = setup();
+		store.addLayer();
+		store.setCovers([{ device: 'kbd', columns: 2, mask: [true, false] }]);
+		store.editLayer(1, { blend: 'add', opacity: 0.5 });
+		store.addLayer();
+
+		store.duplicateLayer(1);
+
+		const names = store.draft().layers.map(({ name }) => name);
+		expect(names).toEqual(['Ambience', 'Layer 2', 'Layer 2 copy', 'Layer 3']);
+		expect(store.layer()).toBe(2);
+		const [, source, copy] = store.draft().layers;
+		expect(copy?.selection).toEqual(source?.selection);
+		expect(copy?.blend).toBe('add');
+		expect(copy?.opacity).toBe(0.5);
+
+		store.setAmbience(still('#ff0000'));
+		expect(source?.effects[0]?.ambience).toEqual(still('#ffffff'));
+		expect(store.currentEffect()?.ambience).toEqual(still('#ff0000'));
+	});
 });

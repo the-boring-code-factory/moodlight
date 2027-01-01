@@ -4,12 +4,11 @@
 /// still passes the legacy map. Unused here.
 @mixin apply($theme: null) {
   studio-page h1,
-  studio-page h2 {
+  studio-page h2,
+  studio-page h3 {
     color: var(--syn-primary);
   }
 
-  studio-page .studio-page__lead,
-  studio-page .studio-page__hint,
   studio-page .studio-page__status {
     color: var(--syn-on-surface-variant);
   }

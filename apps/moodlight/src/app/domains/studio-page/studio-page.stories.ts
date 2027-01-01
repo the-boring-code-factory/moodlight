@@ -10,7 +10,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@storybook/angular-vite';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { StudioPage } from './studio-page';
 
 const meta: Meta<StudioPage> = {
@@ -35,20 +35,15 @@ const meta: Meta<StudioPage> = {
 export default meta;
 type Story = StoryObj<StudioPage>;
 
-/**
- * A base, a layer over it, an effect stacked in that layer: the whole model
- * in three clicks — and given to the desk's group as a copy.
- */
+/** The bar and the desk: the composition named, then saved. */
 export const Composing: Story = {
-	name: 'Composing, and giving it to a group',
+	name: 'Naming it, and saving it',
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(
-			await canvas.findByRole('button', { name: '+ Layer' }),
-		);
-		await userEvent.click(canvas.getByRole('button', { name: '+ Effect' }));
 		await expect(
-			canvas.getByRole('heading', { name: 'Effect 2' }),
+			await canvas.findByRole('group', {
+				name: 'Your devices, where they stand',
+			}),
 		).toBeVisible();
 
 		await userEvent.type(
@@ -57,42 +52,5 @@ export const Composing: Story = {
 		);
 		await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
 		await expect(await canvas.findByText('Saved Night desk.')).toBeVisible();
-
-		await waitFor(() =>
-			expect(
-				canvas.getByRole('combobox', { name: 'Group to give it to' }),
-			).toBeEnabled(),
-		);
-		await userEvent.selectOptions(
-			canvas.getByRole('combobox', { name: 'Group to give it to' }),
-			'0',
-		);
-		await userEvent.click(canvas.getByRole('button', { name: 'Give' }));
-		await expect(
-			await canvas.findByText(/All devices now shows Night desk/),
-		).toBeVisible();
-	},
-};
-
-/**
- * A layer over four keys: picked on the keyboard drawn key by key, the
- * preview above showing only those lit.
- */
-export const WhereItLands: Story = {
-	name: 'Picking the keys a layer lands on',
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await userEvent.click(
-			await canvas.findByRole('button', { name: '+ Layer' }),
-		);
-		await userEvent.click(canvas.getByRole('button', { name: 'None' }));
-		for (const key of ['W', 'A', 'S', 'D']) {
-			await userEvent.click(canvas.getByRole('gridcell', { name: key }));
-		}
-		await expect(canvas.getByText('4 of 132')).toBeVisible();
-		await expect(canvas.getByRole('gridcell', { name: 'W' })).toHaveAttribute(
-			'aria-selected',
-			'true',
-		);
 	},
 };

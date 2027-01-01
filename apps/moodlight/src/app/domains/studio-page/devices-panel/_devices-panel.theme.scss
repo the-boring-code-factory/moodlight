@@ -1,0 +1,23 @@
+// Colour only — every dimension lives in devices-panel.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss. Unused.
+@mixin apply($theme: null) {
+  devices-panel {
+    .devices-panel__line--group {
+      color: var(--syn-primary);
+    }
+
+    .devices-panel__devices .devices-panel__line {
+      background-color: color-mix(in srgb, var(--syn-primary) 6%, transparent);
+    }
+
+    .devices-panel__line--hidden .devices-panel__name {
+      opacity: 0.45;
+    }
+
+    .devices-panel__kind,
+    .devices-panel__empty {
+      color: var(--syn-on-surface-variant);
+    }
+  }
+}

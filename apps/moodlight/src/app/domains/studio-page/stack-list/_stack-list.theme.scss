@@ -7,7 +7,15 @@
   }
 
   stack-list .stack-list__grip,
-  stack-list .stack-list__eye {
+  stack-list .stack-list__eye,
+  stack-list .stack-list__detail {
     color: var(--syn-on-surface-variant);
+  }
+
+  stack-list .stack-list__name-field {
+    border-color: var(--syn-primary);
+    background-color: var(--syn-surface-container);
+    color: var(--syn-on-surface);
+    outline: none;
   }
 }

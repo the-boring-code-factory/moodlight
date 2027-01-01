@@ -2,56 +2,40 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	effect,
 	inject,
+	type OnDestroy,
 	type OnInit,
 	signal,
+	untracked,
+	viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import {
-	type Ambience,
-	type Blend,
-	maskOf,
-	single,
-} from '@moodlight/backend-api';
+import { type Composition, type GroupId, single } from '@moodlight/backend-api';
 import {
 	Button,
-	CellGrid,
 	NumberField,
 	Panel,
 	Select,
 	type SelectOption,
-	SliderComponent,
 	SwitchComponent,
+	TabBar,
+	type TabBarOption,
 	TextField,
 } from '@moodlight/ui';
-import { AmbiencePanel } from '../../core/components/ambience-panel/ambience-panel';
 import {
 	type CoverChange,
 	DESK_TOOLS,
 	type DeskTool,
 	DeskView,
 } from '../../core/components/desk-view/desk-view';
-import { keyLabels } from '../../core/models/key-matrix';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { DeskStore } from '../../core/stores/desk-store';
 import { EditHistory } from '../../core/stores/edit-history';
 import { StudioStore } from '../../core/stores/studio-store';
-import { StackList, type StackMove } from './stack-list/stack-list';
-
-/** The shapes a layer's cells are picked on, until the desk selects (STU-12). */
-export const SHAPES = [
-	{ value: '6x22', label: 'Keyboard — 6 × 22', rows: 6, columns: 22 },
-	{ value: '4x6', label: 'Keypad — 4 × 6', rows: 4, columns: 6 },
-	{ value: '1x14', label: 'Mouse or strip — 1 × 14', rows: 1, columns: 14 },
-	{ value: '1x1', label: 'One LED — 1 × 1', rows: 1, columns: 1 },
-] as const;
-
-const BLENDS: readonly SelectOption[] = [
-	{ value: 'over', label: 'Over — replaces what is beneath' },
-	{ value: 'lighter', label: 'Lighter — the brighter of the two' },
-	{ value: 'add', label: 'Add — light on light' },
-	{ value: 'multiply', label: 'Multiply — darkens, a mask' },
-];
+import { DevicesPanel } from './devices-panel/devices-panel';
+import { EffectsPanel } from './effects-panel/effects-panel';
+import { LayersPanel } from './layers-panel/layers-panel';
 
 /**
  * The effect studio: compositions of layers, each stacking effects.
@@ -59,47 +43,52 @@ const BLENDS: readonly SelectOption[] = [
  * **An effect is an ambience** — the panel a group card uses, unchanged. A
  * layer stacks effects and lands on what is beneath with its own blend and
  * opacity; a composition stacks layers. What is built is saved by name in
- * the library and **given to a group as a copy** — editing the saved one
- * later does not reach the groups that took it.
+ * the library. The groups turned on over the desk are the ones it is
+ * composed for: once edited, they **draw the draft live**, and once saved
+ * they **follow it** — saving it again reaches them, as a picture of the
+ * show reaches the groups following the show (STU-29). Leaving unsaved puts
+ * back what they followed.
  *
  * A group's plain ambience is a composition of one layer and one effect, so
  * a group opened here (`?group=<id>`) starts from what it shows.
+ *
+ * The panels come back one at a time around the desk (#3): the layers first
+ * — a layer is a selection of elements, and the one chosen in the panel is
+ * the one the desk shows and picks for; the effects panel shows what that
+ * layer does over its selection.
  */
 @Component({
 	selector: 'studio-page',
 	templateUrl: './studio-page.html',
 	styleUrl: './studio-page.scss',
 	imports: [
-		AmbiencePanel,
 		Button,
-		CellGrid,
 		DeskView,
+		DevicesPanel,
+		EffectsPanel,
+		LayersPanel,
 		NumberField,
 		Panel,
 		Select,
-		SliderComponent,
-		StackList,
 		SwitchComponent,
+		TabBar,
 		TextField,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { '(document:keydown)': 'onShortcut($event)' },
 })
-export class StudioPage implements OnInit {
+export class StudioPage implements OnInit, OnDestroy {
 	readonly #studio = inject(StudioStore);
 	readonly #app = inject(ApplicationStore);
 	readonly #route = inject(ActivatedRoute);
 	readonly #desk = inject(DeskStore);
 
 	protected readonly draft = this.#studio.draft;
-	protected readonly layerIndex = this.#studio.layer;
-	protected readonly effectIndex = this.#studio.effect;
 	protected readonly layer = this.#studio.currentLayer;
-	protected readonly effect = this.#studio.currentEffect;
 	protected readonly problem = this.#studio.problem;
 
-	protected readonly blends = BLENDS;
 	protected readonly tool = signal<DeskTool>('move');
+	protected readonly desk = viewChild(DeskView);
 
 	/**
 	 * A tool's letter picks it — unless the key is meant for a field, or held
@@ -117,45 +106,24 @@ export class StudioPage implements OnInit {
 				event.preventDefault();
 				void (key === 'y' || event.shiftKey ? this.redo() : this.undo());
 			}
+			// An image editor's: the chosen layer, duplicated.
+			if (key === 'j' && !event.shiftKey) {
+				event.preventDefault();
+				this.#studio.duplicateLayer(this.#studio.layer());
+			}
+			// An image editor's: all, and with Shift, none.
+			if (key === 'a') {
+				event.preventDefault();
+				if (event.shiftKey) this.desk()?.selectNone();
+				else this.desk()?.selectAll();
+			}
 			return;
 		}
 		if (event.altKey || event.repeat) return;
 		const tool = DESK_TOOLS.find(({ key }) => key === event.key.toLowerCase());
 		if (tool) this.tool.set(tool.value);
 	}
-	protected readonly shapes: readonly SelectOption[] = SHAPES;
-	protected readonly shape = signal<string>(SHAPES[0].value);
-	protected readonly geometry = computed(
-		() => SHAPES.find((shape) => shape.value === this.shape()) ?? SHAPES[0],
-	);
-
-	// ── where the layer lands ───────────────────────────────────────────────
-
-	/** The keys' names on a keyboard; a cell's place on anything else. */
-	protected readonly cellLabels = computed(() => {
-		const { rows, columns } = this.geometry();
-		return rows >= 6 ? keyLabels(rows, columns) : [];
-	});
-
-	/** Whether the current layer names this shape, or follows `otherwise`. */
-	protected readonly shapeNamed = computed(
-		() => !!this.layer()?.selection.shapes?.[this.shape()],
-	);
-
-	/** What the current layer covers on the previewed shape, cell by cell. */
-	protected readonly mask = computed(() => {
-		const layer = this.layer();
-		const { rows, columns } = this.geometry();
-		const count = rows * columns;
-		if (!layer) return Array<boolean>(count).fill(false);
-		return maskOf(layer.selection, rows, columns) ?? Array(count).fill(false);
-	});
-
-	protected readonly coverCount = computed(
-		() => this.mask().filter(Boolean).length,
-	);
-
-	/** A pick on the desk: every shape it changed, kept per shape (STU-3). */
+	/** A pick on the desk: every device it changed, kept per device (STU-3). */
 	protected onCover(changes: readonly CoverChange[]): void {
 		this.#studio.setCovers(changes);
 	}
@@ -174,61 +142,67 @@ export class StudioPage implements OnInit {
 		if (label) this.status.set(`Redone: ${label}.`);
 	}
 
-	protected onCells(mask: readonly boolean[]): void {
-		this.#studio.setCover(this.shape(), mask, this.geometry().columns);
-	}
-
-	protected coverAll(): void {
-		this.onCells(this.mask().map(() => true));
-	}
-
-	protected coverNone(): void {
-		this.onCells(this.mask().map(() => false));
-	}
-
-	protected invert(): void {
-		this.onCells(this.mask().map((on) => !on));
-	}
-
-	protected forgetShape(): void {
-		this.#studio.forgetShape(this.shape());
-	}
-
-	protected onOtherwise(otherwise: boolean): void {
-		this.#studio.setOtherwise(otherwise);
-	}
-
 	/** What happened last, said where a screen reader hears it. */
+	/** The column's top: the devices on the desk, or the layers — the work. */
+	protected readonly sideTabs: readonly TabBarOption[] = [
+		{ value: 'devices', label: 'Devices' },
+		{ value: 'layers', label: 'Layers' },
+	];
+	protected readonly side = signal('layers');
+
 	protected readonly status = signal('');
-
-	protected readonly layers = computed(() =>
-		this.draft().layers.map(({ name, visible }) => ({ name, visible })),
-	);
-
-	protected readonly effects = computed(() =>
-		(this.layer()?.effects ?? []).map((effect, index) => ({
-			name: `${index + 1}. ${describe(effect.ambience)}`,
-		})),
-	);
 
 	protected readonly library = computed<readonly SelectOption[]>(() =>
 		this.#studio.library().map(({ name }) => ({ value: name, label: name })),
 	);
 
-	protected readonly groups = computed<readonly SelectOption[]>(() =>
-		this.#app.groups().map(({ group }) => ({
-			value: String(group.id),
-			label: group.name,
-		})),
-	);
-	/** Chosen in the list; until then, the first group — what the list shows. */
-	protected readonly chosenTarget = signal<string | undefined>(undefined);
-	protected readonly target = computed(
-		() => this.chosenTarget() ?? this.groups()[0]?.value,
-	);
-
 	protected readonly named = computed(() => this.draft().name.trim() !== '');
 	protected readonly saved = this.#studio.saved;
+
+	// ── the groups following, and the draft shown on them ─────────────────
+
+	/**
+	 * The draft as last opened, saved or started: until it changes, the
+	 * groups keep what they show. Once edited, the groups turned on over the
+	 * desk draw it live.
+	 */
+	readonly #baseline = signal<Composition | null>(null);
+	/** The groups drawing the draft now, to put back when it ends. */
+	#previewed: GroupId[] = [];
+
+	constructor() {
+		effect((onCleanup) => {
+			const draft = this.draft();
+			const shown = this.#desk.shownGroups();
+			const baseline = this.#baseline();
+			if (baseline === null || draft === baseline) return;
+			// A slider dragged is a stream of edits: the last one is enough.
+			const timer = setTimeout(
+				() => untracked(() => this.#preview(shown, draft)),
+				60,
+			);
+			onCleanup(() => clearTimeout(timer));
+		});
+	}
+
+	#preview(shown: readonly GroupId[], draft: Composition): void {
+		const left = this.#previewed.filter((id) => !shown.includes(id));
+		void this.#app.previewComposition(left, null);
+		void this.#app.previewComposition(shown, draft);
+		this.#previewed = [...shown];
+	}
+
+	/** The groups go back to what they show; the draft is the new baseline. */
+	#endPreview(): void {
+		void this.#app.previewComposition(this.#previewed, null);
+		this.#previewed = [];
+		this.#baseline.set(this.draft());
+	}
+
+	ngOnDestroy(): void {
+		void this.#app.previewComposition(this.#previewed, null);
+		this.#previewed = [];
+	}
 
 	async ngOnInit(): Promise<void> {
 		await Promise.all([
@@ -242,12 +216,16 @@ export class StudioPage implements OnInit {
 		const status = this.#app.groups().find(({ group }) => group.id === wanted);
 		if (status) {
 			const { group } = status;
+			// What it follows, from the library: saving it again reaches it.
+			const followed = this.#studio
+				.library()
+				.find((kept) => kept.name === group.follows);
 			this.#studio.open(
-				group.composition ?? single(group.ambience, group.name),
+				followed ?? group.composition ?? single(group.ambience, group.name),
 			);
-			this.chosenTarget.set(String(group.id));
 			this.status.set(`Opened what ${group.name} shows.`);
 		}
+		this.#baseline.set(this.draft());
 	}
 
 	// ── the composition ────────────────────────────────────────────────────
@@ -258,20 +236,37 @@ export class StudioPage implements OnInit {
 
 	protected async save(): Promise<void> {
 		const name = this.draft().name.trim();
-		if (await this.#studio.save({ ...this.draft(), name })) {
-			this.status.set(`Saved ${name}.`);
-		}
+		if (!(await this.#studio.save({ ...this.draft(), name }))) return;
+		// The groups turned on over the desk follow it from now on.
+		const ids = this.#desk.shownGroups();
+		const problem = ids.length
+			? await this.#app.followComposition(ids, name)
+			: null;
+		this.#endPreview();
+		const names = this.#desk
+			.groups()
+			.filter(({ id }) => ids.includes(id))
+			.map((group) => group.name);
+		this.status.set(
+			problem
+				? `Saved ${name}, but the groups could not follow it: ${problem}`
+				: names.length
+					? `Saved ${name}. ${names.join(', ')} ${names.length > 1 ? 'follow' : 'follows'} it.`
+					: `Saved ${name}.`,
+		);
 	}
 
 	protected open(name: string | undefined): void {
 		const chosen = this.#studio.library().find((kept) => kept.name === name);
 		if (!chosen) return;
 		this.#studio.open(chosen);
+		this.#endPreview();
 		this.status.set(`Opened ${chosen.name}.`);
 	}
 
 	protected startOver(): void {
 		this.#studio.startOver();
+		this.#endPreview();
 		this.status.set('A new composition.');
 	}
 
@@ -280,53 +275,6 @@ export class StudioPage implements OnInit {
 		if (await this.#studio.remove(name)) {
 			this.status.set(`${name} is no longer in the library.`);
 		}
-	}
-
-	protected async give(): Promise<void> {
-		const id = Number(this.target());
-		const group = this.#app.groups().find((status) => status.group.id === id);
-		if (!group) return;
-		const outcome = await this.#app.setGroupComposition(id, this.draft());
-		this.status.set(
-			outcome.ok
-				? `${group.group.name} now shows ${this.draft().name || 'this composition'} — a copy.`
-				: `${group.group.name} could not take it.`,
-		);
-	}
-
-	// ── layers ────────────────────────────────────────────────────────────
-
-	protected chooseLayer(index: number): void {
-		this.#studio.selectLayer(index);
-	}
-
-	protected addLayer(): void {
-		this.#studio.addLayer();
-	}
-
-	protected removeLayer(index: number): void {
-		this.#studio.removeLayer(index);
-	}
-
-	protected moveLayer({ from, to }: StackMove): void {
-		this.#studio.moveLayer(from, to);
-	}
-
-	protected toggleLayer(index: number): void {
-		const layer = this.draft().layers[index];
-		if (layer) this.#studio.editLayer(index, { visible: !layer.visible });
-	}
-
-	protected renameLayer(name: string): void {
-		this.#studio.editLayer(this.layerIndex(), { name: name.trim() || 'Layer' });
-	}
-
-	protected layerBlend(blend: string | undefined): void {
-		this.#studio.editLayer(this.layerIndex(), { blend: blend as Blend });
-	}
-
-	protected layerOpacity(percent: number): void {
-		this.#studio.editLayer(this.layerIndex(), { opacity: percent / 100 });
 	}
 
 	// ── keeping time ──────────────────────────────────────────────────────
@@ -338,59 +286,4 @@ export class StudioPage implements OnInit {
 	protected onTempo(bpm: number): void {
 		this.#studio.setTempo(bpm);
 	}
-
-	protected onInTime(on: boolean): void {
-		this.#studio.setBeats(on ? (this.effect()?.beats ?? 4) : null);
-	}
-
-	protected onBeats(beats: number): void {
-		this.#studio.setBeats(beats);
-	}
-
-	// ── effects ───────────────────────────────────────────────────────────
-
-	protected chooseEffect(index: number): void {
-		this.#studio.selectEffect(index);
-	}
-
-	protected addEffect(): void {
-		this.#studio.addEffect();
-	}
-
-	protected removeEffect(index: number): void {
-		this.#studio.removeEffect(index);
-	}
-
-	protected moveEffect({ from, to }: StackMove): void {
-		this.#studio.moveEffect(from, to);
-	}
-
-	protected effectBlend(blend: string | undefined): void {
-		this.#studio.editEffect(this.effectIndex(), { blend: blend as Blend });
-	}
-
-	protected onAmbience(ambience: Ambience): void {
-		this.#studio.setAmbience(ambience);
-	}
-}
-
-/** An effect in a few words, for its line in the list. */
-export function describe(ambience: Ambience): string {
-	const { colour, motion } = ambience;
-	const hue =
-		colour.origin?.kind === 'rainbow'
-			? 'Rainbow'
-			: colour.colours.length === 1
-				? colour.colours[0]
-				: `${colour.colours.length} colours`;
-	const moves: Record<string, string> = {
-		none: 'still',
-		wave: 'wave',
-		pulse: 'pulse',
-		starlight: 'stars',
-		reactive: 'on presses',
-	};
-	return [hue, moves[motion.type], ambience.reaction ? '+ presses' : '']
-		.filter(Boolean)
-		.join(' · ');
 }

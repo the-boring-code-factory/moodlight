@@ -1,0 +1,68 @@
+@for (group of groups(); track group.id) {
+  <section class="devices-panel__group" [attr.aria-label]="group.name">
+    <div class="devices-panel__line devices-panel__line--group">
+      <span class="devices-panel__name">{{ group.name }}</span>
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        class="devices-panel__eye"
+        [attr.aria-label]="'Show the group ' + group.name"
+        [attr.aria-pressed]="group.shown"
+        [attr.title]="group.shown ? 'Hide the group' : 'Show the group'"
+        (click)="toggleGroup(group)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path [attr.d]="group.shown ? eye : eyeOff" />
+        </svg>
+      </button>
+    </div>
+    <ul class="devices-panel__devices">
+      @for (device of group.devices; track device.id) {
+        <li
+          class="devices-panel__line"
+          [class.devices-panel__line--hidden]="!device.shown"
+        >
+          <span class="devices-panel__name">
+            {{ device.name }}
+            <span class="devices-panel__kind">{{ device.kind }}</span>
+          </span>
+          <button
+            syn-button
+            variant="ghost"
+            type="button"
+            class="devices-panel__eye"
+            [attr.aria-label]="'Show ' + device.name"
+            [attr.aria-pressed]="device.shown"
+            [attr.title]="device.shown ? 'Hide it' : 'Show it'"
+            (click)="toggle(device)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path [attr.d]="device.shown ? eye : eyeOff" />
+            </svg>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+} @empty {
+  <p class="devices-panel__empty">
+    {{
+      anyGroup()
+        ? 'Turn a group on over the desk to see its devices here.'
+        : 'No group yet: make one on the dashboard.'
+    }}
+  </p>
+}

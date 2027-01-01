@@ -6,7 +6,9 @@ import {
 } from '@angular/router';
 import {
 	BackendApi,
+	type Composition,
 	type GroupStatus,
+	type Mock,
 	mockGroups,
 	provideBackendApi,
 	still,
@@ -14,15 +16,33 @@ import {
 	withMock,
 } from '@moodlight/backend-api';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
+import { ApplicationStore } from '../../core/stores/application-store';
+import { DeskStore } from '../../core/stores/desk-store';
 import { StudioStore } from '../../core/stores/studio-store';
 import { StudioPage } from './studio-page';
 
-const setup = async (query: Record<string, string> = {}) => {
+const setup = async (
+	query: Record<string, string> = {},
+	mock: Partial<Mock> = {},
+) => {
 	const view = await render(StudioPage, {
 		providers: [
 			provideRouter([]),
 			provideBackendApi(
-				withMock({ ...unusedCommands(), ...mockGroups(['kbd'], '#ff0000') }),
+				withMock({
+					...unusedCommands(),
+					...mockGroups(['kbd'], '#ff0000'),
+					devices: [
+						{
+							serial: 'kbd',
+							kind: 'keyboard',
+							vendor_id: 0x1532,
+							product_id: 0x226,
+							name: 'Razer Huntsman Elite',
+						},
+					],
+					...mock,
+				}),
 			),
 			{
 				provide: ActivatedRoute,
@@ -53,14 +73,10 @@ const setup = async (query: Record<string, string> = {}) => {
 	return { user, view };
 };
 
-const layerNames = () =>
-	within(screen.getByRole('list', { name: 'layers, top first' }))
-		.getAllByRole('listitem')
-		.map((item) =>
-			item.querySelector('.stack-list__name')?.textContent?.trim(),
-		);
-
 describe('StudioPage', () => {
+	// Hidden devices are kept by the window: one test's must not reach the next.
+	afterEach(() => localStorage.clear());
+
 	it('is titled, and shows the desk with its tools', async () => {
 		await setup();
 
@@ -71,9 +87,64 @@ describe('StudioPage', () => {
 			screen.getByRole('group', { name: 'Your devices, where they stand' }),
 		).toBeVisible();
 		expect(screen.getByRole('radio', { name: 'Move (V)' })).toBeChecked();
+	});
+
+	it('shows the layers beside the desk, then the chosen layer’s effect', async () => {
+		await setup();
+
+		expect(screen.getByRole('tab', { name: 'Layers' })).toHaveAttribute(
+			'aria-selected',
+			'true',
+		);
+		expect(screen.getByRole('tabpanel', { name: 'Layers' })).toBeVisible();
+		expect(
+			screen.getByRole('heading', { name: 'Effect of Ambience' }),
+		).toBeVisible();
 		expect(
 			screen.getByRole('combobox', { name: 'Colour source' }),
 		).toBeVisible();
+	});
+
+	it('shows the devices on the desk under their own tab, group by group', async () => {
+		const { user } = await setup();
+
+		await TestBed.inject(ApplicationStore).getDevices();
+		await user.click(screen.getByRole('tab', { name: 'Devices' }));
+		const panel = screen.getByRole('tabpanel', { name: 'Devices' });
+		expect(
+			within(panel).getByRole('button', { name: 'Show the group All devices' }),
+		).toHaveAttribute('aria-pressed', 'true');
+		const keyboard = within(panel).getByRole('button', {
+			name: 'Show Razer Huntsman Elite',
+		});
+		await user.click(keyboard);
+		expect(keyboard).toHaveAttribute('aria-pressed', 'false');
+		expect(TestBed.inject(DeskStore).ghosts()).toEqual(['kbd']);
+	});
+
+	it('selects every element shown with Ctrl+A, and none with Ctrl+Shift+A', async () => {
+		const { view } = await setup();
+		await TestBed.inject(ApplicationStore).getDevices();
+		const studio = TestBed.inject(StudioStore);
+		studio.addLayer();
+		await view.fixture.whenStable();
+
+		fireEvent.keyDown(document.body, { key: 'a', ctrlKey: true });
+		await view.fixture.whenStable();
+		// Every key: kept as cells, the keyboard filling only some of its grid.
+		const all = studio.currentLayer()?.selection.devices?.['kbd'];
+		expect(all?.kind).toBe('cells');
+		expect(all?.kind === 'cells' && all.cells.length).toBeGreaterThan(100);
+
+		fireEvent.keyDown(document.body, {
+			key: 'A',
+			ctrlKey: true,
+			shiftKey: true,
+		});
+		await view.fixture.whenStable();
+		expect(studio.currentLayer()?.selection.devices?.['kbd']).toEqual({
+			kind: 'none',
+		});
 	});
 
 	it('picks a tool by its letter, but not while a field is being typed in', async () => {
@@ -84,54 +155,6 @@ describe('StudioPage', () => {
 
 		await user.key(screen.getByRole('textbox', { name: 'Name' }), 'v');
 		expect(screen.getByRole('radio', { name: 'Hand (H)' })).toBeChecked();
-	});
-
-	it('lists the layers top first, and a new one goes on top, selected', async () => {
-		const { user } = await setup();
-		expect(layerNames()).toEqual(['Ambience']);
-
-		await user.click(screen.getByRole('button', { name: '+ Layer' }));
-
-		expect(layerNames()).toEqual(['Layer 2', 'Ambience']);
-		expect(screen.getByRole('button', { name: 'Layer 2' })).toHaveAttribute(
-			'aria-current',
-			'true',
-		);
-	});
-
-	it('moves a layer from the keyboard, on its grip', async () => {
-		const { user } = await setup();
-		await user.click(screen.getByRole('button', { name: '+ Layer' }));
-
-		await user.key(
-			screen.getByRole('button', { name: /^Move Ambience/ }),
-			'ArrowUp',
-		);
-
-		expect(layerNames()).toEqual(['Ambience', 'Layer 2']);
-	});
-
-	it('hides a layer without removing it', async () => {
-		const { user } = await setup();
-		const eye = screen.getByRole('button', { name: 'Show Ambience' });
-		expect(eye).toHaveAttribute('aria-pressed', 'true');
-
-		await user.click(eye);
-
-		expect(eye).toHaveAttribute('aria-pressed', 'false');
-		expect(layerNames()).toEqual(['Ambience']);
-	});
-
-	it('stacks effects inside the chosen layer', async () => {
-		const { user } = await setup();
-		await user.click(screen.getByRole('button', { name: '+ Effect' }));
-
-		expect(
-			within(
-				screen.getByRole('list', { name: 'effects, top first' }),
-			).getAllByRole('listitem'),
-		).toHaveLength(2);
-		expect(screen.getByRole('heading', { name: 'Effect 2' })).toBeVisible();
 	});
 
 	it('saves only with a name, and says it did', async () => {
@@ -153,27 +176,53 @@ describe('StudioPage', () => {
 		).toEqual(['Night desk']);
 	});
 
-	it('gives it to a group, as a copy', async () => {
+	it('makes the groups turned on over the desk follow what it saves', async () => {
 		const { user, view } = await setup();
+		await TestBed.inject(ApplicationStore).getDevices();
+		await view.fixture.whenStable();
+
 		await user.type(
 			screen.getByRole('textbox', { name: 'Name' }),
 			'Night desk',
 		);
-		await user.click(screen.getByRole('button', { name: '+ Layer' }));
-
-		await user.choose(
-			screen.getByRole('combobox', { name: 'Group to give it to' }),
-			'0',
-		);
-		await user.click(screen.getByRole('button', { name: 'Give' }));
+		await user.click(screen.getByRole('button', { name: 'Save' }));
 
 		expect(
-			await screen.findByText(/All devices now shows Night desk — a copy/),
+			await screen.findByText('Saved Night desk. All devices follows it.'),
 		).toBeVisible();
-		const groups = (await view.fixture.debugElement.injector
-			.get(BackendApi)
-			.invoke('groups', {})) as GroupStatus[];
-		expect(groups[0]?.group.composition?.layers).toHaveLength(2);
+		const groups = (await TestBed.inject(BackendApi).invoke(
+			'groups',
+			{},
+		)) as GroupStatus[];
+		expect(groups[0]?.group.follows).toBe('Night desk');
+	});
+
+	it('draws the draft live on the groups once edited, and puts it back on leaving', async () => {
+		const wait = () => new Promise((done) => setTimeout(done, 150));
+		const previews: { ids: number[]; composition: Composition | null }[] = [];
+		const { view } = await setup(
+			{},
+			{
+				preview_composition: (args) => {
+					previews.push(args);
+					return null;
+				},
+			},
+		);
+		await TestBed.inject(ApplicationStore).getDevices();
+		await view.fixture.whenStable();
+		// Opened, not yet edited: the groups keep what they show.
+		await wait();
+		expect(previews).toEqual([]);
+
+		TestBed.inject(StudioStore).addLayer();
+		await view.fixture.whenStable();
+		await wait();
+		expect(previews.at(-1)?.ids).toEqual([0]);
+		expect(previews.at(-1)?.composition?.layers).toHaveLength(2);
+
+		view.fixture.destroy();
+		expect(previews.at(-1)).toEqual({ ids: [0], composition: null });
 	});
 
 	it('opens what a group shows when asked from its card', async () => {
@@ -185,36 +234,6 @@ describe('StudioPage', () => {
 		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue(
 			'All devices',
 		);
-	});
-
-	it('picks the keys a layer lands on, kept for the shape', async () => {
-		const { user, view } = await setup();
-		await user.click(screen.getByRole('button', { name: '+ Layer' }));
-		await user.click(screen.getByRole('button', { name: 'None' }));
-		expect(screen.getByText('0 of 132')).toBeVisible();
-
-		fireEvent.pointerDown(screen.getByRole('gridcell', { name: 'W' }), {
-			button: 0,
-		});
-		fireEvent.pointerUp(window);
-		await view.fixture.whenStable();
-
-		expect(screen.getByText('1 of 132')).toBeVisible();
-		const layer = TestBed.inject(StudioStore).currentLayer();
-		expect(layer?.selection.shapes?.['6x22']).toEqual({
-			kind: 'cells',
-			cells: [[2, 3]],
-		});
-		// Every other shape still follows "otherwise" — the whole device.
-		expect(layer?.selection.otherwise).toBe(true);
-	});
-
-	it('stores everything as "all", not as a list of cells', async () => {
-		const { user } = await setup();
-		await user.click(screen.getByRole('button', { name: 'All' }));
-		expect(
-			TestBed.inject(StudioStore).currentLayer()?.selection.shapes?.['6x22'],
-		).toEqual({ kind: 'all' });
 	});
 
 	it('keeps effects in time: the tempo writes their speeds', async () => {
@@ -231,9 +250,8 @@ describe('StudioPage', () => {
 			screen.getByRole('spinbutton', { name: 'Tempo, beats per minute' }),
 		).toHaveValue(120);
 
-		await user.click(
-			screen.getByRole('switch', { name: 'In time with the tempo' }),
-		);
+		studio.setBeats(4);
+		await view.fixture.whenStable();
 		// Four beats at 120 bpm: two seconds a breath.
 		expect(studio.currentEffect()?.ambience.motion).toEqual({
 			type: 'pulse',

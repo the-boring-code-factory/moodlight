@@ -71,27 +71,6 @@
     }
   </span>
 
-  <span class="studio-page__give">
-    <syn-select
-      ariaLabel="Group to give it to"
-      [options]="groups()"
-      [disabled]="groups().length === 0"
-      [value]="target()"
-      (valueChange)="chosenTarget.set($event)"
-    >
-      Give to
-    </syn-select>
-    <button
-      syn-button
-      variant="secondary"
-      type="button"
-      [disabled]="!target()"
-      (click)="give()"
-    >
-      Give
-    </button>
-  </span>
-
   <p class="studio-page__status" role="status">
     @if (problem()) {
       <span class="studio-page__problem">{{ problem() }}</span>
@@ -102,9 +81,10 @@
 </syn-panel>
 
 <!--
-  An editor's layout, as in an image editor: the workspace, its tools
-  floating over its corner, and the panels — layers, effects, their
-  properties — down the right. The bar above holds what is done to the whole composition.
+  An editor's layout, as in an image editor: the workspace with its tools
+  floating over its corner, the panels down the right — the devices and
+  the layers under two tabs, then the effects of the chosen layer (#3). The bar above
+  holds what is done to the whole composition.
 -->
 <div class="studio-page__work">
   <syn-panel class="studio-page__workspace">
@@ -125,176 +105,36 @@
   </syn-panel>
 
   <div class="studio-page__panels">
-    <syn-panel>
-      <h2 id="studio-layers">Layers</h2>
-      <stack-list
-        aria-labelledby="studio-layers"
-        noun="layer"
-        [items]="layers()"
-        [selected]="layerIndex()"
-        (choose)="chooseLayer($event)"
-        (add)="addLayer()"
-        (remove)="removeLayer($event)"
-        (move)="moveLayer($event)"
-        (visibility)="toggleLayer($event)"
-      ></stack-list>
+    <!--
+      Two tabs share the top of the column: the devices on the desk, with an
+      eye each, and the layers — the work, shown first.
+    -->
+    <syn-panel class="studio-page__side">
+      <syn-tab-bar
+        ariaLabel="The desk's devices and the layers"
+        idPrefix="studio-side"
+        [options]="sideTabs"
+        [(value)]="side"
+      ></syn-tab-bar>
+      @if (side() === 'devices') {
+        <devices-panel
+          role="tabpanel"
+          id="studio-side-panel-devices"
+          aria-labelledby="studio-side-tab-devices"
+        ></devices-panel>
+      } @else {
+        <layers-panel
+          role="tabpanel"
+          id="studio-side-panel-layers"
+          aria-labelledby="studio-side-tab-layers"
+        ></layers-panel>
+      }
     </syn-panel>
 
     @if (layer(); as layer) {
       <syn-panel>
-        <h2>Effects of {{ layer.name }}</h2>
-        <stack-list
-          noun="effect"
-          [items]="effects()"
-          [selected]="effectIndex()"
-          (choose)="chooseEffect($event)"
-          (add)="addEffect()"
-          (remove)="removeEffect($event)"
-          (move)="moveEffect($event)"
-        ></stack-list>
-      </syn-panel>
-    }
-
-    @if (layer(); as layer) {
-      <syn-panel class="studio-page__layer">
-        <h2>Layer</h2>
-        <syn-text-field [value]="layer.name" (committed)="renameLayer($event)">
-          Layer name
-        </syn-text-field>
-        <syn-select
-          ariaLabel="How the layer lands on what is beneath"
-          [options]="blends"
-          [value]="layer.blend"
-          (valueChange)="layerBlend($event)"
-        >
-          Blend
-        </syn-select>
-        <div class="studio-page__field">
-          <span>Opacity {{ (layer.opacity * 100).toFixed(0) }}%</span>
-          <syn-slider
-            [min]="0"
-            [max]="100"
-            [step]="1"
-            ariaLabel="Layer opacity"
-            [value]="layer.opacity * 100"
-            (valueChange)="layerOpacity($event)"
-          ></syn-slider>
-        </div>
-      </syn-panel>
-    }
-
-    @if (effect(); as effect) {
-      <syn-panel class="studio-page__effect">
-        <h2>Effect {{ effectIndex() + 1 }}</h2>
-        <syn-select
-          ariaLabel="How the effect lands on the effects beneath it"
-          [options]="blends"
-          [value]="effect.blend"
-          (valueChange)="effectBlend($event)"
-        >
-          Blend
-        </syn-select>
-        @if (draft().tempo) {
-          <div class="studio-page__beats">
-            <syn-switch
-              labelPosition="before"
-              [checked]="!!effect.beats"
-              (checkedChange)="onInTime($event)"
-            >
-              In time with the tempo
-            </syn-switch>
-            @if (effect.beats; as beats) {
-              <syn-number-field
-                ariaLabel="Beats per cycle"
-                [value]="beats"
-                [min]="0.25"
-                [max]="64"
-                [step]="0.25"
-                unit="beats per cycle"
-                (valueChange)="onBeats($event)"
-              ></syn-number-field>
-            }
-          </div>
-        }
-        <ambience-panel
-          [ambience]="effect.ambience"
-          (ambienceChange)="onAmbience($event)"
-        ></ambience-panel>
-      </syn-panel>
-    }
-    @if (layer(); as layer) {
-      <syn-panel class="studio-page__lands">
-        <h2>Where {{ layer.name }} lands</h2>
-        <syn-select
-          class="studio-page__shape"
-          ariaLabel="Shape to pick on"
-          [options]="shapes"
-          [(value)]="shape"
-        >
-          On
-        </syn-select>
-        <!--
-          The shape is the preview's: what is picked here is kept for every
-          device of that shape, so a selection made for one keyboard lands on
-          the same keys of another.
-        -->
-        <syn-cell-grid
-          [ariaLabel]="'Cells ' + layer.name + ' covers'"
-          aria-describedby="studio-lands-keys"
-          [rows]="geometry().rows"
-          [columns]="geometry().columns"
-          [labels]="cellLabels()"
-          [selected]="mask()"
-          (selectedChange)="onCells($event)"
-        ></syn-cell-grid>
-        <p class="studio-page__hint" id="studio-lands-keys">
-          Press a cell, or drag across several. From the keyboard: the arrows
-          move, Space picks, Shift with an arrow carries the pick along.
-        </p>
-        <div class="studio-page__lands-actions">
-          <span>{{ coverCount() }} of {{ mask().length }}</span>
-          <button
-            syn-button
-            variant="secondary"
-            type="button"
-            (click)="coverAll()"
-          >
-            All
-          </button>
-          <button
-            syn-button
-            variant="secondary"
-            type="button"
-            (click)="coverNone()"
-          >
-            None
-          </button>
-          <button
-            syn-button
-            variant="secondary"
-            type="button"
-            (click)="invert()"
-          >
-            Invert
-          </button>
-          @if (shapeNamed()) {
-            <button
-              syn-button
-              variant="ghost"
-              type="button"
-              (click)="forgetShape()"
-            >
-              Same as other shapes
-            </button>
-          }
-        </div>
-        <syn-switch
-          labelPosition="before"
-          [checked]="layer.selection.otherwise"
-          (checkedChange)="onOtherwise($event)"
-        >
-          On shapes not picked here, cover the whole device
-        </syn-switch>
+        <h2 id="studio-effects">Effect of {{ layer.name }}</h2>
+        <effects-panel aria-labelledby="studio-effects"></effects-panel>
       </syn-panel>
     }
   </div>

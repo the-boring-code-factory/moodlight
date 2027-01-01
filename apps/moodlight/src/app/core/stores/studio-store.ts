@@ -13,9 +13,9 @@ import {
 	type Blend,
 	Composition,
 	type Cover,
+	coverOf,
 	type Effect,
 	effectOf,
-	everything,
 	type Layer,
 	parsedList,
 	single,
@@ -201,7 +201,10 @@ export const StudioStore = signalStore(
 					});
 				},
 
-				/** A new layer on top, covering everything, and selected. */
+				/**
+				 * A new layer on top, covering nothing yet, and selected: what is
+				 * picked on the desk next is what it lands on.
+				 */
 				addLayer(): void {
 					const count = store.draft().layers.length;
 					layers((all) => [
@@ -211,11 +214,29 @@ export const StudioStore = signalStore(
 							visible: true,
 							blend: 'over',
 							opacity: 1,
-							selection: everything(),
+							selection: { devices: {}, shapes: {}, otherwise: false },
 							effects: [effectOf(still('#ffffff'))],
 						},
 					]);
 					patchState(store, { layer: count, effect: 0 });
+				},
+
+				/**
+				 * A copy of a layer — its selection, its effect, how it lands —
+				 * just above it, and chosen: the way to stack two effects on the
+				 * same elements, a layer holding one effect each.
+				 */
+				duplicateLayer(index: number): void {
+					const source = store.draft().layers[index];
+					if (!source) return;
+					const copy: Layer = structuredClone(source);
+					copy.name = `${source.name} copy`;
+					layers((all) => [
+						...all.slice(0, index + 1),
+						copy,
+						...all.slice(index + 1),
+					]);
+					patchState(store, { layer: index + 1, effect: 0 });
 				},
 
 				removeLayer(index: number): void {
@@ -251,23 +272,7 @@ export const StudioStore = signalStore(
 					mask: readonly boolean[],
 					columns: number,
 				): void {
-					const cover: Cover = mask.every(Boolean)
-						? { kind: 'all' }
-						: !mask.some(Boolean)
-							? { kind: 'none' }
-							: {
-									kind: 'cells',
-									cells: mask.flatMap((on, i) =>
-										on
-											? [
-													[Math.floor(i / columns), i % columns] as [
-														number,
-														number,
-													],
-												]
-											: [],
-									),
-								};
+					const cover: Cover = coverOf(mask, columns);
 					editLayer(store.layer(), (layer) => ({
 						...layer,
 						selection: {
@@ -279,16 +284,32 @@ export const StudioStore = signalStore(
 
 				/** This shape follows `otherwise` again, like any it does not name. */
 				/** Several shapes at once: one pick on the desk, one step to undo. */
+				/**
+				 * A pick on the desk: what each device it changed now covers, kept
+				 * under the device itself (`selection.devices`).
+				 */
 				setCovers(
 					changes: readonly {
-						shape: string;
+						device: string;
 						mask: readonly boolean[];
 						columns: number;
 					}[],
 				): void {
-					for (const { shape, mask, columns } of changes) {
-						methods.setCover(shape, mask, columns);
-					}
+					editLayer(store.layer(), (layer) => ({
+						...layer,
+						selection: {
+							...layer.selection,
+							devices: {
+								...layer.selection.devices,
+								...Object.fromEntries(
+									changes.map(({ device, mask, columns }) => [
+										device,
+										coverOf(mask, columns),
+									]),
+								),
+							},
+						},
+					}));
 				},
 
 				forgetShape(shape: string): void {
@@ -431,6 +452,7 @@ export const StudioStore = signalStore(
 				rename: recorded('Rename', methods.rename, () => 'rename'),
 				addLayer: recorded('Add a layer', methods.addLayer),
 				removeLayer: recorded('Remove a layer', methods.removeLayer),
+				duplicateLayer: recorded('Duplicate a layer', methods.duplicateLayer),
 				moveLayer: recorded('Move a layer', methods.moveLayer),
 				editLayer: recorded(
 					(_: number, change: Partial<Layer>) =>
