@@ -32,6 +32,7 @@ import {
 import { CdkDrag, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
 import { AmbiencePanel } from '../ambience-panel/ambience-panel';
 import { AmbiencePreview } from '../ambience-preview/ambience-preview';
+import { PlaceIcon } from '../place-icon/place-icon';
 import { ParticipantCard } from '../participant-card/participant-card';
 
 /**
@@ -84,6 +85,7 @@ const ARROWS: Record<Direction, string> = {
 		CdkDropList,
 		Panel,
 		ParticipantCard,
+		PlaceIcon,
 		Select,
 		SwitchComponent,
 		TextField,

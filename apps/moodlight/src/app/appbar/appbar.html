@@ -17,6 +17,9 @@
       [attr.aria-current]="entry.place === place() ? 'page' : null"
       (click)="placeRequested.emit(entry.place)"
     >
+      @if (entry.icon; as icon) {
+        <place-icon class="bar__icon" [place]="icon" />
+      }
       {{ entry.label }}
     </button>
   }

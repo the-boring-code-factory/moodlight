@@ -6,6 +6,7 @@ import {
 	output,
 } from '@angular/core';
 import { MoodlightLogo } from '../core/components/moodlight-logo/moodlight-logo';
+import { PlaceIcon } from '../core/components/place-icon/place-icon';
 import { type Place, PLACES, SETTINGS } from '../core/models/place';
 
 /**
@@ -40,7 +41,7 @@ import { type Place, PLACES, SETTINGS } from '../core/models/place';
 	selector: 'syn-bar, nav[moodlight-bar]',
 	templateUrl: './appbar.html',
 	styleUrl: './appbar.scss',
-	imports: [MoodlightLogo],
+	imports: [MoodlightLogo, PlaceIcon],
 	host: {
 		role: 'navigation',
 		'[attr.aria-label]': 'ariaLabel()',

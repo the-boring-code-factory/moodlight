@@ -1,3 +1,5 @@
+import type { IconPlace } from '../components/place-icon/place-icon';
+
 /**
  * A fixed destination in the application bar.
  *
@@ -22,19 +24,29 @@ export const STUDIO_SHOWN = true;
  * Every fixed destination, shown or not, in the bar's order. What an address
  * resolves to, so a hidden place is still a place and not "home".
  */
-export const DESTINATIONS: readonly {
+export type Destination = {
 	place: Place;
 	label: string;
 	path: string;
-}[] = [
+	/** The workspace's sign, shown before its name in the bar. */
+	icon?: IconPlace;
+};
+
+export const DESTINATIONS: readonly Destination[] = [
 	{ place: 'home', label: 'Moodlight', path: '/dashboard' },
-	{ place: 'studio', label: 'Effect studio', path: '/studio' },
-	{ place: 'backgrounds', label: 'Background manager', path: '/backgrounds' },
+	{ place: 'studio', label: 'Effect studio', path: '/studio', icon: 'studio' },
+	{
+		place: 'backgrounds',
+		label: 'Background manager',
+		path: '/backgrounds',
+		icon: 'backgrounds',
+	},
 ];
 
 /** What the bar shows, in the order it shows it. */
-export const PLACES: readonly { place: Place; label: string; path: string }[] =
-	DESTINATIONS.filter((entry) => entry.place !== 'studio' || STUDIO_SHOWN);
+export const PLACES: readonly Destination[] = DESTINATIONS.filter(
+	(entry) => entry.place !== 'studio' || STUDIO_SHOWN,
+);
 
 /**
  * ⚠️ The settings are **not** in `PLACES`. They sit outside the clipped region
