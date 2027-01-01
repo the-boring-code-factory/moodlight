@@ -13,15 +13,11 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { type Composition, type GroupId, single } from '@moodlight/backend-api';
 import {
-	Button,
 	NumberField,
 	Panel,
-	Select,
-	type SelectOption,
 	SwitchComponent,
 	TabBar,
 	type TabBarOption,
-	TextField,
 } from '@moodlight/ui';
 import {
 	type CoverChange,
@@ -32,8 +28,12 @@ import {
 import { ApplicationStore } from '../../core/stores/application-store';
 import { DeskStore } from '../../core/stores/desk-store';
 import { EditHistory } from '../../core/stores/edit-history';
-import { StudioStore } from '../../core/stores/studio-store';
+import { freshDraft, StudioStore } from '../../core/stores/studio-store';
 import { DevicesPanel } from './devices-panel/devices-panel';
+import {
+	EffectLibrary,
+	type LibraryRename,
+} from './effect-library/effect-library';
 import { EffectsPanel } from './effects-panel/effects-panel';
 import { LayersPanel } from './layers-panel/layers-panel';
 
@@ -62,17 +62,15 @@ import { LayersPanel } from './layers-panel/layers-panel';
 	templateUrl: './studio-page.html',
 	styleUrl: './studio-page.scss',
 	imports: [
-		Button,
 		DeskView,
 		DevicesPanel,
+		EffectLibrary,
 		EffectsPanel,
 		LayersPanel,
 		NumberField,
 		Panel,
-		Select,
 		SwitchComponent,
 		TabBar,
-		TextField,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { '(document:keydown)': 'onShortcut($event)' },
@@ -152,11 +150,16 @@ export class StudioPage implements OnInit, OnDestroy {
 
 	protected readonly status = signal('');
 
-	protected readonly library = computed<readonly SelectOption[]>(() =>
-		this.#studio.library().map(({ id, name }) => ({ value: id, label: name })),
-	);
+	protected readonly library = this.#studio.library;
 
-	protected readonly saved = this.#studio.saved;
+	/** The names of the groups following each composition, by its id. */
+	protected readonly followers = computed(() => {
+		const byId: Record<string, string[]> = {};
+		for (const { group } of this.#app.groups()) {
+			if (group.follows) (byId[group.follows] ??= []).push(group.name);
+		}
+		return byId;
+	});
 
 	// ── saved as it is edited, and followed ───────────────────────────────
 
@@ -255,11 +258,7 @@ export class StudioPage implements OnInit, OnDestroy {
 		this.#pristine.set(this.draft());
 	}
 
-	// ── the composition ────────────────────────────────────────────────────
-
-	protected rename(name: string): void {
-		this.#studio.rename(name);
-	}
+	// ── the library ───────────────────────────────────────────────────────
 
 	/** Choosing one opens it, and the groups turned on follow it at once. */
 	protected async open(id: string | undefined): Promise<void> {
@@ -280,11 +279,46 @@ export class StudioPage implements OnInit, OnDestroy {
 		this.status.set(`${this.draft().name}, new.`);
 	}
 
-	protected async removeSaved(): Promise<void> {
-		const { id, name } = this.draft();
-		if (await this.#studio.remove(id)) {
-			this.status.set(`${name} is no longer in the library.`);
+	/** A copy, saved beside it, opened and followed as any chosen one. */
+	protected async duplicate(id: string): Promise<void> {
+		if (this.#pending) await this.#save();
+		const source = this.#studio.library().find((kept) => kept.id === id);
+		if (!source) return;
+		const copy: Composition = {
+			...structuredClone(source),
+			id: crypto.randomUUID(),
+			name: `${source.name} copy`,
+		};
+		if (await this.#studio.save(copy)) await this.open(copy.id);
+	}
+
+	/**
+	 * The one open is renamed as an edit — Undo takes it back — and saved
+	 * with the rest; another is saved renamed at once.
+	 */
+	protected async renameKept({ id, name }: LibraryRename): Promise<void> {
+		if (id === this.draft().id) {
+			this.#studio.rename(name);
+			return;
 		}
+		const kept = this.#studio.library().find((each) => each.id === id);
+		if (kept) await this.#studio.save({ ...kept, name });
+	}
+
+	/**
+	 * Gone from the library; its followers keep what they draw. The one open
+	 * gives way to the next in the library, or to a new one not yet saved.
+	 */
+	protected async removeKept(id: string): Promise<void> {
+		const { name } =
+			this.#studio.library().find((kept) => kept.id === id) ?? this.draft();
+		if (id === this.draft().id) this.#pending = null;
+		if (!(await this.#studio.remove(id))) return;
+		if (id === this.draft().id) {
+			this.#studio.open(this.#studio.library()[0] ?? freshDraft());
+			this.#pristine.set(this.draft());
+		}
+		this.status.set(`${name} is no longer in the library.`);
 	}
 
 	// ── keeping time ──────────────────────────────────────────────────────

@@ -97,18 +97,20 @@ request — the layout people already know from Photoshop or Krita, turned to
 lighting:
 
 ```
-┌ Effect studio ──────────────────────────────────────────────────────────┐
-│ [ Night desk ]  [ Save ]  [ Open ▾ ]  [ New ]  Keep time ♩ 96            │
-├──────────────────────────────────────────────┬──────────────────────────┤
-│  THE DESK      ( GROUPS [Desk] [Lights] )    │ DEVICES | LAYERS         │
-│  ┌────────────────────────────────────────┐  │ ⠿ 👁 WASD glow           │
-│  │✋  the groups' devices, where they      │  │ ⠿ 👁 Base breathing      │
-│  │⊕  stand, lit; hidden ones as ghosts    │  │ [ + Layer ]              │
-│  │✥ ↺ · ⬚ ◯ ➰ · ↶ ↷  devices, zones, undo │  ├──────────────────────────┤
-│  └────────────────────────────────────────┘  │ EFFECTS of WASD glow     │
-│                                              │ LAYER   blend · opacity  │
-│                                              │ EFFECT  the ambience     │
-└──────────────────────────────────────────────┴──────────────────────────┘
+┌──────────────────────────────────────────────┬──────────────────────────┐
+│  THE DESK      ( GROUPS [Desk] [Lights] )    │ Keep time ♩ 96           │
+│  ┌────────────────────────────────────────┐  ├──────────────────────────┤
+│  │✋  the groups' devices, where they      │  │ DEVICES | LAYERS         │
+│  │⊕  stand, lit; hidden ones as ghosts    │  │ ⠿ 👁 WASD glow           │
+│  │✥ ↺ · ⬚ ◯ ➰ · ↶ ↷  devices, zones, undo │  │ ⠿ 👁 Base breathing      │
+│  └────────────────────────────────────────┘  │ [ + Layer ]              │
+│                                              ├──────────────────────────┤
+│                                              │ EFFECT of WASD glow      │
+├──────────────────────────────────────────────┴──────────────────────────┤
+│ [+ New] [Duplicate] [Rename] [Delete]                      [ Find… ]    │
+│ ▐▌Night desk▐▌  ▐▌Dawn▐▌  ▐▌Forest▐▌  …  the library, scrolled sideways  │
+│                    ╭─ ◇ EFFECTS  Night desk ▴ ─╮   Desk follows Night …  │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **The floating bar** sits over the desk's top-left corner, as an editor
@@ -162,9 +164,19 @@ lighting:
   window's height (2026-12-31): no heading shown, no paragraph of
   explanations under it — they are read out with the desk, and the
   interface will present itself through a walkthrough (STU-18, #182).
-- **The composition's verbs** (name, save, open, new, keep time, give) are
-  in a bar above for now; it is meant to give way to something more
-  discreet, leaving the window to the desk.
+- **The library is a drawer at the foot of the screen** (2026-12-31), as
+  the background manager lists its show. Its handle is always there, fixed
+  at the bottom: it names the composition open, and beside it is said what
+  last happened. Pressed (or Enter), the drawer rises with a row of
+  compositions scrolled sideways, each drawn running, the open one marked;
+  ← → Home End move along it, Escape puts it down. **Choosing one opens it,
+  and the groups turned on follow it at once.** Its toolbar: New,
+  Duplicate, Rename (or a double click or F2 on a card), Delete — in two
+  presses, saying which groups keep what they draw — and a filter by name.
+  Import and export are to come.
+- **No bar over the page any more**: with nothing to save, the name, Open,
+  New and the status went to the library; Keep time and the tempo, which
+  belong to the whole composition, sit over the layers.
 - **Layers** and **effects** reorder by drag and, without a pointer, by a
   grip that takes ↑ and ↓ — the same pattern as the show's cards.
 - **Where it lands** stays the way to pick without a pointer, on a shape,

@@ -3,6 +3,8 @@
 :host {
   display: block;
   margin: 1rem;
+  // Room under the work for the library's handle, fixed at the foot.
+  padding-bottom: 2.5rem;
 }
 
 h1 {
@@ -17,30 +19,17 @@ h2 {
   text-transform: uppercase;
 }
 
-// One line of verbs over the work: name, save, open, start over, keep time.
-.studio-page__bar {
-  // A panel is a column by default; this one is a line of verbs.
+// The composition's tempo, one line over the layers.
+.studio-page__tempo {
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.studio-page__name {
-  min-width: 14rem;
-}
-
-// In the row with the verbs rather than on a line of its own: it is empty
-// most of the time, and a line kept for it would be taken from the desk.
-.studio-page__status {
-  flex: 1 1 12rem;
-  margin: 0;
-  align-self: center;
 }
 
 // An editor: the workspace takes what is left, the panels keep a width a
-// form reads well at. The desk takes the height left under the bar.
+// form reads well at. The desk takes the height left above the library's
+// handle.
 .studio-page__work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
@@ -56,7 +45,7 @@ h2 {
 .studio-page__workspace {
   position: sticky;
   top: 1rem;
-  --desk-height: calc(100dvh - 15.5rem);
+  --desk-height: calc(100dvh - 10rem);
 }
 
 .studio-page__panels {
@@ -64,11 +53,4 @@ h2 {
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-}
-
-.studio-page__tempo {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
 }

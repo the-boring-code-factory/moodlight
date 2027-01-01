@@ -35,9 +35,12 @@ const meta: Meta<StudioPage> = {
 export default meta;
 type Story = StoryObj<StudioPage>;
 
-/** The bar and the desk: the composition named, then saved. */
+/**
+ * The desk, and the library in its drawer at the foot: a new effect made
+ * there is saved at once and named for it, with no save button anywhere.
+ */
 export const Composing: Story = {
-	name: 'Naming it: saved as it is typed',
+	name: 'A new effect, from the library',
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(
@@ -45,20 +48,18 @@ export const Composing: Story = {
 				name: 'Your devices, where they stand',
 			}),
 		).toBeVisible();
-
-		await userEvent.type(
-			canvas.getByRole('textbox', { name: 'Name' }),
-			'Night desk',
-		);
-		// No save button: the name is kept as it is typed, and the library
-		// offers it to open.
 		await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull();
+
+		const handle = canvas.getByRole('button', { name: /^Effects/ });
+		await userEvent.click(handle);
+		await userEvent.click(canvas.getByRole('button', { name: '+ New' }));
 		await waitFor(
 			() =>
 				expect(
-					canvas.getByRole('option', { name: 'Night desk' }),
-				).toBeInTheDocument(),
+					canvas.getByRole('button', { name: /^Effect 1/ }),
+				).toHaveAttribute('aria-current', 'true'),
 			{ timeout: 3000 },
 		);
+		await expect(handle).toHaveTextContent('Effect 1');
 	},
 };

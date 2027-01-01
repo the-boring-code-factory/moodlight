@@ -4,81 +4,11 @@
 -->
 <h1 class="cdk-visually-hidden">Effect studio</h1>
 
-<syn-panel class="studio-page__bar">
-  <syn-text-field
-    class="studio-page__name"
-    placeholder="Night desk"
-    [value]="draft().name"
-    (valueChange)="rename($event)"
-  >
-    Name
-  </syn-text-field>
-
-  @if (saved()) {
-    <button
-      syn-button
-      variant="ghost"
-      type="button"
-      [attr.aria-label]="'Remove ' + draft().name + ' from the library'"
-      (click)="removeSaved()"
-    >
-      Remove from the library
-    </button>
-  }
-
-  <syn-select
-    ariaLabel="Open a composition from the library"
-    [options]="library()"
-    [disabled]="library().length === 0"
-    [value]="undefined"
-    (valueChange)="open($event)"
-  >
-    Open
-  </syn-select>
-
-  <button syn-button variant="secondary" type="button" (click)="startOver()">
-    New
-  </button>
-
-  <!--
-    The composition's tempo. Effects set to keep time take their speeds from
-    it, so changing it moves them all together.
-  -->
-  <span class="studio-page__tempo">
-    <syn-switch
-      labelPosition="before"
-      [checked]="!!draft().tempo"
-      (checkedChange)="onKeepTime($event)"
-    >
-      Keep time
-    </syn-switch>
-    @if (draft().tempo; as tempo) {
-      <syn-number-field
-        ariaLabel="Tempo, beats per minute"
-        [value]="tempo"
-        [min]="20"
-        [max]="300"
-        [step]="0.5"
-        unit="bpm"
-        (valueChange)="onTempo($event)"
-      ></syn-number-field>
-    }
-  </span>
-
-  <p class="studio-page__status" role="status">
-    @if (problem()) {
-      <span class="studio-page__problem">{{ problem() }}</span>
-    } @else {
-      {{ status() }}
-    }
-  </p>
-</syn-panel>
-
 <!--
   An editor's layout, as in an image editor: the workspace with its tools
   floating over its corner, the panels down the right — the devices and
-  the layers under two tabs, then the effects of the chosen layer (#3). The bar above
-  holds what is done to the whole composition.
+  the layers under two tabs, then the effect of the chosen layer (#3). The
+  library is a drawer at the foot of the screen.
 -->
 <div class="studio-page__work">
   <syn-panel class="studio-page__workspace">
@@ -99,6 +29,31 @@
   </syn-panel>
 
   <div class="studio-page__panels">
+    <!--
+      The composition's tempo, over its layers: effects set to keep time
+      take their speeds from it, so changing it moves them all together.
+    -->
+    <syn-panel class="studio-page__tempo">
+      <syn-switch
+        labelPosition="before"
+        [checked]="!!draft().tempo"
+        (checkedChange)="onKeepTime($event)"
+      >
+        Keep time
+      </syn-switch>
+      @if (draft().tempo; as tempo) {
+        <syn-number-field
+          ariaLabel="Tempo, beats per minute"
+          [value]="tempo"
+          [min]="20"
+          [max]="300"
+          [step]="0.5"
+          unit="bpm"
+          (valueChange)="onTempo($event)"
+        ></syn-number-field>
+      }
+    </syn-panel>
+
     <!--
       Two tabs share the top of the column: the devices on the desk, with an
       eye each, and the layers — the work, shown first.
@@ -133,3 +88,16 @@
     }
   </div>
 </div>
+
+<effect-library
+  [library]="library()"
+  [openId]="draft().id"
+  [followers]="followers()"
+  [status]="status()"
+  [problem]="problem()"
+  (choose)="open($event)"
+  (create)="startOver()"
+  (duplicate)="duplicate($event)"
+  (rename)="renameKept($event)"
+  (remove)="removeKept($event)"
+></effect-library>

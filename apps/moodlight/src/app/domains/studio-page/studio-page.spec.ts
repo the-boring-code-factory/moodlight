@@ -155,7 +155,11 @@ describe('StudioPage', () => {
 		await user.key(document.body, 'h');
 		expect(screen.getByRole('radio', { name: 'Hand (H)' })).toBeChecked();
 
-		await user.key(screen.getByRole('textbox', { name: 'Name' }), 'v');
+		await user.click(screen.getByRole('button', { name: /^Effects/ }));
+		await user.key(
+			screen.getByRole('textbox', { name: 'Find an effect by name' }),
+			'v',
+		);
 		expect(screen.getByRole('radio', { name: 'Hand (H)' })).toBeChecked();
 	});
 
@@ -176,15 +180,43 @@ describe('StudioPage', () => {
 	it('keeps a rename as the same composition, under its id', async () => {
 		const { user, view } = await setup();
 		const studio = TestBed.inject(StudioStore);
-		const name = screen.getByRole('textbox', { name: 'Name' });
-
-		await user.type(name, 'Night');
-		await wait();
-		await user.type(name, 'Night desk');
+		studio.addLayer();
 		await view.fixture.whenStable();
 		await wait();
 
+		await user.click(screen.getByRole('button', { name: /^Effects/ }));
+		await user.key(screen.getByRole('button', { name: /^Effect 1/ }), 'F2');
+		await new Promise((done) => requestAnimationFrame(done));
+		const field = screen.getByRole('textbox', { name: 'Name of Effect 1' });
+		fireEvent.input(field, { target: { value: 'Night desk' } });
+		await user.key(field, 'Enter');
+		await wait();
+
 		expect(studio.library().map(({ name }) => name)).toEqual(['Night desk']);
+	});
+
+	it('opens the one chosen in the library, and the groups follow it', async () => {
+		const { user, view } = await setup();
+		await TestBed.inject(ApplicationStore).getDevices();
+		const studio = TestBed.inject(StudioStore);
+		await user.click(screen.getByRole('button', { name: /^Effects/ }));
+		await user.click(screen.getByRole('button', { name: '+ New' }));
+		await wait();
+		await user.click(screen.getByRole('button', { name: '+ New' }));
+		await wait();
+		expect(studio.draft().name).toBe('Effect 2');
+
+		await user.click(screen.getByRole('button', { name: /^Effect 1/ }));
+		await view.fixture.whenStable();
+		expect(studio.draft().name).toBe('Effect 1');
+		expect(screen.getByRole('button', { name: /^Effects/ })).toHaveTextContent(
+			'Effect 1',
+		);
+		const groups = (await TestBed.inject(BackendApi).invoke(
+			'groups',
+			{},
+		)) as GroupStatus[];
+		expect(groups[0]?.group.follows).toBe(studio.draft().id);
 	});
 
 	it('makes the groups turned on over the desk follow what is edited', async () => {
@@ -236,9 +268,7 @@ describe('StudioPage', () => {
 		expect(
 			await screen.findByText('Opened what All devices shows.'),
 		).toBeVisible();
-		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue(
-			'All devices',
-		);
+		expect(TestBed.inject(StudioStore).draft().name).toBe('All devices');
 	});
 
 	it('keeps effects in time: the tempo writes their speeds', async () => {

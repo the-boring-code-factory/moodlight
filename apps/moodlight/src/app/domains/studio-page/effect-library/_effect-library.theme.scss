@@ -1,0 +1,65 @@
+// Colour only — every dimension lives in effect-library.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  effect-library {
+    .effect-library__handle,
+    .effect-library__drawer {
+      background-color: var(--syn-surface-container);
+      color: var(--syn-on-surface);
+      border-color: color-mix(
+        in srgb,
+        var(--syn-primary) 45%,
+        var(--syn-surface-container)
+      );
+    }
+
+    .effect-library__drawer {
+      box-shadow: 0 -8px 24px rgb(0 0 0 / 35%);
+    }
+
+    .effect-library__handle:hover,
+    .effect-library__handle:focus-visible {
+      color: var(--syn-primary);
+      outline: none;
+    }
+
+    .effect-library__handle[aria-expanded='true'] {
+      color: var(--syn-primary);
+    }
+
+    .effect-library__status,
+    .effect-library__detail,
+    .effect-library__empty {
+      color: var(--syn-on-surface-variant);
+    }
+
+    .effect-library__problem {
+      color: var(--syn-error);
+    }
+
+    .effect-library__card {
+      background-color: var(--syn-surface-variant);
+      color: inherit;
+      border-color: transparent;
+
+      &:hover,
+      &:focus-visible {
+        outline: none;
+        border-color: color-mix(in srgb, var(--syn-primary) 60%, transparent);
+      }
+
+      &[aria-current='true'] {
+        border-color: var(--syn-primary);
+        box-shadow: 0 0 0 1px var(--syn-primary);
+      }
+    }
+
+    .effect-library__name-field {
+      background-color: var(--syn-surface);
+      color: var(--syn-on-surface);
+      border-color: var(--syn-primary);
+    }
+  }
+}
