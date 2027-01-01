@@ -425,6 +425,27 @@ export type BackendCommands = {
 	};
 
 	/**
+	 * Writes compositions to a file the user picks (`<suggested>.json`), and
+	 * says where; `null` when the dialog was dismissed.
+	 */
+	export_compositions: {
+		args: { compositions: Composition[]; suggested: string };
+		options: Record<string, never>;
+		returnType: string | null;
+	};
+
+	/**
+	 * The compositions of a file the user picks — not yet in the library;
+	 * `null` when the dialog was dismissed. Refused for a file that is not
+	 * one of Moodlight's effects.
+	 */
+	import_compositions: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Composition[] | null;
+	};
+
+	/**
 	 * Where each device stands on the studio's desk, from `desk.json`. A device
 	 * missing from it has not been moved: the interface places it by kind.
 	 */

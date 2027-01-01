@@ -124,6 +124,8 @@ pub fn run() {
             commands::desk,
             commands::set_desk,
             commands::follow_composition,
+            commands::export_compositions,
+            commands::import_compositions,
             commands::save_composition,
             commands::remove_composition,
             commands::set_group_composition,

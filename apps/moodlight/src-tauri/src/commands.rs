@@ -524,6 +524,53 @@ pub async fn remove_composition(
     Ok(())
 }
 
+/// Writes compositions to a file the user picks — one, or the whole library.
+/// `None` when the dialog was dismissed: changing one's mind is no failure.
+#[tauri::command]
+pub async fn export_compositions(
+    compositions: Vec<Composition>,
+    suggested: String,
+    app: tauri::AppHandle,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let text = crate::studio::export_text(&compositions)?;
+    let Some(path) = app
+        .dialog()
+        .file()
+        .add_filter("Moodlight effects", &["json"])
+        .set_file_name(format!("{suggested}.json"))
+        .blocking_save_file()
+        .and_then(|file| file.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    std::fs::write(&path, text)
+        .map_err(|error| format!("could not write {}: {error}", path.display()))?;
+    Ok(Some(path.display().to_string()))
+}
+
+/// Reads the compositions of a file the user picks. Not added to the
+/// library here: the studio does, giving a new id to one whose id is taken.
+/// `None` when the dialog was dismissed.
+#[tauri::command]
+pub async fn import_compositions(
+    app: tauri::AppHandle,
+) -> Result<Option<Vec<Composition>>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let Some(path) = app
+        .dialog()
+        .file()
+        .add_filter("Moodlight effects", &["json"])
+        .blocking_pick_file()
+        .and_then(|file| file.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(&path)
+        .map_err(|error| format!("could not read {}: {error}", path.display()))?;
+    crate::studio::import_text(&text).map(Some)
+}
+
 /// Makes these groups follow the library's composition of this id — as a
 /// group can follow the show — drawing it at once.
 ///

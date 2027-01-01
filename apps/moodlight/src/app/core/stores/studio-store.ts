@@ -179,6 +179,53 @@ export const StudioStore = signalStore(
 				remove: (id: string) =>
 					attempt(() => backendApi.invoke('remove_composition', { id })),
 
+				/**
+				 * Writes compositions to a file the user picks. Where, or `null`
+				 * when the dialog was dismissed — or the write refused, said in
+				 * `problem`.
+				 */
+				async exportCompositions(
+					compositions: readonly Composition[],
+					suggested: string,
+				): Promise<string | null> {
+					let path: string | null = null;
+					await attempt(async () => {
+						path = await backendApi.invoke('export_compositions', {
+							compositions: [...compositions],
+							suggested,
+						});
+					});
+					return path;
+				},
+
+				/**
+				 * Adds the compositions of a file the user picks to the library.
+				 * Each is parsed on its own; one whose id the library already
+				 * holds is added beside it, with an id of its own. How many were
+				 * added, or `null` when the dialog was dismissed.
+				 */
+				async importCompositions(): Promise<number | null> {
+					let added: number | null = null;
+					await attempt(async () => {
+						const read = await backendApi.invoke('import_compositions', {});
+						if (read === null) return;
+						const found = parsedList(Composition, read, 'imported effects');
+						const taken = new Set(store.library().map(({ id }) => id));
+						for (const composition of found) {
+							const id =
+								composition.id && !taken.has(composition.id)
+									? composition.id
+									: crypto.randomUUID();
+							taken.add(id);
+							await backendApi.invoke('save_composition', {
+								composition: { ...composition, id },
+							});
+						}
+						added = found.length;
+					});
+					return added;
+				},
+
 				// ── the draft ─────────────────────────────────────────────────────
 
 				/**

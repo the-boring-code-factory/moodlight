@@ -101,4 +101,28 @@ describe('StudioStore', () => {
 		expect(source?.effects[0]?.ambience).toEqual(still('#ffffff'));
 		expect(store.currentEffect()?.ambience).toEqual(still('#ff0000'));
 	});
+
+	it('exports to a file, and imports it back beside what is kept', async () => {
+		const store = setup();
+		const night = { ...single(still('#0000ff'), 'Night desk'), id: 'night' };
+		await store.save(night);
+
+		expect(await store.exportCompositions([night], 'Night desk')).toBe(
+			'~/Night desk.json',
+		);
+		// The same id is taken: imported beside it, not over it.
+		expect(await store.importCompositions()).toBe(1);
+		expect(store.library().map(({ name }) => name)).toEqual([
+			'Night desk',
+			'Night desk',
+		]);
+		const [first, second] = store.library();
+		expect(second?.id).not.toBe(first?.id);
+	});
+
+	it('imports nothing when no file was chosen', async () => {
+		const store = setup();
+		expect(await store.importCompositions()).toBeNull();
+		expect(store.library()).toEqual([]);
+	});
 });

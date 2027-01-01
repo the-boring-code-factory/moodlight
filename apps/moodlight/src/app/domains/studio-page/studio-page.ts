@@ -321,6 +321,30 @@ export class StudioPage implements OnInit, OnDestroy {
 		this.status.set(`${name} is no longer in the library.`);
 	}
 
+	// ── files ─────────────────────────────────────────────────────────────
+
+	protected async importFile(): Promise<void> {
+		const added = await this.#studio.importCompositions();
+		if (added !== null) {
+			this.status.set(
+				`${added} effect${added === 1 ? '' : 's'} added to the library.`,
+			);
+		}
+	}
+
+	/** The one open — its last edit saved first — or the whole library. */
+	protected async exportFile(which: string): Promise<void> {
+		if (this.#pending) await this.#save();
+		const library = this.#studio.library();
+		const chosen =
+			which === 'all' ? library : library.filter(({ id }) => id === which);
+		if (chosen.length === 0) return;
+		const suggested =
+			which === 'all' ? 'Moodlight effects' : (chosen[0]?.name ?? 'Effect');
+		const path = await this.#studio.exportCompositions(chosen, suggested);
+		if (path) this.status.set(`Exported to ${path}.`);
+	}
+
 	// ── keeping time ──────────────────────────────────────────────────────
 
 	protected onKeepTime(on: boolean): void {

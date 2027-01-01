@@ -111,6 +111,53 @@ impl Library {
     }
 }
 
+// ── a file to carry compositions elsewhere ─────────────────────────────────
+
+/// What an exported file says it is, so a file of anything else is refused
+/// by name rather than half-read.
+pub const EXPORT_FORMAT: &str = "moodlight-effects";
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Exported {
+    format: String,
+    version: u32,
+    effects: Vec<Composition>,
+}
+
+/// The compositions as a file's text: one or the whole library.
+pub fn export_text(compositions: &[Composition]) -> Result<String, String> {
+    serde_json::to_string_pretty(&Exported {
+        format: EXPORT_FORMAT.into(),
+        version: VERSION,
+        effects: compositions.to_vec(),
+    })
+    .map_err(|error| error.to_string())
+}
+
+/// The compositions a file holds — refused whole when it is not one of ours,
+/// or from a newer version.
+pub fn import_text(text: &str) -> Result<Vec<Composition>, String> {
+    #[derive(Deserialize)]
+    struct Stamp {
+        format: Option<String>,
+        version: Option<u32>,
+    }
+    let stamp: Stamp =
+        serde_json::from_str(text).map_err(|error| format!("not a file of effects: {error}"))?;
+    if stamp.format.as_deref() != Some(EXPORT_FORMAT) {
+        return Err("not a file of Moodlight effects".into());
+    }
+    if stamp.version.unwrap_or(0) > VERSION {
+        return Err(format!(
+            "the effects are version {}, this app reads {VERSION}",
+            stamp.version.unwrap_or(0)
+        ));
+    }
+    let exported: Exported = serde_json::from_str(text)
+        .map_err(|error| format!("the effects could not be read: {error}"))?;
+    Ok(exported.effects)
+}
+
 /// Sixteen random hex digits: unique enough for one person's library, and
 /// short enough to read in `groups.json`.
 pub fn new_id() -> String {
@@ -255,5 +302,21 @@ mod tests {
         let why = read(&path).unwrap_err().unwrap();
         assert!(why.contains("version 99"), "{why}");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn an_export_reads_back_and_anything_else_is_refused() {
+        let text = export_text(&[named("Night desk", Rgb::BLACK)]).unwrap();
+        assert!(text.contains("\"moodlight-effects\""));
+        assert_eq!(
+            import_text(&text).unwrap(),
+            vec![named("Night desk", Rgb::BLACK)]
+        );
+
+        let why = import_text(r#"{"version":1,"compositions":[]}"#).unwrap_err();
+        assert!(why.contains("not a file of Moodlight effects"), "{why}");
+        let why =
+            import_text(r#"{"format":"moodlight-effects","version":99,"effects":[]}"#).unwrap_err();
+        assert!(why.contains("version 99"), "{why}");
     }
 }

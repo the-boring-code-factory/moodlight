@@ -70,6 +70,28 @@
       >
         Delete
       </button>
+      <span class="effect-library__gap" aria-hidden="true"></span>
+      <button syn-button variant="ghost" type="button" (click)="import.emit()">
+        Import
+      </button>
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        [disabled]="!current()"
+        (click)="export.emit(openId())"
+      >
+        Export
+      </button>
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        [disabled]="library().length === 0"
+        (click)="export.emit('all')"
+      >
+        Export all
+      </button>
       <syn-text-field
         class="effect-library__search"
         ariaLabel="Find an effect by name"

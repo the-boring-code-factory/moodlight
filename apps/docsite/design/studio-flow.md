@@ -172,8 +172,15 @@ lighting:
   ← → Home End move along it, Escape puts it down. **Choosing one opens it,
   and the groups turned on follow it at once.** Its toolbar: New,
   Duplicate, Rename (or a double click or F2 on a card), Delete — in two
-  presses, saying which groups keep what they draw — and a filter by name.
-  Import and export are to come.
+  presses, saying which groups keep what they draw — Import, Export (the
+  one open), Export all, and a filter by name.
+- **Effects travel as files** (STU-31): a `.json` stamped
+  `"format": "moodlight-effects"` and a version, holding a list of
+  compositions. Written and read by the Rust backend behind the native file
+  dialog; a file of anything else, or from a newer version, is refused
+  whole. Each composition read is validated again in the store, and one
+  whose id the library already holds comes in beside it, with an id of its
+  own — an import never overwrites.
 - **No bar over the page any more**: with nothing to save, the name, Open,
   New and the status went to the library; Keep time and the tempo, which
   belong to the whole composition, sit over the layers.

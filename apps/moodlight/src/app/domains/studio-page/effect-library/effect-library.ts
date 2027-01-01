@@ -25,7 +25,8 @@ export type LibraryRename = { id: string; name: string };
  * compositions to scroll through, each drawn running; choosing one opens it
  * and the groups turned on follow it. A small toolbar makes a new one,
  * duplicates, renames (also a double click or F2 on a card) and deletes the
- * one open, and filters the row by name.
+ * one open, imports a file of effects, exports the open one or all of
+ * them, and filters the row by name.
  *
  * Takes inputs and emits outputs only: the page opens, saves and removes.
  * Organism content only — the drawer is its own frame, as the handle is.
@@ -55,6 +56,10 @@ export class EffectLibrary {
 	readonly duplicate = output<string>();
 	readonly rename = output<LibraryRename>();
 	readonly remove = output<string>();
+	/** Asked to add the effects of a file. */
+	readonly import = output<void>();
+	/** Asked to write one effect to a file, by id — or all of them. */
+	readonly export = output<string | 'all'>();
 
 	/** Whether the drawer is up. */
 	readonly opened = signal(false);

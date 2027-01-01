@@ -9,7 +9,9 @@ const setup = async (openId = 'night') => {
 	const chosen: string[] = [];
 	const renamed: { id: string; name: string }[] = [];
 	const removed: string[] = [];
+	const exported: string[] = [];
 	let created = 0;
+	let imported = 0;
 	const view = await render(EffectLibrary, {
 		inputs: {
 			library: [night, dawn],
@@ -22,11 +24,22 @@ const setup = async (openId = 'night') => {
 			rename: (change: { id: string; name: string }) => renamed.push(change),
 			remove: (id: string) => removed.push(id),
 			create: () => created++,
+			import: () => imported++,
+			export: (which: string) => exported.push(which),
 		},
 	});
 	const settle = () => view.fixture.whenStable();
 	const handle = screen.getByRole('button', { name: /^Effects/ });
-	return { chosen, renamed, removed, created: () => created, handle, settle };
+	return {
+		chosen,
+		renamed,
+		removed,
+		exported,
+		created: () => created,
+		imported: () => imported,
+		handle,
+		settle,
+	};
 };
 
 const frame = () => new Promise((done) => requestAnimationFrame(done));
@@ -135,5 +148,16 @@ describe('EffectLibrary', () => {
 		await settle();
 		await frame();
 		expect(handle).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('imports a file, and exports the open one or all of them', async () => {
+		const { handle, exported, imported, settle } = await setup();
+		fireEvent.click(handle);
+		await settle();
+		fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+		fireEvent.click(screen.getByRole('button', { name: 'Export all' }));
+		expect(imported()).toBe(1);
+		expect(exported).toEqual(['night', 'all']);
 	});
 });
