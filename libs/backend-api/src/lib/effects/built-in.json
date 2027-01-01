@@ -1,0 +1,175 @@
+{
+	"format": "moodlight-effects",
+	"version": 1,
+	"effects": [
+		{
+			"id": "built-in-sunset",
+			"name": "Sunset",
+			"layers": [
+				{
+					"name": "Ambience",
+					"visible": true,
+					"blend": "over",
+					"opacity": 1,
+					"selection": {
+						"devices": {},
+						"shapes": {},
+						"otherwise": true
+					},
+					"effects": [
+						{
+							"ambience": {
+								"colour": {
+									"type": "palette",
+									"colours": ["#ff5e4d", "#ff9e44", "#ffcd6e", "#e8588c"],
+									"turnsPerSecond": 0.11,
+									"repeats": 1,
+									"origin": {
+										"kind": "custom"
+									}
+								},
+								"motion": {
+									"type": "none"
+								},
+								"brightness": {
+									"type": "fixed",
+									"level": 1
+								}
+							},
+							"blend": "over",
+							"beats": null
+						}
+					]
+				}
+			],
+			"tempo": null
+		},
+		{
+			"id": "built-in-lagoon",
+			"name": "Lagoon",
+			"layers": [
+				{
+					"name": "Ambience",
+					"visible": true,
+					"blend": "over",
+					"opacity": 1,
+					"selection": {
+						"devices": {},
+						"shapes": {},
+						"otherwise": true
+					},
+					"effects": [
+						{
+							"ambience": {
+								"colour": {
+									"type": "palette",
+									"colours": ["#26d0be", "#46a0ff", "#78ebc8", "#1e78d2"],
+									"turnsPerSecond": 0.11,
+									"repeats": 1,
+									"origin": {
+										"kind": "custom"
+									}
+								},
+								"motion": {
+									"type": "none"
+								},
+								"brightness": {
+									"type": "fixed",
+									"level": 1
+								}
+							},
+							"blend": "over",
+							"beats": null
+						}
+					]
+				}
+			],
+			"tempo": null
+		},
+		{
+			"id": "built-in-candle",
+			"name": "Candle",
+			"layers": [
+				{
+					"name": "Ambience",
+					"visible": true,
+					"blend": "over",
+					"opacity": 1,
+					"selection": {
+						"devices": {},
+						"shapes": {},
+						"otherwise": true
+					},
+					"effects": [
+						{
+							"ambience": {
+								"colour": {
+									"type": "palette",
+									"colours": ["#ffb054", "#ff8a30", "#ffd08c"],
+									"turnsPerSecond": 0,
+									"repeats": 1,
+									"origin": {
+										"kind": "custom"
+									}
+								},
+								"motion": {
+									"type": "pulse",
+									"period": 4000
+								},
+								"brightness": {
+									"type": "fixed",
+									"level": 1
+								}
+							},
+							"blend": "over",
+							"beats": null
+						}
+					]
+				}
+			],
+			"tempo": null
+		},
+		{
+			"id": "built-in-blossom",
+			"name": "Blossom",
+			"layers": [
+				{
+					"name": "Ambience",
+					"visible": true,
+					"blend": "over",
+					"opacity": 1,
+					"selection": {
+						"devices": {},
+						"shapes": {},
+						"otherwise": true
+					},
+					"effects": [
+						{
+							"ambience": {
+								"colour": {
+									"type": "palette",
+									"colours": ["#ff8aaa", "#ffc4d0", "#bee296", "#ff7092"],
+									"turnsPerSecond": 0,
+									"repeats": 1,
+									"origin": {
+										"kind": "custom"
+									}
+								},
+								"motion": {
+									"type": "none"
+								},
+								"brightness": {
+									"type": "fixed",
+									"level": 1
+								}
+							},
+							"blend": "over",
+							"beats": null
+						}
+					]
+				}
+			],
+			"tempo": null
+		}
+	]
+}

@@ -11,6 +11,7 @@ import {
 	type Mock,
 	mockGroups,
 	mockSlideshow,
+	builtInEffects,
 	mockStudio,
 	withShowFollowing,
 	mockTwinkly,
@@ -274,8 +275,9 @@ export function makeAppConfig(config: Config) {
 				// to prove against the fake daemon.
 				...mockSlideshow(),
 
-				// The studio's library, in memory: kept by name, gone on reload.
-				...mockStudio(),
+				// The studio's library, in memory, starting with the effects the
+				// application ships: gone on reload.
+				...mockStudio(builtInEffects()),
 			} satisfies Mock)
 		: undefined;
 

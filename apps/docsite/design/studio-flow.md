@@ -168,7 +168,7 @@ lighting:
   the background manager lists its show. Its handle is always there, fixed
   at the bottom: it names the composition open, and beside it is said what
   last happened. Pressed (or Enter), the drawer rises with a row of
-  compositions scrolled sideways, each drawn running, the open one marked;
+  compositions scrolled sideways, each drawn running, the open one marked — from the first start, the four effects the website shows, which ship with the application (STU-33);
   ← → Home End move along it, Escape puts it down. **Choosing one opens it,
   and the groups turned on follow it at once.** Its toolbar: New,
   Duplicate, Rename (or a double click or F2 on a card), Delete — in two presses, saying what becomes of its groups: deleting the one open moves the groups on to the next in the row, which opens (the one before when it was the last, a new one when none is left) — Import, Export (the

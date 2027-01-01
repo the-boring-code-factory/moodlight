@@ -1,6 +1,7 @@
 export * from './ambience';
 export * from './backend-commands';
 export * from './backend-events';
+export * from './built-in-effects';
 export * from './capability';
 export * from './compose';
 export * from './composition';
