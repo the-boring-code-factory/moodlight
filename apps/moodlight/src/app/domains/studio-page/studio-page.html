@@ -14,16 +14,6 @@
     Name
   </syn-text-field>
 
-  <button
-    syn-button
-    type="button"
-    [disabled]="!named()"
-    [attr.title]="named() ? null : 'Name it to save it'"
-    (click)="save()"
-  >
-    Save
-  </button>
-
   @if (saved()) {
     <button
       syn-button
@@ -37,7 +27,7 @@
   }
 
   <syn-select
-    ariaLabel="Open a saved composition"
+    ariaLabel="Open a composition from the library"
     [options]="library()"
     [disabled]="library().length === 0"
     [value]="undefined"

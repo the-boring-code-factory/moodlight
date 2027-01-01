@@ -29,6 +29,7 @@ import { DeviceFilter } from '../../core/components/device-filter/device-filter'
 import { NewGroupDialog } from '../../core/components/new-group-dialog/new-group-dialog';
 import { GroupCard } from '../../core/components/group-card/group-card';
 import { ParticipantCard } from '../../core/components/participant-card/participant-card';
+import { StudioStore } from '../../core/stores/studio-store';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
 
@@ -63,6 +64,7 @@ export class DashboardPage {
 	readonly #store = inject(ApplicationStore);
 	readonly #dialog = inject(Dialog);
 	readonly #wallpapers = inject(WallpapersStore);
+	readonly #studio = inject(StudioStore);
 
 	/** The groups the backgrounds show feeds, for their cards to say so. */
 	protected readonly followers = computed(
@@ -73,6 +75,18 @@ export class DashboardPage {
 		// Only who follows — the bank and its pictures are the backgrounds
 		// page's to read.
 		void this.#wallpapers.refreshFollowers();
+		// A group follows a studio composition by its id: the card says its
+		// name, from the library.
+		void this.#studio.getLibrary();
+	}
+
+	/** The name of the studio composition a group follows, by its id. */
+	protected followedName(id: string | null | undefined): string | undefined {
+		if (!id) return undefined;
+		return (
+			this.#studio.library().find((kept) => kept.id === id)?.name ??
+			'an effect no longer in the library'
+		);
 	}
 
 	protected devices = this.#store.devices;

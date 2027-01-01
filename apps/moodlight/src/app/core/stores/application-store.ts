@@ -1072,42 +1072,25 @@ export const ApplicationStore = signalStore(
 		},
 
 		/**
-		 * Makes groups follow a composition of the studio's library, by name:
+		 * Makes groups follow a composition of the studio's library, by id:
 		 * drawn at once, and again each time it is saved. Ends their following
 		 * the show. Says why when refused, as the backend words it.
 		 */
 		async followComposition(
 			ids: readonly GroupId[],
-			name: string,
+			composition: string,
 		): Promise<string | null> {
 			let problem: string | null = null;
 			try {
-				await backendApi.invoke('follow_composition', { ids: [...ids], name });
+				await backendApi.invoke('follow_composition', {
+					ids: [...ids],
+					composition,
+				});
 			} catch (reason) {
 				problem = String(reason);
 			}
 			await this.getGroups();
 			return problem;
-		},
-
-		/**
-		 * Draws the studio's draft on groups while it is edited, or with
-		 * `null`, puts back what they show. Never saved; a failure is only
-		 * logged — the next edit tries again.
-		 */
-		async previewComposition(
-			ids: readonly GroupId[],
-			composition: Composition | null,
-		): Promise<void> {
-			if (ids.length === 0) return;
-			try {
-				await backendApi.invoke('preview_composition', {
-					ids: [...ids],
-					composition,
-				});
-			} catch (reason) {
-				console.warn('[moodlight] could not preview the draft', reason);
-			}
 		},
 
 		/**

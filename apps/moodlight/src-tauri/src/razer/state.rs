@@ -365,7 +365,7 @@ impl RazerState {
     /// version.
     pub async fn refresh_followers(&self, composition: &Composition) {
         self.with_groups(|conductor| {
-            for id in conductor.followers(&composition.name) {
+            for id in conductor.followers(&composition.id) {
                 let _ = conductor.follow(id, composition.clone());
             }
         })
@@ -373,18 +373,9 @@ impl RazerState {
     }
 
     /// A composition gone from the library: its followers keep what they draw.
-    pub async fn unfollow(&self, name: &str) {
-        self.with_groups(|conductor| conductor.unfollow(name)).await;
-    }
-
-    /// Draw the studio's draft on a group, or with `None`, stop. Not saved,
-    /// so nothing is written to `groups.json` for it.
-    pub async fn preview_composition(
-        &self,
-        id: GroupId,
-        composition: Option<Composition>,
-    ) -> Result<(), GroupError> {
-        self.conductor.lock().await.preview(id, composition)
+    pub async fn unfollow(&self, composition: &str) {
+        self.with_groups(|conductor| conductor.unfollow(composition))
+            .await;
     }
 
     /// Give a group the colours of an image, keeping how it moves.

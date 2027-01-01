@@ -179,9 +179,10 @@ export const FollowsAComposition: Story = {
 			group: {
 				...desk.group,
 				composition: single(desk.group.ambience, 'Night desk'),
-				follows: 'Night desk',
+				follows: 'a1b2c3',
 			},
 		},
+		followsName: 'Night desk',
 		catalogue: CATALOGUE,
 	},
 	decorators: [applicationConfig({ providers: [provideRouter([])] })],

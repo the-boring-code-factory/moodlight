@@ -32,6 +32,7 @@ const layer = (colour: string, selection: Selection): Layer => ({
 });
 
 const of = (layers: Layer[]): Composition => ({
+	id: '',
 	name: 'test',
 	layers,
 	tempo: null,

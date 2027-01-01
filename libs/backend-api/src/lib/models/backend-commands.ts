@@ -387,30 +387,20 @@ export type BackendCommands = {
 	};
 
 	/**
-	 * Makes groups follow the library's composition of this name, as a group
+	 * Makes groups follow the library's composition of this id, as a group
 	 * can follow the show: drawn at once, and again each time it is saved.
-	 * Ends their following the show. Refused for a name not in the library.
+	 * Ends their following the show. Refused for an id not in the library.
 	 */
 	follow_composition: {
-		args: { ids: GroupId[]; name: string };
-		options: Record<string, never>;
-		returnType: null;
-	};
-
-	/**
-	 * Draws the studio's draft on groups while it is edited — or, with
-	 * `composition: null`, puts back what they show. Never saved.
-	 */
-	preview_composition: {
-		args: { ids: GroupId[]; composition: Composition | null };
+		args: { ids: GroupId[]; composition: string };
 		options: Record<string, never>;
 		returnType: null;
 	};
 
 	// ── the studio ────────────────────────────────────────────────────────────
 	//
-	// Compositions kept by name in `compositions.json`. Nothing here is
-	// referenced by a group: giving one is a copy.
+	// Compositions kept by id in `compositions.json`. A group follows one by
+	// its id (`follow_composition`).
 
 	compositions: {
 		args: Record<string, never>;
@@ -418,7 +408,10 @@ export type BackendCommands = {
 		returnType: Composition[];
 	};
 
-	/** Replaces one of the same name; refused without a name. */
+	/**
+	 * Replaces the one kept under its id — renamed or not — or adds it;
+	 * refused without a name. The studio calls it as the work is edited.
+	 */
 	save_composition: {
 		args: { composition: Composition };
 		options: Record<string, never>;
@@ -426,7 +419,7 @@ export type BackendCommands = {
 	};
 
 	remove_composition: {
-		args: { name: string };
+		args: { id: string };
 		options: Record<string, never>;
 		returnType: null;
 	};

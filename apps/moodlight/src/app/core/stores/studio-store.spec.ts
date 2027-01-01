@@ -16,15 +16,29 @@ describe('StudioStore', () => {
 		return TestBed.inject(StudioStore);
 	};
 
-	it('saves by name, and a name saved again replaces it', async () => {
+	it('saves by id, and the same id saved again replaces it, renamed', async () => {
 		const store = setup();
-		expect(await store.save(single(still('#ff0000'), 'Night desk'))).toBe(true);
-		expect(await store.save(single(still('#00ff00'), 'Night desk'))).toBe(true);
+		const night = { ...single(still('#ff0000'), 'Night desk'), id: 'a1' };
+		expect(await store.save(night)).toBe(true);
+		expect(
+			await store.save({
+				...single(still('#00ff00'), 'Night desk, warmer'),
+				id: 'a1',
+			}),
+		).toBe(true);
 
 		expect(store.library()).toHaveLength(1);
+		expect(store.library()[0]?.name).toBe('Night desk, warmer');
 		expect(store.library()[0]?.layers[0]?.effects[0]?.ambience).toEqual(
 			still('#00ff00'),
 		);
+	});
+
+	it('names a new composition "Effect N", with an id of its own', () => {
+		const store = setup();
+		store.startOver();
+		expect(store.draft().name).toBe('Effect 1');
+		expect(store.draft().id).not.toBe('');
 	});
 
 	it('says why a nameless composition was not saved', async () => {
@@ -34,10 +48,10 @@ describe('StudioStore', () => {
 		expect(store.library()).toEqual([]);
 	});
 
-	it('removes one', async () => {
+	it('removes one, by id', async () => {
 		const store = setup();
-		await store.save(single(still('#ff0000'), 'A'));
-		await store.remove('A');
+		await store.save({ ...single(still('#ff0000'), 'A'), id: 'a' });
+		await store.remove('a');
 		expect(store.library()).toEqual([]);
 	});
 

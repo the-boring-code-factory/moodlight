@@ -116,6 +116,12 @@ export class GroupCard {
 	 */
 	readonly followsShow = input(false);
 
+	/**
+	 * The name of the studio composition it follows — `group.follows` is its
+	 * id, and the library that names it is the page's to read.
+	 */
+	readonly followsName = input<string | undefined>(undefined);
+
 	/** Whether the interface takes its colour from this group. */
 	readonly colorsInterface = input(false);
 

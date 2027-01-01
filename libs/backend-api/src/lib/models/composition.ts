@@ -90,6 +90,13 @@ export const Layer = object({
 export type Layer = InferOutput<typeof Layer>;
 
 export const Composition = object({
+	/**
+	 * What the library keeps it under and a group follows it by — stable
+	 * across renames, which the studio saves as they are typed. Empty in a
+	 * group's own copy, and in one saved before there were ids (the library
+	 * gives it one on reading).
+	 */
+	id: optional(string(), ''),
 	name: string(),
 	layers: array(Layer),
 	/** Beats per minute, when the effects keep time together. */
@@ -116,6 +123,7 @@ export const effectOf = (ambience: Ambience): Effect => ({
 
 /** A plain ambience as a composition: one layer, one effect, everywhere. */
 export const single = (ambience: Ambience, name = ''): Composition => ({
+	id: '',
 	name,
 	layers: [
 		{

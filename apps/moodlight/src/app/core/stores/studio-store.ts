@@ -48,8 +48,22 @@ type StudioState = {
 const clamp = (index: number, length: number) =>
 	Math.max(0, Math.min(index, length - 1));
 
-/** What a new composition starts as: one layer, one effect, everywhere. */
-export const freshDraft = (): Composition => single(still('#00ff00'), '');
+/**
+ * What a new composition starts as: one layer, one effect, everywhere — and
+ * an id of its own, since it is saved as soon as it is edited.
+ */
+export const freshDraft = (name = ''): Composition => ({
+	...single(still('#00ff00'), name),
+	id: crypto.randomUUID(),
+});
+
+/** "Effect 3": the first such name the library does not hold yet. */
+export function nextName(library: readonly Composition[]): string {
+	const taken = new Set(library.map(({ name }) => name));
+	let n = library.length + 1;
+	while (taken.has(`Effect ${n}`)) n++;
+	return `Effect ${n}`;
+}
 
 export const StudioStore = signalStore(
 	{ providedIn: 'root' },
@@ -67,9 +81,9 @@ export const StudioStore = signalStore(
 		currentEffect: computed<Effect | undefined>(
 			() => store.draft().layers[store.layer()]?.effects[store.effect()],
 		),
-		/** Whether the draft's name is one the library already holds. */
+		/** Whether the draft is in the library — saved at least once. */
 		saved: computed(() =>
-			store.library().some((kept) => kept.name === store.draft().name),
+			store.library().some((kept) => kept.id === store.draft().id),
 		),
 	})),
 	withMethods(
@@ -158,19 +172,25 @@ export const StudioStore = signalStore(
 			const methods = {
 				getLibrary,
 
-				/** Saves under its name, replacing one of the same name. */
+				/** Saves under its id, replacing what was kept under it. */
 				save: (composition: Composition = store.draft()) =>
 					attempt(() => backendApi.invoke('save_composition', { composition })),
 
-				remove: (name: string) =>
-					attempt(() => backendApi.invoke('remove_composition', { name })),
+				remove: (id: string) =>
+					attempt(() => backendApi.invoke('remove_composition', { id })),
 
 				// ── the draft ─────────────────────────────────────────────────────
 
-				/** Starts from a composition — one from the library, or a group's. */
+				/**
+				 * Starts from a composition — one from the library, or a group's.
+				 * One without an id (a group's own copy) gets one, and is saved as
+				 * a new composition once edited.
+				 */
 				open(composition: Composition): void {
+					const draft = structuredClone(composition);
+					if (!draft.id) draft.id = crypto.randomUUID();
 					patchState(store, {
-						draft: structuredClone(composition),
+						draft,
 						layer: clamp(
 							composition.layers.length - 1,
 							composition.layers.length,
@@ -180,11 +200,26 @@ export const StudioStore = signalStore(
 					});
 				},
 
+				/** A new composition, named "Effect N", with an id of its own. */
 				startOver(): void {
-					patchState(store, { draft: freshDraft(), layer: 0, effect: 0 });
+					patchState(store, {
+						draft: freshDraft(nextName(store.library())),
+						layer: 0,
+						effect: 0,
+					});
 				},
 
 				rename(name: string): void {
+					patchState(store, ({ draft }) => ({ draft: { ...draft, name } }));
+				},
+
+				/**
+				 * A name given on saving, to a composition that had none — not an
+				 * edit of the user's, so not recorded for Undo.
+				 */
+				nameIfBlank(): void {
+					if (store.draft().name.trim()) return;
+					const name = nextName(store.library());
 					patchState(store, ({ draft }) => ({ draft: { ...draft, name } }));
 				},
 

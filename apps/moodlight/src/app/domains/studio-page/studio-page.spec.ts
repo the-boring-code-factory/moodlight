@@ -6,7 +6,6 @@ import {
 } from '@angular/router';
 import {
 	BackendApi,
-	type Composition,
 	type GroupStatus,
 	type Mock,
 	mockGroups,
@@ -72,6 +71,9 @@ const setup = async (
 	};
 	return { user, view };
 };
+
+/** Longer than the pause before an edit is saved. */
+const wait = () => new Promise((done) => setTimeout(done, 650));
 
 describe('StudioPage', () => {
 	// Hidden devices are kept by the window: one test's must not reach the next.
@@ -157,72 +159,75 @@ describe('StudioPage', () => {
 		expect(screen.getByRole('radio', { name: 'Hand (H)' })).toBeChecked();
 	});
 
-	it('saves only with a name, and says it did', async () => {
-		const { user } = await setup();
-		const save = screen.getByRole('button', { name: 'Save' });
-		expect(save).toBeDisabled();
+	it('saves every edit, with no save button, naming one that has none', async () => {
+		const { view } = await setup();
+		const studio = TestBed.inject(StudioStore);
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
 
-		await user.type(
-			screen.getByRole('textbox', { name: 'Name' }),
-			'Night desk',
-		);
-		await user.click(save);
+		studio.addLayer();
+		await view.fixture.whenStable();
+		await wait();
 
-		expect(await screen.findByText('Saved Night desk.')).toBeVisible();
-		expect(
-			TestBed.inject(StudioStore)
-				.library()
-				.map((c) => c.name),
-		).toEqual(['Night desk']);
+		expect(studio.library().map(({ name }) => name)).toEqual(['Effect 1']);
+		expect(studio.library()[0]?.layers).toHaveLength(2);
+		expect(studio.library()[0]?.id).toBe(studio.draft().id);
 	});
 
-	it('makes the groups turned on over the desk follow what it saves', async () => {
+	it('keeps a rename as the same composition, under its id', async () => {
 		const { user, view } = await setup();
+		const studio = TestBed.inject(StudioStore);
+		const name = screen.getByRole('textbox', { name: 'Name' });
+
+		await user.type(name, 'Night');
+		await wait();
+		await user.type(name, 'Night desk');
+		await view.fixture.whenStable();
+		await wait();
+
+		expect(studio.library().map(({ name }) => name)).toEqual(['Night desk']);
+	});
+
+	it('makes the groups turned on over the desk follow what is edited', async () => {
+		const { view } = await setup();
 		await TestBed.inject(ApplicationStore).getDevices();
 		await view.fixture.whenStable();
 
-		await user.type(
-			screen.getByRole('textbox', { name: 'Name' }),
-			'Night desk',
-		);
-		await user.click(screen.getByRole('button', { name: 'Save' }));
+		TestBed.inject(StudioStore).addLayer();
+		await view.fixture.whenStable();
+		await wait();
 
 		expect(
-			await screen.findByText('Saved Night desk. All devices follows it.'),
+			await screen.findByText('All devices follows Effect 1.'),
 		).toBeVisible();
 		const groups = (await TestBed.inject(BackendApi).invoke(
 			'groups',
 			{},
 		)) as GroupStatus[];
-		expect(groups[0]?.group.follows).toBe('Night desk');
+		expect(groups[0]?.group.follows).toBe(
+			TestBed.inject(StudioStore).draft().id,
+		);
 	});
 
-	it('draws the draft live on the groups once edited, and puts it back on leaving', async () => {
-		const wait = () => new Promise((done) => setTimeout(done, 150));
-		const previews: { ids: number[]; composition: Composition | null }[] = [];
-		const { view } = await setup(
-			{},
-			{
-				preview_composition: (args) => {
-					previews.push(args);
-					return null;
-				},
-			},
-		);
+	it('leaves the groups alone while nothing is edited', async () => {
+		await setup();
 		await TestBed.inject(ApplicationStore).getDevices();
-		await view.fixture.whenStable();
-		// Opened, not yet edited: the groups keep what they show.
 		await wait();
-		expect(previews).toEqual([]);
+		const groups = (await TestBed.inject(BackendApi).invoke(
+			'groups',
+			{},
+		)) as GroupStatus[];
+		expect(groups[0]?.group.follows ?? null).toBeNull();
+		expect(TestBed.inject(StudioStore).library()).toEqual([]);
+	});
 
-		TestBed.inject(StudioStore).addLayer();
+	it('saves the last edit on leaving, before its pause is over', async () => {
+		const { view } = await setup();
+		const studio = TestBed.inject(StudioStore);
+		studio.addLayer();
 		await view.fixture.whenStable();
-		await wait();
-		expect(previews.at(-1)?.ids).toEqual([0]);
-		expect(previews.at(-1)?.composition?.layers).toHaveLength(2);
-
 		view.fixture.destroy();
-		expect(previews.at(-1)).toEqual({ ids: [0], composition: null });
+		await wait();
+		expect(studio.library()).toHaveLength(1);
 	});
 
 	it('opens what a group shows when asked from its card', async () => {

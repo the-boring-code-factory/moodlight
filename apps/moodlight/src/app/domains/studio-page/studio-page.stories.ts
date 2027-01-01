@@ -10,7 +10,7 @@ import {
 	type Meta,
 	type StoryObj,
 } from '@storybook/angular-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { StudioPage } from './studio-page';
 
 const meta: Meta<StudioPage> = {
@@ -37,7 +37,7 @@ type Story = StoryObj<StudioPage>;
 
 /** The bar and the desk: the composition named, then saved. */
 export const Composing: Story = {
-	name: 'Naming it, and saving it',
+	name: 'Naming it: saved as it is typed',
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(
@@ -50,7 +50,15 @@ export const Composing: Story = {
 			canvas.getByRole('textbox', { name: 'Name' }),
 			'Night desk',
 		);
-		await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
-		await expect(await canvas.findByText('Saved Night desk.')).toBeVisible();
+		// No save button: the name is kept as it is typed, and the library
+		// offers it to open.
+		await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull();
+		await waitFor(
+			() =>
+				expect(
+					canvas.getByRole('option', { name: 'Night desk' }),
+				).toBeInTheDocument(),
+			{ timeout: 3000 },
+		);
 	},
 };

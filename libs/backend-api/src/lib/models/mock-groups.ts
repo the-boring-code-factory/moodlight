@@ -39,7 +39,6 @@ export function mockGroups(
 	| 'set_group_ambience'
 	| 'set_group_composition'
 	| 'follow_composition'
-	| 'preview_composition'
 	| 'set_group_cadence'
 	| 'start_group'
 	| 'stop_group'
@@ -189,16 +188,10 @@ export function mockGroups(
 				ambience: leadOf(composition) ?? find(id).ambience,
 			}),
 
-		// No library here — `mockStudio` keeps it — so only the name is
-		// recorded: what a card reads. The draft's preview has no hardware to
-		// light, and is only checked for groups that exist.
-		follow_composition: ({ ids, name }) => {
-			for (const id of ids) update(id, { follows: name });
-			return null;
-		},
-
-		preview_composition: ({ ids }) => {
-			for (const id of ids) find(id);
+		// No library here — `mockStudio` keeps it — so only the id is
+		// recorded: what a card reads, and looks the name up by.
+		follow_composition: ({ ids, composition }) => {
+			for (const id of ids) update(id, { follows: composition });
 			return null;
 		},
 

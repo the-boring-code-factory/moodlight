@@ -28,6 +28,7 @@
         [catalogue]="devices()"
         [carrying]="carried()"
         [followsShow]="followers().includes(status.group.id)"
+        [followsName]="followedName(status.group.follows)"
         [colorsInterface]="
           !desktopAccent() && themeSource()?.id === status.group.id
         "

@@ -1,13 +1,15 @@
-//! The studio's library: compositions kept by name, between two runs.
+//! The studio's library: compositions kept by id, between two runs.
 //!
 //! `$XDG_CONFIG_HOME/moodlight/compositions.json`, beside the groups and the
 //! slideshow and, like them, **its own file**: a change to one shape must not
 //! cost the user another. The same discipline — atomic rename, a version that
 //! refuses a file from the future, absent kept apart from unreadable.
 //!
-//! A composition is **given to a group as a copy** (`set_group_composition`):
-//! nothing here is referenced by a group, so removing or editing one never
-//! reaches a group that took it.
+//! A group **follows** a composition by its id (`follow_composition`): saving
+//! it again reaches the group, removing it leaves the group with what it
+//! last drew. The id is stable across renames, which matters since the
+//! studio saves as the user types — a name would fork the composition at
+//! every letter.
 
 use std::path::{Path, PathBuf};
 
@@ -45,38 +47,58 @@ impl Library {
         Self::with(path, compositions)
     }
 
-    pub fn with(path: Option<PathBuf>, compositions: Vec<Composition>) -> Self {
+    /// A composition saved before there were ids gets one here, in memory:
+    /// written with the next save.
+    pub fn with(path: Option<PathBuf>, mut compositions: Vec<Composition>) -> Self {
+        for composition in &mut compositions {
+            if composition.id.is_empty() {
+                composition.id = new_id();
+            }
+        }
         Self {
             path,
             compositions: Mutex::new(compositions),
         }
     }
 
+    pub async fn get(&self, id: &str) -> Option<Composition> {
+        self.compositions
+            .lock()
+            .await
+            .iter()
+            .find(|kept| kept.id == id)
+            .cloned()
+    }
+
     pub async fn list(&self) -> Vec<Composition> {
         self.compositions.lock().await.clone()
     }
 
-    /// Saves under its name: a composition of the same name is replaced, in
-    /// place; a new one goes at the end.
-    pub async fn save(&self, composition: Composition) -> Result<(), String> {
-        let name = composition.name.trim();
-        if name.is_empty() {
+    /// Saves under its id: the composition kept under it is replaced, in
+    /// place; a new one goes at the end. One without an id is given one.
+    /// Returns what was kept, id included.
+    pub async fn save(&self, mut composition: Composition) -> Result<Composition, String> {
+        if composition.name.trim().is_empty() {
             return Err("a composition needs a name to be saved".into());
+        }
+        if composition.id.is_empty() {
+            composition.id = new_id();
         }
         let mut compositions = self.compositions.lock().await;
         match compositions
             .iter_mut()
-            .find(|kept| kept.name == composition.name)
+            .find(|kept| kept.id == composition.id)
         {
-            Some(kept) => *kept = composition,
-            None => compositions.push(composition),
+            Some(kept) => *kept = composition.clone(),
+            None => compositions.push(composition.clone()),
         }
-        self.write(&compositions)
+        self.write(&compositions)?;
+        Ok(composition)
     }
 
-    pub async fn remove(&self, name: &str) -> Result<(), String> {
+    pub async fn remove(&self, id: &str) -> Result<(), String> {
         let mut compositions = self.compositions.lock().await;
-        compositions.retain(|kept| kept.name != name);
+        compositions.retain(|kept| kept.id != id);
         self.write(&compositions)
     }
 
@@ -87,6 +109,22 @@ impl Library {
         save(path, compositions)
             .map_err(|error| format!("could not save to {}: {error}", path.display()))
     }
+}
+
+/// Sixteen random hex digits: unique enough for one person's library, and
+/// short enough to read in `groups.json`.
+pub fn new_id() -> String {
+    let mut noise = [0u8; 8];
+    // The system's randomness failing is not a reason to refuse a save: the
+    // clock is unique enough for one library.
+    if getrandom::fill(&mut noise).is_err() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        noise = (nanos as u64).to_le_bytes();
+    }
+    noise.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// `$XDG_CONFIG_HOME/moodlight/compositions.json`, beside the groups.
@@ -150,6 +188,7 @@ mod tests {
 
     fn named(name: &str, colour: Rgb) -> Composition {
         let mut composition = Composition::single(Ambience::still(colour));
+        composition.id = format!("id-{name}");
         composition.name = name.into();
         composition
     }
@@ -162,15 +201,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn saving_a_name_again_replaces_it_in_place() {
+    async fn saving_an_id_again_replaces_it_in_place_renamed_or_not() {
         let library = Library::with(None, Vec::new());
         library.save(named("A", Rgb::BLACK)).await.unwrap();
         library.save(named("B", Rgb::BLACK)).await.unwrap();
-        library.save(named("A", Rgb::new(1, 2, 3))).await.unwrap();
+        let mut renamed = named("A", Rgb::new(1, 2, 3));
+        renamed.name = "A, renamed".into();
+        library.save(renamed.clone()).await.unwrap();
 
         let list = library.list().await;
         assert_eq!(list.len(), 2);
-        assert_eq!(list[0], named("A", Rgb::new(1, 2, 3)));
+        assert_eq!(list[0], renamed);
+    }
+
+    #[tokio::test]
+    async fn a_composition_without_an_id_is_given_one() {
+        let mut old = named("Old", Rgb::BLACK);
+        old.id = String::new();
+        let library = Library::with(None, vec![old.clone()]);
+        let id = library.list().await[0].id.clone();
+        assert_eq!(id.len(), 16);
+
+        let kept = library.save(old).await.unwrap();
+        assert_eq!(kept.id.len(), 16);
+        assert_ne!(kept.id, id, "a second one, not the first overwritten");
+        assert_eq!(library.get(&id).await.unwrap().name, "Old");
     }
 
     #[tokio::test]
@@ -186,7 +241,7 @@ mod tests {
         let library = Library::with(Some(path.clone()), Vec::new());
         library.save(named("Night desk", Rgb::BLACK)).await.unwrap();
         library.save(named("Gone", Rgb::BLACK)).await.unwrap();
-        library.remove("Gone").await.unwrap();
+        library.remove("id-Gone").await.unwrap();
 
         assert_eq!(read(&path).unwrap(), vec![named("Night desk", Rgb::BLACK)]);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());

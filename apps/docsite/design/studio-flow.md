@@ -242,23 +242,27 @@ turning one off hides its devices, turning it on shows them again.
 
 ### Following a composition
 
-Asked 2026-12-31 (STU-29), replacing the copy given to a group.
+Asked 2026-12-31 (STU-29), replacing the copy given to a group; saved as
+it is edited, with no save button, the same day.
 
-- **Live while edited.** Opening the studio changes nothing on the
-  hardware. The first edit draws the draft on the groups turned on over the
-  desk — a group turned off goes back to what it shows. A slider dragged
-  sends its last value only (60 ms).
-- **Followed once saved.** Saving makes those groups follow the
-  composition by name (`follows`, in `groups.json`); saving it again gives
-  every follower the new version, turned on or not. Removing it from the
-  library leaves its followers the last version, following nothing.
-- **Never kept, the preview.** It lives on the Rust group (`preview`,
-  skipped by serde): leaving the studio, or a restart, puts back what the
-  group follows.
+- **Saved as it is edited.** There is no save button: every edit is saved
+  after a 500 ms pause (a slider dragged is saved once), and the last one
+  on leaving. A new composition is named "Effect N" and renamed where it is
+  shown. Undo is how an edit is taken back.
+- **Kept by id.** A composition has an id that survives a rename —
+  renaming by name would fork it at every letter typed. One saved before
+  there were ids is given one when the library is read.
+- **Followed by the groups turned on**, by id (`follows`, in
+  `groups.json`): from the first edit, or at once when a composition is
+  chosen in the library or made new. Opening the studio changes nothing on
+  the hardware until then. Each save reaches every follower, turned on or
+  not; removing it leaves its followers the last version, following
+  nothing. The draft's separate, unsaved preview is gone: the saved
+  composition is the draft.
 - **Ended like the show's.** Colours chosen on a card, a copy, or the show
   end the following; following a composition ends the show's. The card says
-  "Follows «Night desk» from the studio", and opening the studio from it
-  opens that composition of the library.
+  "Follows «Night desk» from the studio" — the name looked up by id in
+  the library — and opening the studio from it opens that composition.
 
 ### Hidden devices, and the menu on a device
 

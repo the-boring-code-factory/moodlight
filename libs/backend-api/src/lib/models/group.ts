@@ -56,7 +56,7 @@ export const Group = object({
 	/** Layers from the studio, drawn instead of `ambience` when present. */
 	composition: optional(nullable(Composition)),
 	/**
-	 * The studio composition it follows, by name: saving that one again gives
+	 * The studio composition it follows, by id: saving that one again gives
 	 * it the new version. Absent from groups saved before, and ended by
 	 * colours chosen anywhere else.
 	 */

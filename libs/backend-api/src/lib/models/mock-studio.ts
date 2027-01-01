@@ -36,15 +36,16 @@ export function mockStudio(
 			if (!composition.name.trim()) {
 				throw new Error('a composition needs a name to be saved');
 			}
-			library = library.some((kept) => kept.name === composition.name)
-				? library.map((kept) =>
-						kept.name === composition.name ? composition : kept,
-					)
-				: [...library, composition];
+			const kept = composition.id
+				? composition
+				: { ...composition, id: crypto.randomUUID() };
+			library = library.some(({ id }) => id === kept.id)
+				? library.map((each) => (each.id === kept.id ? kept : each))
+				: [...library, kept];
 			return null;
 		},
-		remove_composition: ({ name }) => {
-			library = library.filter((kept) => kept.name !== name);
+		remove_composition: ({ id }) => {
+			library = library.filter((kept) => kept.id !== id);
 			return null;
 		},
 	};

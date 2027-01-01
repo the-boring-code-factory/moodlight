@@ -168,6 +168,12 @@ pub struct Layer {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Composition {
+    /// What the library keeps it under and a group follows it by: stable
+    /// across renames, which the studio saves as they are typed. Empty in a
+    /// composition saved before there were ids, and in a group's own copy;
+    /// the library gives the first one on reading it.
+    #[serde(default)]
+    pub id: String,
     pub name: String,
     pub layers: Vec<Layer>,
     /// Beats per minute, when the effects keep time together.
@@ -179,6 +185,7 @@ impl Composition {
     /// A plain ambience as a composition: one layer, one effect, everywhere.
     pub fn single(ambience: Ambience) -> Self {
         Self {
+            id: String::new(),
             name: String::new(),
             layers: vec![Layer {
                 name: "Ambience".into(),
@@ -337,6 +344,7 @@ mod tests {
 
     fn of(layers: Vec<Layer>) -> Composition {
         Composition {
+            id: String::new(),
             name: "test".into(),
             layers,
             tempo: None,

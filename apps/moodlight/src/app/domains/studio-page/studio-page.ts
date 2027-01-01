@@ -42,12 +42,12 @@ import { LayersPanel } from './layers-panel/layers-panel';
  *
  * **An effect is an ambience** — the panel a group card uses, unchanged. A
  * layer stacks effects and lands on what is beneath with its own blend and
- * opacity; a composition stacks layers. What is built is saved by name in
- * the library. The groups turned on over the desk are the ones it is
- * composed for: once edited, they **draw the draft live**, and once saved
- * they **follow it** — saving it again reaches them, as a picture of the
- * show reaches the groups following the show (STU-29). Leaving unsaved puts
- * back what they followed.
+ * opacity; a composition stacks layers. What is built is **saved as it is
+ * edited**, under an id that survives a rename — there is no save button.
+ * The groups turned on over the desk are the ones it is composed for: from
+ * the first edit, or as soon as it is chosen, they **follow it** — each save
+ * reaches them, as a picture of the show reaches the groups following the
+ * show (STU-29).
  *
  * A group's plain ambience is a composition of one layer and one effect, so
  * a group opened here (`?group=<id>`) starts from what it shows.
@@ -153,55 +153,68 @@ export class StudioPage implements OnInit, OnDestroy {
 	protected readonly status = signal('');
 
 	protected readonly library = computed<readonly SelectOption[]>(() =>
-		this.#studio.library().map(({ name }) => ({ value: name, label: name })),
+		this.#studio.library().map(({ id, name }) => ({ value: id, label: name })),
 	);
 
-	protected readonly named = computed(() => this.draft().name.trim() !== '');
 	protected readonly saved = this.#studio.saved;
 
-	// ── the groups following, and the draft shown on them ─────────────────
+	// ── saved as it is edited, and followed ───────────────────────────────
 
 	/**
-	 * The draft as last opened, saved or started: until it changes, the
-	 * groups keep what they show. Once edited, the groups turned on over the
-	 * desk draw it live.
+	 * The draft as last opened or saved. Once it changes, it is saved — there
+	 * is no save button — and the groups turned on over the desk follow it.
 	 */
-	readonly #baseline = signal<Composition | null>(null);
-	/** The groups drawing the draft now, to put back when it ends. */
-	#previewed: GroupId[] = [];
+	readonly #pristine = signal<Composition | null>(null);
+	/** An edit not saved yet, kept to be saved on leaving. */
+	#pending: Composition | null = null;
 
 	constructor() {
 		effect((onCleanup) => {
 			const draft = this.draft();
-			const shown = this.#desk.shownGroups();
-			const baseline = this.#baseline();
-			if (baseline === null || draft === baseline) return;
+			const pristine = this.#pristine();
+			if (pristine === null || draft === pristine) return;
+			this.#pending = draft;
 			// A slider dragged is a stream of edits: the last one is enough.
-			const timer = setTimeout(
-				() => untracked(() => this.#preview(shown, draft)),
-				60,
-			);
+			const timer = setTimeout(() => untracked(() => void this.#save()), 500);
 			onCleanup(() => clearTimeout(timer));
 		});
 	}
 
-	#preview(shown: readonly GroupId[], draft: Composition): void {
-		const left = this.#previewed.filter((id) => !shown.includes(id));
-		void this.#app.previewComposition(left, null);
-		void this.#app.previewComposition(shown, draft);
-		this.#previewed = [...shown];
+	/** Saves the draft, then makes the groups turned on follow it. */
+	async #save(): Promise<void> {
+		this.#studio.nameIfBlank();
+		const draft = this.draft();
+		this.#pending = null;
+		this.#pristine.set(draft);
+		if (!(await this.#studio.save(draft))) return;
+		await this.#follow(draft);
 	}
 
-	/** The groups go back to what they show; the draft is the new baseline. */
-	#endPreview(): void {
-		void this.#app.previewComposition(this.#previewed, null);
-		this.#previewed = [];
-		this.#baseline.set(this.draft());
+	/**
+	 * The groups turned on over the desk that do not follow it yet start to:
+	 * saving it again reaches them from then on, in the backend.
+	 */
+	async #follow(composition: Composition): Promise<void> {
+		const following = (id: GroupId) =>
+			this.#app.groups().find(({ group }) => group.id === id)?.group.follows ===
+			composition.id;
+		const ids = this.#desk.shownGroups().filter((id) => !following(id));
+		if (ids.length === 0) return;
+		const problem = await this.#app.followComposition(ids, composition.id);
+		const names = this.#desk
+			.groups()
+			.filter(({ id }) => ids.includes(id))
+			.map((group) => group.name);
+		this.status.set(
+			problem
+				? `The groups could not follow ${composition.name}: ${problem}`
+				: `${names.join(', ')} ${names.length > 1 ? 'follow' : 'follows'} ${composition.name}.`,
+		);
 	}
 
 	ngOnDestroy(): void {
-		void this.#app.previewComposition(this.#previewed, null);
-		this.#previewed = [];
+		// The last edit, if the pause before saving it had not passed.
+		if (this.#pending) void this.#save();
 	}
 
 	async ngOnInit(): Promise<void> {
@@ -214,18 +227,32 @@ export class StudioPage implements OnInit, OnDestroy {
 		const asked = this.#route.snapshot.queryParamMap.get('group');
 		const wanted = asked === null ? Number.NaN : Number(asked);
 		const status = this.#app.groups().find(({ group }) => group.id === wanted);
+		const kept = (id: string | null | undefined) =>
+			this.#studio.library().find((composition) => composition.id === id);
 		if (status) {
 			const { group } = status;
-			// What it follows, from the library: saving it again reaches it.
-			const followed = this.#studio
-				.library()
-				.find((kept) => kept.name === group.follows);
+			// What it follows, from the library; else its own, saved as a new
+			// composition once edited.
 			this.#studio.open(
-				followed ?? group.composition ?? single(group.ambience, group.name),
+				kept(group.follows) ??
+					group.composition ??
+					single(group.ambience, group.name),
 			);
 			this.status.set(`Opened what ${group.name} shows.`);
+		} else if (!this.#studio.saved()) {
+			// What the groups turned on follow, if one of them does.
+			const followed = this.#desk
+				.shownGroups()
+				.map(
+					(id) =>
+						this.#app.groups().find(({ group }) => group.id === id)?.group
+							.follows,
+				)
+				.map(kept)
+				.find(Boolean);
+			if (followed) this.#studio.open(followed);
 		}
-		this.#baseline.set(this.draft());
+		this.#pristine.set(this.draft());
 	}
 
 	// ── the composition ────────────────────────────────────────────────────
@@ -234,45 +261,28 @@ export class StudioPage implements OnInit, OnDestroy {
 		this.#studio.rename(name);
 	}
 
-	protected async save(): Promise<void> {
-		const name = this.draft().name.trim();
-		if (!(await this.#studio.save({ ...this.draft(), name }))) return;
-		// The groups turned on over the desk follow it from now on.
-		const ids = this.#desk.shownGroups();
-		const problem = ids.length
-			? await this.#app.followComposition(ids, name)
-			: null;
-		this.#endPreview();
-		const names = this.#desk
-			.groups()
-			.filter(({ id }) => ids.includes(id))
-			.map((group) => group.name);
-		this.status.set(
-			problem
-				? `Saved ${name}, but the groups could not follow it: ${problem}`
-				: names.length
-					? `Saved ${name}. ${names.join(', ')} ${names.length > 1 ? 'follow' : 'follows'} it.`
-					: `Saved ${name}.`,
-		);
-	}
-
-	protected open(name: string | undefined): void {
-		const chosen = this.#studio.library().find((kept) => kept.name === name);
+	/** Choosing one opens it, and the groups turned on follow it at once. */
+	protected async open(id: string | undefined): Promise<void> {
+		const chosen = this.#studio.library().find((kept) => kept.id === id);
 		if (!chosen) return;
+		if (this.#pending) await this.#save();
 		this.#studio.open(chosen);
-		this.#endPreview();
+		this.#pristine.set(this.draft());
 		this.status.set(`Opened ${chosen.name}.`);
+		await this.#follow(chosen);
 	}
 
-	protected startOver(): void {
+	/** A new composition, saved at once and followed as any chosen one. */
+	protected async startOver(): Promise<void> {
+		if (this.#pending) await this.#save();
 		this.#studio.startOver();
-		this.#endPreview();
-		this.status.set('A new composition.');
+		await this.#save();
+		this.status.set(`${this.draft().name}, new.`);
 	}
 
 	protected async removeSaved(): Promise<void> {
-		const name = this.draft().name;
-		if (await this.#studio.remove(name)) {
+		const { id, name } = this.draft();
+		if (await this.#studio.remove(id)) {
 			this.status.set(`${name} is no longer in the library.`);
 		}
 	}
