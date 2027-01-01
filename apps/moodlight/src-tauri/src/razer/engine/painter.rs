@@ -29,7 +29,7 @@ impl Canvas {
         if rows == 0 || columns == 0 {
             return Ok(Self::EffectsOnly);
         }
-        Ok(Self::Matrix(Geometry::new(rows, columns)))
+        Ok(Self::Matrix(Geometry::new(rows, u16::from(columns))))
     }
 
     pub fn geometry(self) -> Option<Geometry> {

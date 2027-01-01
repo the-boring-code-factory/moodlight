@@ -92,14 +92,18 @@ impl Rgb {
 /// Straight from `getMatrixDimensions`. Measured across the devices we serve:
 /// 9x22 on a Huntsman Elite, 4x6 on a Tartarus V2, 1x14 on a Basilisk, 1x1 on a
 /// Goliathus — the last of which can hold a colour but never a picture.
+///
+/// Columns are counted in `u16`: a Twinkly string is one row of as many
+/// columns as it has LEDs — 400, 600 — and each gets its own, as on the desk.
+/// Rows stay `u8`: nothing has more than a keyboard's handful.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Geometry {
     pub rows: u8,
-    pub columns: u8,
+    pub columns: u16,
 }
 
 impl Geometry {
-    pub const fn new(rows: u8, columns: u8) -> Self {
+    pub const fn new(rows: u8, columns: u16) -> Self {
         Self { rows, columns }
     }
 
@@ -137,7 +141,7 @@ impl Frame {
         self.geometry
     }
 
-    fn index(&self, row: u8, column: u8) -> usize {
+    fn index(&self, row: u8, column: u16) -> usize {
         usize::from(row) * usize::from(self.geometry.columns) + usize::from(column)
     }
 
@@ -145,14 +149,14 @@ impl Frame {
     /// a pixel off the edge is describing a shape wider than the device, which
     /// is ordinary — a wave crossing a 1x14 mouse should not bring the engine
     /// down.
-    pub fn get(&self, row: u8, column: u8) -> Rgb {
+    pub fn get(&self, row: u8, column: u16) -> Rgb {
         if row >= self.geometry.rows || column >= self.geometry.columns {
             return Rgb::BLACK;
         }
         self.pixels[self.index(row, column)]
     }
 
-    pub fn set(&mut self, row: u8, column: u8, colour: Rgb) {
+    pub fn set(&mut self, row: u8, column: u16, colour: Rgb) {
         if row >= self.geometry.rows || column >= self.geometry.columns {
             return;
         }
@@ -352,5 +356,15 @@ mod tests {
         let row = vec![Rgb::BLACK; 22];
 
         assert_eq!(row_payload(0, &row).len(), 3 + 22 * 3);
+    }
+
+    #[test]
+    fn holds_a_column_per_led_of_a_long_string() {
+        let geometry = Geometry::new(1, 600);
+        let mut frame = Frame::black(geometry);
+        frame.set(0, 599, Rgb::new(255, 0, 0));
+        assert_eq!(frame.get(0, 599), Rgb::new(255, 0, 0));
+        assert_eq!(frame.get(0, 600), Rgb::BLACK);
+        assert_eq!(geometry.led_count(), 600);
     }
 }

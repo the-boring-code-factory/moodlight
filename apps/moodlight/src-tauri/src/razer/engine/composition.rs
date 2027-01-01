@@ -63,10 +63,12 @@ impl Blend {
 pub enum Cover {
     All,
     None,
-    /// These cells, as `[row, column]`. A cell outside the device is ignored —
-    /// a selection made on a bigger board loses its edge, it does not fail.
+    /// These cells, as `[row, column]` — columns past 255 included: a
+    /// Twinkly string has a column per LED. A cell outside the device is
+    /// ignored — a selection made on a bigger board loses its edge, it does
+    /// not fail.
     Cells {
-        cells: Vec<[u8; 2]>,
+        cells: Vec<[u16; 2]>,
     },
 }
 
@@ -120,7 +122,7 @@ impl Selection {
             Some(Cover::Cells { cells }) => {
                 let mut mask = vec![false; count];
                 for [row, column] in cells {
-                    if *row < geometry.rows && *column < geometry.columns {
+                    if *row < u16::from(geometry.rows) && *column < geometry.columns {
                         mask[usize::from(*row) * usize::from(geometry.columns)
                             + usize::from(*column)] = true;
                     }
@@ -285,7 +287,7 @@ impl Composition {
     }
 }
 
-fn for_each_cell(geometry: Geometry, mut each: impl FnMut(u8, u8)) {
+fn for_each_cell(geometry: Geometry, mut each: impl FnMut(u8, u16)) {
     for row in 0..geometry.rows {
         for column in 0..geometry.columns {
             each(row, column);
@@ -341,7 +343,7 @@ mod tests {
         }
     }
 
-    fn cells(cells: &[[u8; 2]]) -> Selection {
+    fn cells(cells: &[[u16; 2]]) -> Selection {
         Selection {
             devices: BTreeMap::new(),
             shapes: BTreeMap::from([(
@@ -535,5 +537,20 @@ mod tests {
         let again: Composition =
             serde_json::from_str(&serde_json::to_string(&composition).unwrap()).unwrap();
         assert_eq!(again, composition);
+    }
+
+    #[test]
+    fn selects_past_the_255th_led_of_a_long_string() {
+        // A Twinkly of 400 LEDs is one row of 400 columns: its even LEDs,
+        // picked on the desk, reach column 399. They used to be refused whole.
+        let selection: Selection = serde_json::from_str(
+            r#"{"devices":{"twinkly-a8bb50000001":{"kind":"cells","cells":[[0,1],[0,300],[0,399]]}},"shapes":{},"otherwise":false}"#,
+        )
+        .unwrap();
+        let mask = selection
+            .mask_for(Geometry::new(1, 400), Some("twinkly-a8bb50000001"))
+            .unwrap();
+        let lit: Vec<usize> = (0..400).filter(|&i| mask[i]).collect();
+        assert_eq!(lit, [1, 300, 399]);
     }
 }

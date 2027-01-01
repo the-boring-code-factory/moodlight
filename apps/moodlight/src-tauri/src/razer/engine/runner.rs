@@ -72,7 +72,10 @@ impl Chassis {
             .model()
             .zones
             .iter()
-            .map(|zone| zone.column.map_or(average, |column| frame.get(0, column)))
+            .map(|zone| {
+                zone.column
+                    .map_or(average, |column| frame.get(0, u16::from(column)))
+            })
             .collect()
     }
 }
@@ -118,9 +121,11 @@ const REASSERT_RT: Duration = Duration::from_secs(4);
 impl Strip {
     /// The wire form of a frame: every real LED painted.
     ///
-    /// A string longer than 255 LEDs cannot have a column per LED, so each LED
-    /// reads its column proportionally — the picture stretches across the
-    /// whole string rather than truncating at the 255th LED.
+    /// A string has a column per LED — 400, 600 — as on the desk, so a
+    /// selection of every other LED lands on every other LED. Each LED still
+    /// reads its column proportionally, which is the identity then, and keeps
+    /// a picture narrower than the string stretched across it rather than
+    /// cut short.
     fn bytes(&self, frame: &Frame) -> Vec<u8> {
         let columns = usize::from(self.geometry.columns);
         let leds = usize::from(self.leds);
@@ -128,7 +133,7 @@ impl Strip {
 
         for led in 0..leds {
             let column = (led * columns / leds).min(columns - 1);
-            let colour = frame.get(0, column as u8);
+            let colour = frame.get(0, column as u16);
             if self.rgbw {
                 // The white channel stays dark: the compositor works in RGB,
                 // and inventing a white level would double-count lightness.
@@ -178,7 +183,7 @@ impl Runner {
             // the first frame opens it, and fails the tick if it cannot.
             let controller = network.alienware.device(&serial).await?;
             // A model with no placed zone is still one colour: a 1×1 picture.
-            let geometry = Geometry::new(1, controller.model().columns().max(1));
+            let geometry = Geometry::new(1, u16::from(controller.model().columns().max(1)));
             return Ok(Self {
                 backend,
                 serial,
@@ -216,7 +221,7 @@ impl Runner {
                     "{serial} reports a string of zero LEDs"
                 )));
             }
-            let columns = gestalt.number_of_led.min(u16::from(u8::MAX)) as u8;
+            let columns = gestalt.number_of_led;
             let surface = Surface::Streamed(Strip {
                 device,
                 leds: gestalt.number_of_led,
