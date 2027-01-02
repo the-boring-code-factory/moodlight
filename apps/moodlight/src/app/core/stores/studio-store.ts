@@ -15,6 +15,7 @@ import {
 	type Cover,
 	coverOf,
 	type Effect,
+	type Gesture,
 	effectOf,
 	type Layer,
 	parsedList,
@@ -308,7 +309,12 @@ export const StudioStore = signalStore(
 							visible: true,
 							blend: 'over',
 							opacity: 1,
-							selection: { devices: {}, shapes: {}, otherwise: false },
+							selection: {
+								devices: {},
+								shapes: {},
+								otherwise: false,
+								gestures: {},
+							},
 							effects: [effectOf(still('#ffffff'))],
 						},
 					]);
@@ -387,6 +393,8 @@ export const StudioStore = signalStore(
 						device: string;
 						mask: readonly boolean[];
 						columns: number;
+						/** How it was made (STU-35), kept beside the cells. */
+						gestures?: readonly Gesture[];
 					}[],
 				): void {
 					editLayer(store.layer(), (layer) => ({
@@ -400,6 +408,14 @@ export const StudioStore = signalStore(
 										device,
 										coverOf(mask, columns),
 									]),
+								),
+							},
+							gestures: {
+								...layer.selection.gestures,
+								...Object.fromEntries(
+									changes.flatMap(({ device, gestures }) =>
+										gestures ? [[device, [...gestures]]] : [],
+									),
 								),
 							},
 						},

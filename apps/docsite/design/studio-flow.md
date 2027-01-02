@@ -459,7 +459,8 @@ editor's history does:
 
 ```json
 "selection": {
-  "devices": {
+  "devices": { "<keyboard>": { "kind": "cells", "cells": [[3, 1], …] } },
+  "gestures": {
     "<keyboard>": [
       { "mode": "replace", "group": "row-3" },
       { "mode": "add", "group": "wasd" },
@@ -476,32 +477,39 @@ editor's history does:
 - **A click, a rectangle, an ellipse or a lasso** is kept as the elements it
   caught, by name (`KeyW`, `Numpad7`, `led-3`): the shape drawn means
   nothing elsewhere, the name of a key does.
+- **A whole device** — a click on its body, "Every element" in its menu,
+  Select all — is the group `all`. A replacing pick starts a device's list
+  again, and leaves an empty one on each device it cleared.
 - **What does not carry is said, not dropped**: a `numpad` gesture on a
   compact keyboard reads "numpad: not on this keyboard" in the dialog.
 - **The engine does not change.** The gestures are the truth; the cells the
   engine reads are worked out from them, for the devices at hand, whenever
   that changes (opening, importing, merging, a device found). The catalogue
-  stays in the studio.
+  stays in the studio. The cells stay in `devices` beside the gestures, so
+  the engine reads what it always read; the Rust side keeps `gestures`
+  only to give it back when the library is saved.
 - A named selection (STU-25) is then a list of gestures with a name.
 
-**The file says what it names** (format version 2): beside the effects, the
-devices their selections cite — kind, name, matrix size — so another
-machine knows that `<serial>` was "a Razer Huntsman Elite, a keyboard".
-Version 1 is not read any more: nobody else used it, so there is no
-migration, only a refusal saying so. The effects already in the library,
-which have cells and no gestures, have their cells turned into element
-names once, from the catalogue: they carry to another device, without the
-groups.
+**The file says what it names**: beside the effects, the devices their
+selections cite — kind, name, matrix size — so another machine knows that
+`<serial>` was "a Razer Huntsman Elite, a keyboard". This is the first
+format with a schema, so it is **version 1**; the files exported before it
+are not read any more — nobody else used them — and, lacking the devices,
+they fail validation: no migration, only a refusal saying so. The effects
+already in the library, which have cells and no gestures, have their cells
+turned into element names from the catalogue — when a device of theirs is
+next picked, or when they are exported: they carry to another device,
+without the groups.
 
 **A JSON Schema describes the file** (STU-38), for anyone who reads or
 writes one outside the application, and for an editor to complete it:
 
 - **Generated, not written**: the valibot schemas in `libs/backend-api`
   stay the one description of the format; `@valibot/to-json-schema` turns
-  them into `moodlight-effects.v2.schema.json` (draft-07), committed beside
+  them into `moodlight-effects.v1.schema.json` (draft-07), committed beside
   them. A spec generates it again and fails when the two differ, naming the
   command that rewrites it.
-- **Both sides agree on one example**: a shared `example.v2.json` is checked
+- **Both sides agree on one example**: a shared `example.v1.json` is checked
   against the schema in TypeScript, and the Rust tests check that an export
   has that shape — no JSON Schema validator in the crate.
 - **Files point to it**: an export starts with a `$schema` address on the

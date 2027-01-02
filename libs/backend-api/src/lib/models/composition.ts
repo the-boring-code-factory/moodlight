@@ -14,6 +14,7 @@ import {
 	record,
 	string,
 	tuple,
+	union,
 	variant,
 } from 'valibot';
 import { Ambience } from './ambience';
@@ -49,6 +50,26 @@ export const Cover = variant('kind', [
 ]);
 export type Cover = InferOutput<typeof Cover>;
 
+/** How a gesture meets the selection already there. */
+export const GestureMode = picklist(['replace', 'add', 'subtract']);
+export type GestureMode = InferOutput<typeof GestureMode>;
+
+/**
+ * One gesture of the studio's that built a selection on a device: a group —
+ * `row-3`, `wasd`, `even`, or `all` for every element — or the elements a
+ * click, a rectangle, an ellipse or a lasso caught, by name (`KeyW`,
+ * `led-3`). The shape drawn means nothing on another device; a group and
+ * the name of a key do, which is what lets a selection be replayed there.
+ */
+export const Gesture = union([
+	object({ mode: GestureMode, group: string() }),
+	object({ mode: GestureMode, elements: array(string()) }),
+]);
+export type Gesture = InferOutput<typeof Gesture>;
+
+/** The group that stands for every element of a device. */
+export const ALL_ELEMENTS = 'all';
+
 /**
  * Which LEDs a layer lands on. Looked up in order: the device itself, by its
  * participant id (`twinkly-…`, a Razer serial), so two Twinklys of the same
@@ -65,6 +86,13 @@ export const Selection = object({
 	shapes: optional(record(string(), Cover), {}),
 	/** For a device and a shape not listed: the whole device, or nothing of it. */
 	otherwise: boolean(),
+	/**
+	 * How each device's entry was made, in order, keyed like `devices`. The
+	 * studio keeps it beside the cells, which the engine reads; a device with
+	 * cells and no gestures — picked before they were kept — gets them the
+	 * next time it is picked, its cells turned into element names.
+	 */
+	gestures: optional(record(string(), array(Gesture)), {}),
 });
 export type Selection = InferOutput<typeof Selection>;
 
@@ -109,6 +137,7 @@ export const everything = (): Selection => ({
 	devices: {},
 	shapes: {},
 	otherwise: true,
+	gestures: {},
 });
 
 /** The key a shape is stored under. */

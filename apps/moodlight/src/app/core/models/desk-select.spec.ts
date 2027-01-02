@@ -51,7 +51,12 @@ const placed = (rotation = 0) =>
 		[{ participant: 'kbd', x: 0, y: 0, rotation }],
 	);
 
-const nothing: Selection = { devices: {}, shapes: {}, otherwise: false };
+const nothing: Selection = {
+	devices: {},
+	shapes: {},
+	otherwise: false,
+	gestures: {},
+};
 
 describe('desk geometry', () => {
 	it('turns a point onto the desk and back', () => {
