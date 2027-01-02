@@ -88,7 +88,6 @@ export class StudioPage implements OnInit, OnDestroy {
 	readonly #app = inject(ApplicationStore);
 	readonly #route = inject(ActivatedRoute);
 	readonly #desk = inject(DeskStore);
-
 	protected readonly draft = this.#studio.draft;
 	protected readonly layer = this.#studio.currentLayer;
 	protected readonly problem = this.#studio.problem;
@@ -403,6 +402,18 @@ export class StudioPage implements OnInit, OnDestroy {
 	}
 
 	// ── keeping time ──────────────────────────────────────────────────────
+
+	/** How many effects keep time, said beside the tempo. */
+	protected readonly inTime = computed(() => {
+		const count = this.draft().layers.reduce(
+			(sum, layer) =>
+				sum + layer.effects.filter(({ beats }) => beats && beats > 0).length,
+			0,
+		);
+		return count === 0
+			? 'Nothing moves to keep in time'
+			: `${count} effect${count === 1 ? '' : 's'} in time`;
+	});
 
 	protected onKeepTime(on: boolean): void {
 		this.#studio.setTempo(on ? (this.draft().tempo ?? 120) : null);

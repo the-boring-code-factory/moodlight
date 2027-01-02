@@ -90,6 +90,13 @@ wave, a pulse, a twinkle). The studio writes the speeds; the engine never
 hears of beats. A speed moved by hand afterwards is a choice to leave the
 tempo, and the effect lets its beats go.
 
+**Turned on, the tempo puts everything in time at once** (2027-01-01): the
+switch, called **Tempo** (it was "Keep time", and did nothing visible until
+each effect was put in time one by one), gives every effect that moves one
+cycle every 4 beats; one already given its beats keeps them. Beside the bpm
+it says how many effects keep time. An effect leaves it, or takes another
+count, from its own panel.
+
 ## The page
 
 Laid out as an image editor since 2026-12-30 (STU-16), at the maintainer's
@@ -98,7 +105,7 @@ lighting:
 
 ```
 ┌──────────────────────────────────────────────┬──────────────────────────┐
-│  THE DESK      ( GROUPS [Desk] [Lights] )    │ Keep time ♩ 96           │
+│  THE DESK      ( GROUPS [Desk] [Lights] )    │ Tempo ♩ 96 · 3 in time   │
 │  ┌────────────────────────────────────────┐  ├──────────────────────────┤
 │  │✋  the groups' devices, where they      │  │ DEVICES | LAYERS         │
 │  │⊕  stand, lit; hidden ones as ghosts    │  │ ⠿ 👁 WASD glow           │
@@ -187,8 +194,8 @@ lighting:
   whose id the library already holds comes in beside it, with an id of its
   own — an import never overwrites.
 - **No bar over the page any more**: with nothing to save, the name, Open,
-  New and the status went to the library; Keep time and the tempo, which
-  belong to the whole composition, sit over the layers.
+  New and the status went to the library; the tempo, which
+  belongs to the whole composition, sits over the layers.
 - **Layers** and **effects** reorder by drag and, without a pointer, by a
   grip that takes ↑ and ↓ — the same pattern as the show's cards.
 - **Where it lands** stays the way to pick without a pointer, on a shape,

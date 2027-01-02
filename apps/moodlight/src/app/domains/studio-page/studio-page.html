@@ -31,8 +31,8 @@
 
   <div class="studio-page__panels">
     <!--
-      The composition's tempo, over its layers: effects set to keep time
-      take their speeds from it, so changing it moves them all together.
+      The composition's tempo, over its layers: turned on, every effect that
+      moves keeps time with it, so changing it moves them all together.
     -->
     <syn-panel class="studio-page__tempo">
       <syn-switch
@@ -40,7 +40,7 @@
         [checked]="!!draft().tempo"
         (checkedChange)="onKeepTime($event)"
       >
-        Keep time
+        Tempo
       </syn-switch>
       @if (draft().tempo; as tempo) {
         <syn-number-field
@@ -52,6 +52,7 @@
           unit="bpm"
           (valueChange)="onTempo($event)"
         ></syn-number-field>
+        <span class="studio-page__in-time">{{ inTime() }}</span>
       }
     </syn-panel>
 

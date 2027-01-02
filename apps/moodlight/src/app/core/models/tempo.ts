@@ -9,6 +9,16 @@ import type { Ambience } from '@moodlight/backend-api';
  * every effect that keeps time, which is what makes them move together.
  */
 
+/** Beats per cycle given to every moving effect when the tempo starts. */
+export const DEFAULT_BEATS = 4;
+
+/** Whether anything in the ambience runs — what a tempo could set. */
+export const moves = ({ colour, motion }: Ambience): boolean =>
+	colour.turnsPerSecond > 0 ||
+	motion.type === 'wave' ||
+	motion.type === 'pulse' ||
+	motion.type === 'starlight';
+
 /** Seconds one cycle lasts, at `bpm`, every `beats` beats. */
 export const cycleSeconds = (bpm: number, beats: number): number =>
 	(beats * 60) / bpm;

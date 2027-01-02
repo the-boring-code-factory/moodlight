@@ -21,7 +21,7 @@ import {
 	single,
 	still,
 } from '@moodlight/backend-api';
-import { cycleSeconds, inTime } from '../models/tempo';
+import { cycleSeconds, DEFAULT_BEATS, inTime, moves } from '../models/tempo';
 import { EditHistory } from './edit-history';
 
 /**
@@ -490,6 +490,8 @@ export const StudioStore = signalStore(
 				/**
 				 * The composition's tempo, or none. Every effect keeping time is
 				 * rewritten at once — that is what keeping time together means.
+				 * Starting it puts every effect that moves in time, one cycle
+				 * every `DEFAULT_BEATS` beats, unless it already had its beats.
 				 */
 				setTempo(tempo: number | null): void {
 					patchState(store, ({ draft }) => ({
@@ -500,12 +502,16 @@ export const StudioStore = signalStore(
 								? draft.layers.map((layer) => ({
 										...layer,
 										effects: layer.effects.map((effect) =>
-											effect.beats
+											effect.beats || (!draft.tempo && moves(effect.ambience))
 												? {
 														...effect,
+														beats: effect.beats ?? DEFAULT_BEATS,
 														ambience: inTime(
 															effect.ambience,
-															cycleSeconds(tempo, effect.beats),
+															cycleSeconds(
+																tempo,
+																effect.beats ?? DEFAULT_BEATS,
+															),
 														),
 													}
 												: effect,

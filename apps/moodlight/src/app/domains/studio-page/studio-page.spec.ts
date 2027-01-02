@@ -357,14 +357,15 @@ describe('StudioPage', () => {
 		});
 		await view.fixture.whenStable();
 
-		await user.click(screen.getByRole('switch', { name: 'Keep time' }));
+		await user.click(screen.getByRole('switch', { name: 'Tempo' }));
 		expect(
 			screen.getByRole('spinbutton', { name: 'Tempo, beats per minute' }),
 		).toHaveValue(120);
 
-		studio.setBeats(4);
-		await view.fixture.whenStable();
-		// Four beats at 120 bpm: two seconds a breath.
+		// Turned on, it put the moving effect in time at once: four beats at
+		// 120 bpm, two seconds a breath.
+		expect(studio.currentEffect()?.beats).toBe(4);
+		expect(screen.getByText('1 effect in time')).toBeVisible();
 		expect(studio.currentEffect()?.ambience.motion).toEqual({
 			type: 'pulse',
 			period: 2000,
