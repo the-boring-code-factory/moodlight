@@ -30,39 +30,70 @@
     ></desk-view>
   </syn-panel>
 
-  <div class="studio-page__panels">
-    <!--
-      Two tabs share the top of the column: the devices on the desk, with an
-      eye each, and the layers — the work, shown first.
-    -->
-    <syn-panel class="studio-page__side" synWalkthroughAnchor="side">
-      <syn-tab-bar
-        ariaLabel="The desk's devices and the layers"
-        idPrefix="studio-side"
-        [options]="sideTabs"
-        [(value)]="side"
-      ></syn-tab-bar>
-      @if (side() === 'devices') {
-        <devices-panel
-          role="tabpanel"
-          id="studio-side-panel-devices"
-          aria-labelledby="studio-side-tab-devices"
-        ></devices-panel>
-      } @else {
-        <layers-panel
-          role="tabpanel"
-          id="studio-side-panel-layers"
-          aria-labelledby="studio-side-tab-layers"
-        ></layers-panel>
-      }
-    </syn-panel>
-
-    @if (layer(); as layer) {
-      <syn-panel synWalkthroughAnchor="effects">
-        <h2 id="studio-effects">Effect of {{ layer.name }}</h2>
-        <effects-panel aria-labelledby="studio-effects"></effects-panel>
-      </syn-panel>
+  <!--
+    On a narrow window the panels are a drawer at the right edge, over the
+    workspace, as the library is one at the foot: its handle always there,
+    Escape closes it. Closed, it is inert — Tab does not wander into it. On a
+    wide window the wrapper is not drawn and the panels are the grid's second
+    column.
+  -->
+  <div
+    class="studio-page__drawer"
+    [class.studio-page__drawer--open]="panelsOpen()"
+  >
+    @if (narrow()) {
+      <button
+        type="button"
+        #panelsHandle
+        class="studio-page__handle"
+        aria-controls="studio-panels"
+        [attr.aria-expanded]="panelsOpen()"
+        (click)="togglePanels()"
+      >
+        <span aria-hidden="true">{{ panelsOpen() ? '▸' : '◂' }}</span>
+        Panels
+      </button>
     }
+    <div
+      class="studio-page__panels"
+      id="studio-panels"
+      role="region"
+      aria-label="Panels"
+      [attr.inert]="narrow() && !panelsOpen() ? '' : null"
+    >
+      <!--
+        Two tabs share the top of the column: the devices on the desk, with an
+        eye each, and the layers — the work, shown first.
+      -->
+      <syn-panel class="studio-page__side" synWalkthroughAnchor="side">
+        <syn-tab-bar
+          ariaLabel="The desk's devices and the layers"
+          idPrefix="studio-side"
+          [options]="sideTabs"
+          [(value)]="side"
+        ></syn-tab-bar>
+        @if (side() === 'devices') {
+          <devices-panel
+            role="tabpanel"
+            id="studio-side-panel-devices"
+            aria-labelledby="studio-side-tab-devices"
+          ></devices-panel>
+        } @else {
+          <layers-panel
+            role="tabpanel"
+            id="studio-side-panel-layers"
+            aria-labelledby="studio-side-tab-layers"
+          ></layers-panel>
+        }
+      </syn-panel>
+
+      @if (layer(); as layer) {
+        <syn-panel synWalkthroughAnchor="effects">
+          <h2 id="studio-effects">Effect of {{ layer.name }}</h2>
+          <effects-panel aria-labelledby="studio-effects"></effects-panel>
+        </syn-panel>
+      }
+    </div>
   </div>
 </div>
 

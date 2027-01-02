@@ -2,8 +2,10 @@ import type { Walkthrough } from '@moodlight/walkthrough';
 
 /** What the studio does to the page for a step to show its part. */
 export type StudioStage = {
-	/** The Devices or the Layers tab, beside the desk. */
+	/** The Devices or the Layers tab, beside the desk — its drawer opened, on a narrow window. */
 	showSide(side: 'devices' | 'layers'): void;
+	/** The chosen layer's effect, under them. */
+	showEffect(): void;
 	/** The library's drawer, up. */
 	openLibrary(): void;
 };
@@ -55,6 +57,7 @@ export const studioWalkthrough = (stage: StudioStage): Walkthrough => ({
 			title: 'The layer’s effect',
 			body: 'What the chosen layer does: a static colour, a wave, a pulse… with its colours and its speed.',
 			placement: 'start',
+			before: () => stage.showEffect(),
 		},
 		{
 			anchor: 'library',

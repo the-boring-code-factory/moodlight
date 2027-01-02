@@ -8,4 +8,29 @@
   studio-page h3 {
     color: var(--syn-primary);
   }
+
+  // The narrow window's drawer of panels, painted as the library's.
+  @media (max-width: 64rem) {
+    studio-page .studio-page__handle,
+    studio-page .studio-page__panels {
+      background-color: var(--syn-surface-container);
+      color: var(--syn-on-surface);
+      border-color: color-mix(
+        in srgb,
+        var(--syn-primary) 45%,
+        var(--syn-surface-container)
+      );
+    }
+
+    studio-page .studio-page__panels {
+      box-shadow: -8px 0 24px rgb(0 0 0 / 35%);
+    }
+
+    studio-page .studio-page__handle:hover,
+    studio-page .studio-page__handle:focus-visible,
+    studio-page .studio-page__handle[aria-expanded='true'] {
+      color: var(--syn-primary);
+      outline: none;
+    }
+  }
 }
