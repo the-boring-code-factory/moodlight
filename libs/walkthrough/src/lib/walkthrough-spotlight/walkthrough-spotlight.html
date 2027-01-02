@@ -1,0 +1,33 @@
+<svg class="syn-walkthrough-spotlight__veil" width="100%" height="100%">
+  <defs>
+    <mask id="syn-walkthrough-cut">
+      <rect width="100%" height="100%" fill="white" />
+      @if (hole(); as hole) {
+        <rect
+          [attr.x]="hole.x"
+          [attr.y]="hole.y"
+          [attr.width]="hole.width"
+          [attr.height]="hole.height"
+          rx="10"
+          fill="black"
+        />
+      }
+    </mask>
+  </defs>
+  <rect
+    class="syn-walkthrough-spotlight__dim"
+    width="100%"
+    height="100%"
+    mask="url(#syn-walkthrough-cut)"
+  />
+  @if (hole(); as hole) {
+    <rect
+      class="syn-walkthrough-spotlight__outline"
+      [attr.x]="hole.x"
+      [attr.y]="hole.y"
+      [attr.width]="hole.width"
+      [attr.height]="hole.height"
+      rx="10"
+    />
+  }
+</svg>

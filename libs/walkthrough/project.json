@@ -1,0 +1,33 @@
+{
+	"name": "walkthrough",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "libs/walkthrough/src",
+	"prefix": "syn",
+	"projectType": "library",
+	"tags": ["walkthrough"],
+	"targets": {
+		"test": {
+			"outputs": [
+				"{projectRoot}/{options.coverage.reportsDirectory}",
+				"{workspaceRoot}/coverage/libs/walkthrough"
+			],
+			"options": {
+				"passWithNoTests": "true",
+				"coverage.reportsDirectory": "../../coverage/libs/walkthrough"
+			}
+		},
+		"typecheck": {
+			"executor": "nx:run-commands",
+			"cache": true,
+			"inputs": ["default", "^default"],
+			"options": {
+				"cwd": "{projectRoot}",
+				"commands": [
+					"../../node_modules/.bin/tsc -p tsconfig.lib.json --noEmit",
+					"../../node_modules/.bin/tsc -p tsconfig.spec.json --noEmit"
+				],
+				"parallel": false
+			}
+		}
+	}
+}

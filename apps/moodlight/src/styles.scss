@@ -5,6 +5,7 @@
 
 @use '../../../libs/ui/src/styles/_theming.scss' as theme;
 @use '../src/app/domains/dashboard-page/_dashboard-page.theme.scss' as dashboard;
+@use '../../../libs/walkthrough/src/walkthrough.theme' as walkthrough;
 @use '../src/app/domains/studio-page/_studio-page.theme.scss' as studio-page;
 @use '../src/app/domains/studio-page/stack-list/_stack-list.theme.scss' as
   stack-list;
@@ -138,6 +139,7 @@ $theme-dark: theme.create-theme-dark(
   @include group-card.apply($theme-dark);
   @include participant-card.apply($theme-dark);
   @include new-group-dialog.apply($theme-dark);
+  @include walkthrough.apply($theme-dark);
   @include import-dialog.apply($theme-dark);
   @include device-dialog.apply($theme-dark);
   @include effects-panel.apply($theme-dark);

@@ -1,0 +1,9 @@
+// Every colour of the walkthrough, in one mixin: the application includes
+// it once (apps/moodlight/src/styles.scss), as it does libs/ui's.
+@use './lib/walkthrough-card/walkthrough-card.theme' as card;
+@use './lib/walkthrough-spotlight/walkthrough-spotlight.theme' as spotlight;
+
+@mixin apply($theme: null) {
+  @include card.apply($theme);
+  @include spotlight.apply($theme);
+}

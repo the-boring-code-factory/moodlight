@@ -1,0 +1,27 @@
+// Structure only — the colour lives in _walkthrough-spotlight.theme.scss.
+
+:host {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+.syn-walkthrough-spotlight__veil {
+  display: block;
+}
+
+.syn-walkthrough-spotlight__outline {
+  fill: none;
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .syn-walkthrough-spotlight__outline,
+  mask rect {
+    transition:
+      x 0.2s ease,
+      y 0.2s ease,
+      width 0.2s ease,
+      height 0.2s ease;
+  }
+}

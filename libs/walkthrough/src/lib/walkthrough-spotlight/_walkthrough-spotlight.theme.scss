@@ -1,0 +1,11 @@
+// Colour only — every dimension lives in walkthrough-spotlight.scss.
+
+@mixin apply($theme: null) {
+  syn-walkthrough-spotlight .syn-walkthrough-spotlight__dim {
+    fill: rgb(0 0 0 / 60%);
+  }
+
+  syn-walkthrough-spotlight .syn-walkthrough-spotlight__outline {
+    stroke: var(--syn-primary);
+  }
+}

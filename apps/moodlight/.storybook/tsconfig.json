@@ -10,6 +10,7 @@
 		"../src/**/*.stories.mdx",
 		"../../../libs/ui/src/**/*.stories.ts",
 		"../../../libs/ui/src/**/*.stories.mdx",
+		"../../../libs/walkthrough/src/**/*.stories.ts",
 		"*.ts"
 	]
 }

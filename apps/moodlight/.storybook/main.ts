@@ -6,6 +6,7 @@ const config: StorybookConfig = {
 	stories: [
 		'../src/app/**/*.@(mdx|stories.@(ts|tsx))',
 		'../../../libs/ui/src/lib/**/*.@(mdx|stories.@(ts|tsx))',
+		'../../../libs/walkthrough/src/lib/**/*.@(mdx|stories.@(ts|tsx))',
 	],
 	addons: [
 		await getAbsolutePath('@chromatic-com/storybook'),

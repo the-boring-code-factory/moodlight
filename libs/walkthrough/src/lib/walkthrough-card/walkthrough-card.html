@@ -1,0 +1,33 @@
+<div class="syn-walkthrough-card__frame" cdkTrapFocus>
+  <h2
+    #headingEl
+    class="syn-walkthrough-card__heading"
+    tabindex="-1"
+    [id]="headingId"
+  >
+    {{ heading() }}
+  </h2>
+  <p class="syn-walkthrough-card__body" [id]="bodyId">{{ body() }}</p>
+  <div class="syn-walkthrough-card__footer">
+    <span class="syn-walkthrough-card__where">
+      {{ index() + 1 }} / {{ count() }}
+    </span>
+    @if (!last) {
+      <button syn-button variant="ghost" type="button" (click)="end.emit()">
+        Skip
+      </button>
+    }
+    <button
+      syn-button
+      variant="secondary"
+      type="button"
+      [disabled]="index() === 0"
+      (click)="previous.emit()"
+    >
+      Back
+    </button>
+    <button syn-button type="button" (click)="last ? end.emit() : next.emit()">
+      {{ last ? 'Done' : 'Next' }}
+    </button>
+  </div>
+</div>
