@@ -10,6 +10,9 @@
       cdkDrag
       [class.stack-list__row--selected]="row.index === selected()"
       [class.stack-list__row--hidden]="row.visible === false"
+      [cdkContextMenuTriggerFor]="menu()"
+      [cdkContextMenuTriggerData]="{ $implicit: row.index }"
+      (cdkContextMenuOpened)="choose.emit(row.index)"
     >
       <button
         type="button"
@@ -44,14 +47,39 @@
         </button>
       }
 
-      <button
-        type="button"
-        class="stack-list__name"
-        [attr.aria-current]="row.index === selected() ? 'true' : null"
-        (click)="choose.emit(row.index)"
-      >
-        {{ row.name }}
-      </button>
+      @if (editing() === row.index) {
+        <input
+          #field
+          class="stack-list__name-field"
+          type="text"
+          maxlength="100"
+          [value]="row.name"
+          [attr.aria-label]="'Name of ' + noun() + ' ' + (row.index + 1)"
+          (keydown.enter)="endRename(row.index, field.value, true)"
+          (keydown.escape)="endRename(row.index, field.value, false)"
+          (blur)="endRename(row.index, field.value, true)"
+        />
+      } @else {
+        <button
+          type="button"
+          class="stack-list__name"
+          [attr.data-name-index]="row.index"
+          [attr.aria-current]="row.index === selected() ? 'true' : null"
+          [attr.aria-describedby]="renamable() ? 'stack-list-rename' : null"
+          [attr.title]="renamable() ? 'Double-click or F2 to rename' : null"
+          [attr.aria-expanded]="
+            detail() ? row.index === selected() && unfolded() : null
+          "
+          (click)="clicked($event, row.index)"
+          (dblclick)="startRename(row.index)"
+          (keydown)="onNameKey($event, row.index)"
+        >
+          {{ row.name }}
+          @if (row.detail) {
+            <span class="stack-list__detail">{{ row.detail }}</span>
+          }
+        </button>
+      }
 
       <button
         syn-button
@@ -64,6 +92,19 @@
       >
         ✕
       </button>
+
+      @if (detail(); as detail) {
+        @if (row.index === selected() && unfolded()) {
+          <div class="stack-list__settings">
+            <ng-container
+              *ngTemplateOutlet="
+                detail.template;
+                context: { $implicit: row.index }
+              "
+            />
+          </div>
+        }
+      }
     </li>
   }
 </ol>
@@ -78,6 +119,7 @@
   + {{ noun() === 'layer' ? 'Layer' : 'Effect' }}
 </button>
 
+<p id="stack-list-rename" class="cdk-visually-hidden">Press F2 to rename.</p>
 <p id="stack-list-keys" class="cdk-visually-hidden">
   Drag by the grip, or focus the grip and use the up and down arrow keys.
 </p>

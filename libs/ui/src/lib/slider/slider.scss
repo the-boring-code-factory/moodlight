@@ -117,3 +117,16 @@ $bubble-lane: 26px;
     transition: none;
   }
 }
+
+// ── compact ─────────────────────────────────────────────────────────────────
+// `<syn-slider compact>`: the track alone, for a row that already says the
+// value in words — no bubble lane, no scale.
+
+:host([compact]) {
+  padding-top: 0;
+
+  .syn-slider__bubble,
+  .syn-slider__scale {
+    display: none;
+  }
+}

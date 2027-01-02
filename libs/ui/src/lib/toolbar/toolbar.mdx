@@ -1,0 +1,24 @@
+import { Meta, Canvas, Controls } from '@storybook/addon-docs/blocks';
+import * as ToolbarStories from './toolbar.stories';
+
+<Meta of={ToolbarStories} />
+
+# Toolbar
+
+A row of icon buttons that **act** — New, Rename, Delete — as an editor's
+toolbar. For one choice among several, use `syn-button-group` with
+`appearance="tool"`: the two share a size, so they sit side by side.
+
+<Canvas of={ToolbarStories.Horizontal} />
+
+## Accessibility
+
+- `role="toolbar"`, named by `ariaLabel`.
+- One Tab stop for the whole bar; ← → (↑ ↓ when vertical), Home and End move
+  along it.
+- Each button is named by its `label`, which is also the tooltip, with the
+  `shortcut` appended and announced through `aria-keyshortcuts`.
+- A disabled action stays focusable (`aria-disabled`) and does nothing, so a
+  reader can learn it exists.
+
+<Controls />

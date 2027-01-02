@@ -83,6 +83,9 @@ export const appRoutes: Route[] = [
 		path: 'studio',
 		loadComponent: () =>
 			import('./domains/studio-page/studio-page').then((m) => m.StudioPage),
+		// The desk shows every device, so the studio asks for them as the
+		// dashboard does — opened directly, it would otherwise find none.
+		resolve: { devices: devicesResolver, discovered: discoveredResolver },
 	},
 	{
 		path: 'backgrounds',

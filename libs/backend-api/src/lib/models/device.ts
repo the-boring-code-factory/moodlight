@@ -41,6 +41,12 @@ export type Device = {
 	visual: string;
 	id: string;
 	name: string;
+	/**
+	 * How many lights it has, when the device said: a Twinkly reports its LED
+	 * count, which is what the studio's desk draws it with. Absent for the
+	 * rest, whose drawing is per model.
+	 */
+	lights?: number;
 };
 
 /**

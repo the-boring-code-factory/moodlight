@@ -1,0 +1,28 @@
+@for (action of actions(); track action.value; let i = $index) {
+  @if (action.separated && i > 0) {
+    <span class="syn-toolbar__separator" aria-hidden="true"></span>
+  }
+  <button
+    type="button"
+    class="syn-toolbar__action"
+    [attr.tabindex]="i === current() ? 0 : -1"
+    [attr.aria-label]="action.label"
+    [attr.aria-keyshortcuts]="action.shortcut ?? null"
+    [attr.aria-disabled]="action.disabled ? 'true' : null"
+    [title]="tooltip(action)"
+    (click)="press(action, i)"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path [attr.d]="action.icon" />
+    </svg>
+  </button>
+}

@@ -153,6 +153,8 @@ function toStrip(wire: WireTwinklyDevice): Device {
 		id: wire.participant,
 		name: wire.name,
 		visual: pictureOf('strip'),
+		// 0 for a device that answered discovery but not HTTP: unknown.
+		...(wire.leds > 0 && { lights: wire.leds }),
 	} satisfies Device;
 }
 
@@ -1067,6 +1069,28 @@ export const ApplicationStore = signalStore(
 			);
 			await this.getGroups();
 			return outcome;
+		},
+
+		/**
+		 * Makes groups follow a composition of the studio's library, by id:
+		 * drawn at once, and again each time it is saved. Ends their following
+		 * the show. Says why when refused, as the backend words it.
+		 */
+		async followComposition(
+			ids: readonly GroupId[],
+			composition: string,
+		): Promise<string | null> {
+			let problem: string | null = null;
+			try {
+				await backendApi.invoke('follow_composition', {
+					ids: [...ids],
+					composition,
+				});
+			} catch (reason) {
+				problem = String(reason);
+			}
+			await this.getGroups();
+			return problem;
 		},
 
 		/**

@@ -45,7 +45,10 @@ let nextId = 0;
 	host: {
 		role: 'radiogroup',
 		'[attr.aria-label]': 'ariaLabel()',
+		'[attr.aria-orientation]': 'orientation()',
 		'[class.syn-button-group--disabled]': 'disabled()',
+		'[class.syn-button-group--vertical]': "orientation() === 'vertical'",
+		'[class.syn-button-group--tool]': "appearance() === 'tool'",
 	},
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -57,6 +60,18 @@ export class ButtonGroup {
 
 	/** Turns the whole group off; an option can also be disabled on its own. */
 	readonly disabled = input(false, { transform: booleanAttribute });
+
+	/**
+	 * A row, or a column — an editor's tool rail. The arrow keys follow
+	 * either way: the browser moves through radios with all four.
+	 */
+	readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+
+	/**
+	 * Pills, or an editor's square tool buttons — to sit beside a toolbar of
+	 * square icon buttons without looking like another kind of control.
+	 */
+	readonly appearance = input<'pill' | 'tool'>('pill');
 
 	/** Names the group. A radio group with no name is announced as nothing. */
 	readonly ariaLabel = input<string | undefined>(undefined);

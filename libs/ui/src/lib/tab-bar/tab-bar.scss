@@ -1,0 +1,30 @@
+// Structure only — every colour lives in _tab-bar.theme.scss.
+
+:host {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid;
+}
+
+.syn-tab-bar__tab {
+  // Lifted over the bar's line, so the one shown can paint over it.
+  margin-bottom: -1px;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .syn-tab-bar__tab {
+    transition: none;
+  }
+}

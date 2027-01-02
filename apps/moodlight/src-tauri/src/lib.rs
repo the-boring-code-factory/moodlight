@@ -1,5 +1,6 @@
 pub mod capability;
 mod commands;
+mod desk;
 mod desktop_colours;
 mod discovery;
 mod input;
@@ -72,6 +73,7 @@ pub fn run() {
         .manage(slideshow)
         .manage(grants)
         .manage(studio::Library::load())
+        .manage(desk::Desk::load())
         .manage(watch::TwinklyWatch::default())
         .manage(watch::WizWatch::default())
         .manage(desktop_colours::Observed::default())
@@ -119,6 +121,11 @@ pub fn run() {
             commands::remove_group,
             // ── the studio ──
             commands::compositions,
+            commands::desk,
+            commands::set_desk,
+            commands::follow_composition,
+            commands::export_compositions,
+            commands::import_compositions,
             commands::save_composition,
             commands::remove_composition,
             commands::set_group_composition,

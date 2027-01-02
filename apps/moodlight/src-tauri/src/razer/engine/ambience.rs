@@ -352,17 +352,17 @@ impl Ambience {
 
         for row in 0..geometry.rows {
             for (column, hue) in hues.iter().enumerate() {
-                let intensity = self.motion.at(row, column as u8, geometry, tick);
+                let intensity = self.motion.at(row, column as u16, geometry, tick);
                 let mut pixel = hue.scaled(intensity * level);
                 // Over the ambience, at the brighter of the two in each channel:
                 // a wave keeps running under the presses.
                 if let (Some(reaction), false) = (&self.reaction, presses.is_empty()) {
-                    let strength = reaction.at(row, column as u8, geometry, presses);
+                    let strength = reaction.at(row, column as u16, geometry, presses);
                     if strength > 0.0 {
                         pixel = pixel.lighter(reaction.colour(*hue).scaled(strength * level));
                     }
                 }
-                frame.set(row, column as u8, pixel);
+                frame.set(row, column as u16, pixel);
             }
         }
         frame
@@ -370,7 +370,7 @@ impl Ambience {
 }
 
 impl ColourSource {
-    fn at(&self, column: u8, geometry: Geometry, tick: Tick) -> Rgb {
+    fn at(&self, column: u16, geometry: Geometry, tick: Tick) -> Rgb {
         let Self::Palette {
             colours,
             turns_per_second,
@@ -398,7 +398,7 @@ fn palette_at(
     colours: &[Rgb],
     turns_per_second: f32,
     repeats: f32,
-    column: u8,
+    column: u16,
     geometry: Geometry,
     tick: Tick,
 ) -> Rgb {
@@ -437,7 +437,7 @@ fn blend(from: Rgb, to: Rgb, amount: f32) -> Rgb {
 }
 
 impl MotionSource {
-    fn at(self, row: u8, column: u8, geometry: Geometry, tick: Tick) -> f32 {
+    fn at(self, row: u8, column: u16, geometry: Geometry, tick: Tick) -> f32 {
         match self {
             Self::None => 1.0,
             Self::Reactive => 0.0,
@@ -490,7 +490,7 @@ impl MotionSource {
 /// diagonal becomes horizontal, and up or down has nothing left to travel
 /// along, so the whole strip lights as the band passes — a breath, which is
 /// the honest reading of a vertical wave on something flat.
-fn along(direction: Direction, row: u8, column: u8, geometry: Geometry) -> f32 {
+fn along(direction: Direction, row: u8, column: u16, geometry: Geometry) -> f32 {
     let (mut across, mut down) = direction.vector();
     if geometry.columns <= 1 {
         across = 0.0;
@@ -757,7 +757,7 @@ mod tests {
     }
 
     /// The pixels lit at an instant, as (row, column).
-    fn lit(frame: &Frame, geometry: Geometry) -> Vec<(u8, u8)> {
+    fn lit(frame: &Frame, geometry: Geometry) -> Vec<(u8, u16)> {
         let mut found = Vec::new();
         for row in 0..geometry.rows {
             for column in 0..geometry.columns {
@@ -770,7 +770,7 @@ mod tests {
     }
 
     /// The brightest pixels at an instant — the middle of the band.
-    fn brightest(frame: &Frame, geometry: Geometry) -> Vec<(u8, u8)> {
+    fn brightest(frame: &Frame, geometry: Geometry) -> Vec<(u8, u16)> {
         let peak = (0..geometry.rows)
             .flat_map(|row| (0..geometry.columns).map(move |column| (row, column)))
             .map(|(row, column)| frame.get(row, column).r)
@@ -825,16 +825,19 @@ mod tests {
         );
         // A quarter of the diagonal's length: row + column is 4 everywhere.
         assert!(!middle.is_empty());
-        assert!(middle.iter().all(|(r, c)| r + c == 4), "{middle:?}");
+        assert!(
+            middle.iter().all(|(r, c)| u16::from(*r) + c == 4),
+            "{middle:?}"
+        );
 
         let middle = brightest(
             &wave(Direction::UpRight).compose(grid, Tick::at(0.25)),
             grid,
         );
         // Up and right: column - row is constant instead.
-        let differences: std::collections::BTreeSet<i16> = middle
+        let differences: std::collections::BTreeSet<i32> = middle
             .iter()
-            .map(|(r, c)| i16::from(*c) - i16::from(*r))
+            .map(|(r, c)| i32::from(*c) - i32::from(*r))
             .collect();
         assert_eq!(differences.len(), 1, "{middle:?}");
     }
@@ -1168,7 +1171,7 @@ mod tests {
         let geometry = Geometry::new(1, 60);
         let rainbow = ColourSource::rainbow(0.0, 1.0);
 
-        for column in 0..60u8 {
+        for column in 0..60u16 {
             let ours = rainbow.at(column, geometry, Tick::at(0.0));
             let sweep = hue_to_rgb(f32::from(column) / 60.0);
 
@@ -1188,7 +1191,7 @@ mod tests {
         let source = ColourSource::fixed(RED);
 
         for row in 0..2u8 {
-            for column in 0..9u8 {
+            for column in 0..9u16 {
                 assert_eq!(
                     source.at(column, geometry, Tick::at(3.7)),
                     RED,
@@ -1207,7 +1210,7 @@ mod tests {
         let at = |column| source.at(column, geometry, Tick::at(1.0));
 
         let first = at(0);
-        for column in 1..12u8 {
+        for column in 1..12u16 {
             assert_eq!(at(column), first, "column {column} drifted from the rest");
         }
         assert_ne!(
@@ -1247,7 +1250,7 @@ mod tests {
             origin,
         };
 
-        for column in 0..14u8 {
+        for column in 0..14u16 {
             assert_eq!(
                 of(PaletteOrigin::Custom).at(column, geometry, Tick::at(2.0)),
                 of(PaletteOrigin::Wallpaper {

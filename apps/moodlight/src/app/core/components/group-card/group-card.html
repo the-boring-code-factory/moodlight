@@ -85,9 +85,27 @@
       the show would otherwise undo them at its next picture.
     -->
     <p class="group-card__follows">
-      ▶ Takes its colours from
+      <place-icon place="backgrounds" />
+      Takes its colours from
       <a routerLink="/backgrounds">the show</a> — choosing other colours stops
       that.
+    </p>
+  } @else if (followsName(); as follows) {
+    <!--
+      As the show's, seen from the group: saving it again in the studio
+      reaches this group; other colours chosen below end it.
+    -->
+    <p class="group-card__follows">
+      <place-icon place="studio" />
+      Follows «{{ follows }}» from
+      @if (studioShown) {
+        <a routerLink="/studio" [queryParams]="{ group: group().id }"
+          >the studio</a
+        >
+      } @else {
+        the studio
+      }
+      — choosing other colours stops that.
     </p>
   }
 

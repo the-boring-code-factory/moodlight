@@ -1,0 +1,19 @@
+@if (layer(); as layer) {
+  @if (effect(); as effect) {
+    @if (layer.effects.length > 1) {
+      <p class="effects-panel__note">
+        This layer holds {{ layer.effects.length }} effects, from an earlier
+        version: the first one is edited here. To stack effects, duplicate the
+        layer.
+      </p>
+    }
+    <ambience-panel
+      [ambience]="effect.ambience"
+      (ambienceChange)="onAmbience($event)"
+    ></ambience-panel>
+  } @else {
+    <button syn-button variant="secondary" type="button" (click)="give()">
+      Give it an effect
+    </button>
+  }
+}

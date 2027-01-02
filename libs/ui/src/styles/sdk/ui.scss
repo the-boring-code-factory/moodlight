@@ -15,7 +15,9 @@
 @use '../../lib/select/select.theme' as select;
 @use '../../lib/slider/_slider.theme.scss' as slider;
 @use '../../lib/text-field/_text-field.theme.scss' as text-field;
+@use '../../lib/tab-bar/_tab-bar.theme.scss' as tab-bar;
 @use '../../lib/toggle-group/_toggle-group.theme.scss' as toggle-group;
+@use '../../lib/toolbar/_toolbar.theme.scss' as toolbar;
 @use '../../lib/transport/transport.theme' as transport;
 @use '../../lib/temperature-slider/_temperature-slider.theme.scss' as
   temperature-slider;
@@ -38,7 +40,9 @@
   @include select.apply($theme);
   @include slider.apply($theme);
   @include text-field.apply($theme);
+  @include tab-bar.apply($theme);
   @include toggle-group.apply($theme);
+  @include toolbar.apply($theme);
   @include transport.apply($theme);
   // After the slider: it repaints the track that one has just painted.
   @include temperature-slider.apply($theme);

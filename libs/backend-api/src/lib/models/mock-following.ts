@@ -36,8 +36,46 @@ async function answer<T>(entry: unknown, args: unknown): Promise<T> {
 export function withShowFollowing(mock: Mock): Mock {
 	const setAmbience = mock.set_group_ambience;
 	const setComposition = mock.set_group_composition;
+	const follow = mock.follow_composition;
+	const setShow = mock.set_slideshow;
+	const release = async (ids: readonly number[]) => {
+		const show = await answer<Slideshow>(mock.slideshow, {});
+		if (!ids.some((id) => show.targets.includes(id))) return;
+		await answer(setShow, {
+			show: {
+				...show,
+				targets: show.targets.filter((id) => !ids.includes(id)),
+			},
+		});
+	};
 	return {
 		...mock,
+		// Following a studio composition ends following the show…
+		follow_composition: async (args) => {
+			const result = await answer<null>(follow, args);
+			await release(args.ids);
+			return result;
+		},
+		// …and joining the show ends following a studio composition: the
+		// group keeps what it draws, and follows one thing.
+		set_slideshow: async (args) => {
+			const before = await answer<Slideshow>(mock.slideshow, {});
+			const result = await answer<null>(setShow, args);
+			const joined = args.show.targets.filter(
+				(id) => !before.targets.includes(id),
+			);
+			const statuses = await answer<GroupStatus[]>(mock.groups, {});
+			for (const { group } of statuses) {
+				if (!joined.includes(group.id) || !group.follows) continue;
+				await (group.composition
+					? answer(setComposition, {
+							id: group.id,
+							composition: group.composition,
+						})
+					: answer(setAmbience, { id: group.id, ambience: group.ambience }));
+			}
+			return result;
+		},
 		set_group_ambience: async (args) => {
 			const statuses = await answer<GroupStatus[]>(mock.groups, {});
 			const before = statuses.find((status) => status.group.id === args.id)

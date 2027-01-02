@@ -36,63 +36,30 @@ export default meta;
 type Story = StoryObj<StudioPage>;
 
 /**
- * A base, a layer over it, an effect stacked in that layer: the whole model
- * in three clicks — and given to the desk's group as a copy.
+ * The desk, and the library in its drawer at the foot: a new effect made
+ * there is saved at once and named for it, with no save button anywhere.
  */
 export const Composing: Story = {
-	name: 'Composing, and giving it to a group',
+	name: 'A new effect, from the library',
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await userEvent.click(
-			await canvas.findByRole('button', { name: '+ Layer' }),
-		);
-		await userEvent.click(canvas.getByRole('button', { name: '+ Effect' }));
 		await expect(
-			canvas.getByRole('heading', { name: 'Effect 2' }),
+			await canvas.findByRole('group', {
+				name: 'Your devices, where they stand',
+			}),
 		).toBeVisible();
+		await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull();
 
-		await userEvent.type(
-			canvas.getByRole('textbox', { name: 'Name' }),
-			'Night desk',
+		const handle = canvas.getByRole('button', { name: /^Effects/ });
+		await userEvent.click(handle);
+		await userEvent.click(canvas.getByRole('button', { name: 'New effect' }));
+		await waitFor(
+			() =>
+				expect(
+					canvas.getByRole('button', { name: /^Effect 1/ }),
+				).toHaveAttribute('aria-current', 'true'),
+			{ timeout: 3000 },
 		);
-		await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
-		await expect(await canvas.findByText('Saved Night desk.')).toBeVisible();
-
-		await waitFor(() =>
-			expect(
-				canvas.getByRole('combobox', { name: 'Group to give it to' }),
-			).toBeEnabled(),
-		);
-		await userEvent.selectOptions(
-			canvas.getByRole('combobox', { name: 'Group to give it to' }),
-			'0',
-		);
-		await userEvent.click(canvas.getByRole('button', { name: 'Give' }));
-		await expect(
-			await canvas.findByText(/All devices now shows Night desk/),
-		).toBeVisible();
-	},
-};
-
-/**
- * A layer over four keys: picked on the keyboard drawn key by key, the
- * preview above showing only those lit.
- */
-export const WhereItLands: Story = {
-	name: 'Picking the keys a layer lands on',
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		await userEvent.click(
-			await canvas.findByRole('button', { name: '+ Layer' }),
-		);
-		await userEvent.click(canvas.getByRole('button', { name: 'None' }));
-		for (const key of ['W', 'A', 'S', 'D']) {
-			await userEvent.click(canvas.getByRole('gridcell', { name: key }));
-		}
-		await expect(canvas.getByText('4 of 132')).toBeVisible();
-		await expect(canvas.getByRole('gridcell', { name: 'W' })).toHaveAttribute(
-			'aria-selected',
-			'true',
-		);
+		await expect(handle).toHaveTextContent('Effect 1');
 	},
 };

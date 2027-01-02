@@ -198,6 +198,24 @@ export const WithoutBubble: Story = {
 	args: { showBubble: false },
 };
 
+/**
+ * The track alone — no bubble lane, no scale — for a row that already says
+ * the value in words: "Opacity 60%".
+ */
+export const Compact: Story = {
+	render: (args) => ({
+		props: args,
+		template: `<syn-slider compact ariaLabel="Opacity" [value]="60"></syn-slider>`,
+	}),
+	play: async ({ canvasElement }) => {
+		const slider = canvasElement.querySelector('syn-slider') as HTMLElement;
+		await expect(getComputedStyle(slider).paddingTop).toBe('0px');
+		await expect(
+			canvasElement.querySelector('.syn-slider__scale'),
+		).not.toBeVisible();
+	},
+};
+
 /** Bubble revealed on hover or keyboard focus instead of being persistent. */
 export const BubbleOnDemand: Story = {
 	name: 'Bubble on hover / focus only',

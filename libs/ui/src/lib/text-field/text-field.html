@@ -1,16 +1,33 @@
 <label class="syn-text-field__control">
   <span class="syn-text-field__label"><ng-content /></span>
 
-  <input
-    class="syn-text-field__input"
-    type="text"
-    [value]="value()"
-    [disabled]="disabled()"
-    [attr.placeholder]="placeholder() || null"
-    [attr.aria-label]="ariaLabel()"
-    (focus)="onFocus()"
-    (input)="onInput($event)"
-    (blur)="onBlur()"
-    (keydown)="onKeydown($event)"
-  />
+  <span class="syn-text-field__box">
+    @if (icon(); as icon) {
+      <svg
+        class="syn-text-field__icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path [attr.d]="icon" />
+      </svg>
+    }
+    <input
+      class="syn-text-field__input"
+      type="text"
+      [value]="value()"
+      [disabled]="disabled()"
+      [attr.placeholder]="placeholder() || null"
+      [attr.aria-label]="ariaLabel()"
+      (focus)="onFocus()"
+      (input)="onInput($event)"
+      (blur)="onBlur()"
+      (keydown)="onKeydown($event)"
+    />
+  </span>
 </label>

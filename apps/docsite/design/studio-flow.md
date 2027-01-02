@@ -11,7 +11,7 @@ Synapse's or Polychromatic's editor. Requirements: STU-1 to STU-9.
 ## The model
 
 ```
-Composition            named, saved in the library, given to a group as a copy
+Composition            named, saved in the library, followed by the groups turned on
 └─ layers[]            bottom → top
    Layer (calque)      name · visible · blend onto what is beneath · opacity
    ├─ selection        which devices and which LEDs — per device shape
@@ -84,39 +84,147 @@ Today's speeds are sliders over a range. Two additions:
   in beats instead of seconds — "one crossing every 2 beats" — so layers keep
   time with each other, and changing the tempo moves them all together.
 
-**As built**: the tempo is the composition's, and "in beats" is per effect —
-one cycle every N beats, for everything running in it (a drifting palette, a
-wave, a pulse, a twinkle). The studio writes the speeds; the engine never
-hears of beats. A speed moved by hand afterwards is a choice to leave the
-tempo, and the effect lets its beats go.
+**As built, then taken out** (2027-01-01): the tempo was the composition's,
+and "in beats" per effect — one cycle every N beats, for everything running
+in it — the studio writing the speeds, the engine never hearing of beats. A
+switch, first "Keep time" and then **Tempo**, put every moving effect in
+time at once. It was still not clear how to use it: a number of beats per
+effect, with no view of time, does not show what moves with what. So the
+interface lost the tempo and the beats, and the question goes to an
+**animation editor** (#183) — time visible as a timeline, keys on an
+effect's settings, a tempo as a grid to snap them to rather than a number
+that rewrites speeds. The format keeps the optional `tempo` and `beats`, so
+saved and exported effects stay readable.
 
 ## The page
 
+Laid out as an image editor since 2026-12-30 (STU-16), at the maintainer's
+request — the layout people already know from Photoshop or Krita, turned to
+lighting:
+
 ```
-┌ Effect studio ───────────────────────────────────────────────────────────┐
-│ [ Night desk ▾ ]  [ Save ]  [ Save as… ]  [ Give to «Desk» ▾ ]   ♩ 96 bpm │
-├──────────────────────┬───────────────────────────────────────────────────┤
-│ LAYERS               │  PREVIEW   [ Keyboard 6×22 ▾ ]                    │
-│ ⠿ 👁 WASD glow  ⚙    │  ┌───────────────────────────────────────────┐   │
-│ ⠿ 👁 Stars           │  │ the device, drawn key by key; the layer's │   │
-│ ⠿ 👁 Base breathing  │  │ selection outlined; click / drag to select │   │
-│ [ + Layer ]          │  └───────────────────────────────────────────┘   │
-│                      │  [ Select ] [ Whole row ] [ All ] [ None ]       │
-│ EFFECTS of WASD glow │                                                   │
-│ ⠿ Solid red   ⚙      │  ┌ the chosen effect: ambience panel ─────────┐  │
-│ ⠿ Reaction    ⚙      │  │ colour · motion · brightness · reaction     │  │
-│ [ + Effect ]         │  └─────────────────────────────────────────────┘  │
-└──────────────────────┴───────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────┬──────────────────────────┐
+│  THE DESK      ( GROUPS [Desk] [Lights] )    │ DEVICES | LAYERS         │
+│  ┌────────────────────────────────────────┐  │ ⠿ 👁 WASD glow           │
+│  │✋  the groups' devices, where they      │  │ ⠿ 👁 Base breathing      │
+│  │⊕  stand, lit; hidden ones as ghosts    │  │ [ + Layer ]              │
+│  │✥ ↺ · ⬚ ◯ ➰ · ↶ ↷  devices, zones, undo │  │                          │
+│  └────────────────────────────────────────┘  │                          │
+│                                              ├──────────────────────────┤
+│                                              │ EFFECT of WASD glow      │
+├──────────────────────────────────────────────┴──────────────────────────┤
+│ [+ New] [Duplicate] [Rename] [Delete]                      [ Find… ]    │
+│ ▐▌Night desk▐▌  ▐▌Dawn▐▌  ▐▌Forest▐▌  …  the library, scrolled sideways  │
+│                    ╭─ ◇ EFFECTS  Night desk ▴ ─╮   Desk follows Night …  │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
+- **The floating bar** sits over the desk's top-left corner, as an editor
+  floats its tools, in sections by what they act on — the way a CAD program
+  groups its commands (2026-12-31):
+  - **the workspace**: Hand (H), zoom in (+), zoom out (−), the whole desk (0);
+  - **the devices**: Move (V), resetting the arrangement;
+  - **the lighting zones**: Select (S), Rectangle (M), Ellipse (E), Lasso (L);
+  - **the history**: Undo and Redo, named on hover with the step they take.
+
+  One tool at a time across the sections; each section is a group, and a
+  tool group within it takes the arrow keys. A letter typed in a field stays
+  in the field. The bar belongs to the desk (`desk-view`), so the desk shown
+  anywhere else brings it along.
+
+- **The panels** — layers, effects, their properties, where a layer lands —
+  were taken out on 2026-12-31, to come back one at a time around the desk
+  rather than as the forms they were. The layers come first: a layer is a
+  named selection of lit items (the numpad, every other LED of a Twinkly),
+  and the desk selects for the layer chosen in its panel (STU-19).
+- **The layers panel** (built 2026-12-31): the layers top first, each line
+  saying how many elements it covers; added, removed, reordered by drag or
+  from the grip with ↑ ↓, hidden, and renamed where it is listed (a double
+  click or F2, Enter to keep, Escape to drop). A click on a layer unfolds,
+  under its name, how it lands on the layers beneath — its blend and its
+  opacity, one compact line — and a click on the chosen one folds it again:
+  the setting sits on the layer it belongs to, as in an image editor, not
+  in the effects panel where it read as the effects' own. Choosing a layer
+  shows its
+  selection on the desk, outlined — dashed while moving devices, firm with a
+  selection tool in hand — and every pick lands on it: with a tool on the
+  desk, or from a device's menu, by one of its groups. A new layer covers
+  nothing until something is picked.
+- **A menu on each layer** — a right click, or the Menu key or Shift+F10
+  on its line: rename (F2), duplicate (Ctrl+J), hide or show, move up or
+  down, clear its selection, remove. Its line says what it covers and what
+  its effect does: "17 elements · #ff0000 · pulse".
+- **The effects panel** (built 2026-12-31), under the layers: the chosen
+  layer's **one** effect — the ambience panel a group card uses (colour, motion, brightness,
+  reaction). A layer used to stack effects, each with its own blend; that
+  made two ways of mixing, one per layer and one per effect, under the same
+  word, and the first effect's blend did nothing. Two effects on the same
+  elements are now two layers: Duplicate copies the selection, and each
+  copy has its own blend and opacity. An effect over part of a layer
+  (STU-22) is the same: a copy with a smaller selection. The model keeps a
+  list of effects, so a composition saved with several still draws them,
+  and the panel says it edits the first. A Paint colour source (STU-21) is
+  to come.
+- **The workspace** takes the
+  window's height (2026-12-31): no heading shown, no paragraph of
+  explanations under it — they are read out with the desk, and the
+  interface will present itself through a walkthrough (STU-18, #182).
+- **The library is a drawer at the foot of the screen** (2026-12-31), as
+  the background manager lists its show. Its handle is always there, fixed
+  at the bottom: it names the composition open, and beside it is said what
+  last happened. Pressed (or Enter), the drawer rises with a row of
+  compositions scrolled sideways, each a snapshot of the desk lit by it
+  (STU-34), the open one marked — from the first start, the four effects the website shows, which ship
+  with the application (STU-33);
+  ← → Home End move along it, Escape puts it down. Its toolbar is a row
+  of icons (`syn-toolbar`), each named by its tooltip. **Choosing one opens it,
+  and the groups turned on follow it at once.** Its toolbar: New,
+  Duplicate, Rename (or a double click or F2 on a card), Delete — in two
+  presses, saying what becomes of its groups: deleting the one open moves
+  the groups on to the next in the row, which opens (the one before when it
+  was the last, a new one when none is left) — Import, Export (the
+  one open), Export all, and a filter by name.
+- **Each card is the desk in miniature** (STU-34, 2027-01-01): every
+  device on the desk, the hidden ones left out, where it stands, lit by the
+  composition as the desk would light it — a snapshot at one and a half
+  seconds, so a wave has moved and a star has lit. The card pointed at or
+  focused runs; the others hold still, so a long row does not flicker and
+  costs nothing. It replaced a strip of sixteen coloured boxes, which said
+  what the colours were but not where they would go. With no device to
+  draw, the card falls back to that strip.
+- **Effects travel as files** (STU-31): a `.json` stamped
+  `"format": "moodlight-effects"` and a version, holding a list of
+  compositions. Written and read by the Rust backend behind the native file
+  dialog; a file of anything else, or from a newer version, is refused
+  whole. Each composition read is validated again in the store, and one
+  whose id the library already holds comes in beside it, with an id of its
+  own — an import never overwrites.
+- **No bar over the page any more**: with nothing to save, the name, Open,
+  New and the status went to the library.
 - **Layers** and **effects** reorder by drag and, without a pointer, by a
   grip that takes ↑ and ↓ — the same pattern as the show's cards.
-- **The preview is the selection editor**: the shape chosen above it is
-  drawn LED by LED (keys at their real place on a keyboard), the selected
-  layer's cells outlined; clicking and dragging selects. Keyboard access:
-  arrow keys move a cursor over the cells, Space toggles.
-- The preview reacts to the browser's keys, as the ambience preview does, so
-  a reaction can be tried with nothing plugged in.
+- **Where it lands** stays the way to pick without a pointer, on a shape,
+  cell by cell, until a cursor moves over the desk's LEDs.
+
+### Undo and redo
+
+Asked on 2026-12-31, built with the **command pattern**: every edit is a
+command that knows its label, how to undo it and how to redo it, recorded by
+`EditHistory` once it is made.
+
+- **One history for the studio and the desk.** Picking keys and then moving
+  the keyboard are two steps of one piece of work; Undo takes them back in
+  that order, whichever store holds each.
+- **The studio's commands are snapshots**: the draft is immutable, so a
+  command keeps the draft, layer and effect from before and after. An edit
+  that changes nothing records nothing. The desk's keep its placements, and
+  undoing writes them back to `desk.json`.
+- **Quick edits of one kind are one step** — a held arrow key, a colour
+  dragged across the picker, a name typed — when they come within a second.
+- **Keys**: Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y, outside a field: a field keeps
+  its own undo.
+- Opening, saving and giving are not edits of the draft: saving is not
+  undone, and nothing is kept between sessions.
 
 ## Building it — in steps
 
@@ -134,7 +242,235 @@ path first.
    names a richer composition.
 4. **The selection** (STU-2, STU-3): the device drawn LED by LED, click and
    drag, keyboard cursor, per-shape storage.
-5. **Rhythm** (STU-8): exact figures, then the tempo.
+5. **Rhythm** (STU-8): exact figures; the tempo, built and taken out, goes
+   to an animation editor (#183).
+
+## The desk
+
+Asked 2026-12-30, from the maintainer's answers. Until now the preview drew
+**one shape** at a time, picked from a list. The studio must show **the real
+desk instead**: every device Moodlight can light, side by side, each drawn as
+close to the hardware as possible — a keyboard and a mouse on a mat, the
+Twinkly lights above, a WiZ bulb on each side when they are on, the
+Alienware when it is lit. Razer's Chroma Studio does the same with its
+devices; requirements STU-10 to STU-15.
+
+### Shown by group
+
+Asked 2026-12-31 (STU-26). A composition is given to a **group**, so the
+desk shows groups rather than every device found. A bar of the groups sits
+centred over the desk, one button each (`syn-toggle-group`, any number on);
+turning one off hides its devices, turning it on shows them again.
+
+- The bar is labelled **Groups**, inside its own capsule: as clear as a
+  label above it, and no taller.
+- **A device in no group is not shown**: nothing could take what is
+  composed on it. With no group at all, the desk says to make one on the
+  dashboard.
+- **Kept as the groups turned off**, in `DeskStore`, so a group made later
+  shows at once. A way of looking, like the zoom: not saved, not undone.
+- **Everything follows what is shown**: the picks and the layers panel's
+  counts. A pick in "replace" clears only the
+  devices shown; a selection on a hidden device is kept, and applies again
+  when it is shown — or when the composition reaches a group that has it.
+- **Give to** is gone from the bar over the page: the groups turned on are
+  the ones the composition is for, and they **follow** it (STU-29), as a
+  group can follow the desktop's picture.
+
+### Following a composition
+
+Asked 2026-12-31 (STU-29), replacing the copy given to a group; saved as
+it is edited, with no save button, the same day.
+
+- **Saved as it is edited.** There is no save button: every edit is saved
+  after a 500 ms pause (a slider dragged is saved once), and the last one
+  on leaving. A new composition is named "Effect N" and renamed where it is
+  shown. Undo is how an edit is taken back.
+- **Kept by id.** A composition has an id that survives a rename —
+  renaming by name would fork it at every letter typed. One saved before
+  there were ids is given one when the library is read.
+- **The groups on are its followers**, by id (`follows`, in
+  `groups.json`). The bar over the desk is not a way of looking but what
+  the groups do: a group is on when it follows the composition open. Turning
+  one on makes it follow — the composition is saved first if it was not —
+  and turning it off ends that, leaving it lit as it was. A group the show
+  feeds, or following another composition, is off, and its tooltip says
+  what it follows. Choosing a composition in the library, or making a new
+  one, takes the groups on along to it. Opening the studio changes nothing
+  on the hardware. Each save reaches every follower; removing it leaves its
+  followers the last version, following nothing. The draft's separate,
+  unsaved preview is gone: the saved composition is the draft.
+  _Until 2026-12-31 the bar was a local way of looking, and a group the
+  show took over still showed on, as if it followed the studio._
+- **Resumed where it was left** (STU-32): the composition last edited or
+  chosen is the one open when the studio is entered again, and the one the
+  library shows chosen. Kept by the window, as the hidden devices are.
+- **Ended like the show's.** Colours chosen on a card, a copy, or the show
+  end the following — joining the show ends it even before the show has a
+  picture to give; following a composition ends the show's. A group follows
+  one thing. The card says
+  "Follows «Night desk» from the studio" — the name looked up by id in
+  the library — and opening the studio from it opens that composition.
+
+### Hidden devices, and the menu on a device
+
+Asked 2026-12-31 (STU-27, STU-28). Which groups are turned on is which
+groups are composed for; **hiding** is something else, a way of looking at
+the workspace — even inside one group.
+
+- **A ghost, not a gap.** A hidden device stays drawn, faint and with a
+  dashed body, still lit by the composition: it is still lit on the desk
+  too. It cannot be picked or moved, and **Whole desk** frames only what is
+  not hidden.
+- **The Devices tab**, beside Layers at the top of the column
+  (`syn-tab-bar`): the groups turned on, their devices, an eye on each line
+  and on each group.
+- **The menu on a device**, as a CAD program offers on an object: a right
+  click, or the Menu key or Shift+F10 on the device that has focus (the
+  CDK's context menu). Hide or show, show only this one, show all,
+  turn 15°, restore its initial position — and **Select** and **Remove
+  from selection**, each opening the device's own groups. Select always
+  adds: a layer is built device by device, and a pick that replaced the
+  rest would undo the last one (Select all and Select none start again).
+  The groups: every element, then rows and the numpad on a keyboard, even and
+  odd LEDs on a string, the sides on a mouse. What a device does not have is
+  not offered.
+- **The menu on the empty desk**: select all and select none — on the
+  devices shown, as everything the desk does (Ctrl+A, Ctrl+Shift+A, as an
+  image editor) — show all, the whole desk.
+- **Kept by the window**, in `localStorage` (`desk-hidden.ts`), not in
+  `desk.json`: the backend never reads it. Not an edit, so never undone.
+
+### The desk model
+
+```
+Desk                   saved in desk.json, through the backend (validated)
+└─ placements[]        one per device: id · x · y (mm) · rotation
+Device drawing         per model, in the device's own millimetres
+├─ outline             SVG path: the body, as close to the model as known
+└─ leds[]              row · column · x · y · w · h · shape (key, dot, segment)
+```
+
+- **Millimetres**, so a keyboard, a mouse and a light string keep their real
+  proportions.
+- **Placed automatically, then movable.** A device with no saved place gets
+  one by kind: keyboard in the middle, mouse on the mat to its right, light
+  strings above, bulbs on the sides, a computer behind. It can then be
+  dragged, or moved and turned with the keyboard alone, and the arrangement
+  is saved — so the desk can be made to match the real one.
+- **What is shown**: the devices Moodlight can light right now. A WiZ bulb
+  appears when it is on, the Alienware when Moodlight lights it.
+- **Drawings**: a keyboard from its key layout (`keyboard-layout.ts`), a
+  Twinkly from the layout the Twinkly app mapped (`/xled/v1/led/layout/full`)
+  when there is one, else a line; the other kinds from a drawing per model,
+  with a fallback per kind.
+
+### Effects across the desk
+
+The effects are drawn **in desk coordinates**, not per device: a wave enters
+on the left of the desk and crosses the keyboard, then the mouse, then the
+mat, as one picture, and a ripple from a key spreads to the devices around
+it. Each LED takes the colour of the point of the desk it stands on — which
+is why the arrangement matters, and why it can be made to match reality.
+
+- The engine samples an effect at a **position** (`u, v` in the desk's
+  bounds) rather than at a grid cell. Rust and its TypeScript twin change
+  together, tested on the same cases (STU-9).
+- The desk's LED positions reach the engine with the saved arrangement, so
+  the effects run the same with the window closed.
+- **The device-by-device mapping stays** for groups and compositions made
+  before: a composition says which space it is drawn in, `device` (today) or
+  `desk`.
+
+### Selecting on the desk
+
+- **Tools**: a click, a rectangle, an ellipse and a lasso, plus whole device,
+  whole row, all and none. Shift adds to the selection, Alt takes away.
+- **Kept per device, the shape as a fallback** (STU-3, changed on
+  2026-12-31): two Twinklys on the left and on the right of the room, or
+  two WiZ bulbs, take different effects, so a pick on the desk is kept
+  under the device it touched (`selection.devices`, by participant id). The
+  engine looks a device up first, then its shape (`6x22`), then the
+  layer's switch. Per shape was the rule until then (chosen on 2026-12-30)
+  and stays what carries a selection to another device of that shape;
+  compositions saved that way read unchanged.
+- Without a pointer: a cursor moves over the LEDs with the arrow keys, Space
+  toggles — to come. The cell grid of _Where it lands_ went with the panels
+  on 2026-12-31.
+- **Built on 2026-12-31**: Select (S) takes the LED under the pointer, or the
+  whole device when it lands on the body, or clears on the empty desk;
+  Rectangle (M), Ellipse (E) and Lasso (L) take the LEDs whose centre they
+  cover — a mat's ring by its edges. A pick on the desk changes several
+  devices at once and is one step to undo. What the layer covers is outlined,
+  the rest dimmed, while a selection tool is in hand.
+- **What a selection is, saved**: each device (by participant id), and each
+  shape as the fallback, keeps a cover — all, none, or a mask of its cells,
+  row by row — in the layer (`compositions.json`). That is all the engine
+  needs, and it keeps the Rust side free of any catalogue.
+
+### Elements: an id for everything that lights
+
+Asked on 2026-12-31, to pick "LEDs 1 and 3 of the Twinkly, the keyboard's
+numpad, the right side of the mouse and the Alienware's numpad" in one
+layer, and to give each key a colour of its own.
+
+- **An element** is anything that takes a colour of its own: a key, a LED of
+  a string, a zone of a mouse or of an Alienware, a bulb. Its id is
+  `<device>/<element>` — `<serial>/Numpad7`, `twinkly-…/led-3`,
+  `<serial>/right-side-2`, `wiz-…/bulb`.
+- **Named for what it is, not where it sits.** Each drawing in
+  `desk-drawing.ts` names its LEDs: a keyboard's keys by their
+  `KeyboardEvent.code`, a string's LEDs counted from one, a mouse's wheel,
+  logo and sides, an Alienware's zones by their own names. The same name on
+  another model is the same key, which is what an import will match on
+  (STU-24).
+- **Groups** pick by name, from each device's menu: `numpad` (on the keyboard and on the
+  Alienware), `row-1`…`row-6`, `letters`, `digits`, `arrows`,
+  `function-keys`, `wasd`; `even` and `odd` on a string; `left-side` and
+  `right-side` on a mouse; `thumb` on a keypad.
+- `desk-elements.ts` builds the catalogue from the desk: every element once
+  (a headset's two cups light one cell), none for a zone the engine only
+  averages. An element stands for one cell of its device, so the selection
+  keeps cells and the names are worked out from the drawing.
+- **What builds on it**, in an order to choose: picking by group from the
+  interface, the layers panel (STU-19), a Paint colour source — a colour
+  per element (STU-21), copying a style onto another selection (STU-23), export and import
+  (STU-24), named selections (STU-25).
+- **A layer, seen from inside**: a selection of elements, then its effect
+  over it — a colour (plain, palette, rainbow, or painted element by
+  element), a motion over the whole selection or part of it, an optional
+  reaction. A palette is spread along the selection, so the same palette
+  shades two LEDs of a Twinkly and a row of keys alike.
+
+### One renderer, room for a second
+
+The desk is drawn in **SVG**: every LED is an element, reachable without a
+pointer, testable in a story's play, themed by CSS. A desk holds a few
+hundred LEDs, a few thousand with a large light string, which SVG handles.
+
+**PixiJS** (WebGL) was considered as a second renderer, switched from the
+studio, and kept in reserve (2026-12-30): it comes in only if SVG proves too
+slow — a Twinkly of several thousand LEDs animated at full rate. To keep that
+door open at no cost, the renderer only **draws a scene** — the placements,
+the drawings, each LED's colour for the frame, the selection and the view
+(pan and zoom) — and turns a pointer into a desk position. Tools, hit tests
+and the view live outside it, in desk coordinates, so a second renderer
+would select the same way without anything being written twice.
+
+### Building it — in steps
+
+1. **The desk, shown** (STU-10, STU-11, STU-16) — done 2026-12-30: the drawings, the automatic
+   placement, `desk.json` and its commands, the mock; the studio shows the
+   desk in SVG, devices dragged and moved with the keys, pan and zoom.
+2. **Selecting on the desk** (STU-12, STU-17) — built 2026-12-31: the
+   tools, stored per shape, and undo and redo for every edit; the keyboard
+   cursor over the desk's LEDs is still to come.
+3. **Effects across the desk** (STU-13): the engine samples positions, Rust
+   and TypeScript, the composition's space.
+4. **PixiJS** (STU-14), only if SVG proves too slow: the second renderer and
+   the switch.
+5. **Drawings closer to the hardware** (STU-15): per model, the Twinkly
+   layout.
 
 ## Open, to decide on the way
 

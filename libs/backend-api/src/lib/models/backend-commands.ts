@@ -5,6 +5,7 @@ import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
 import type { Composition } from './composition';
+import type { Placement } from './desk';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
 import type { WireWizBulb } from './wiz';
@@ -385,10 +386,21 @@ export type BackendCommands = {
 		returnType: null;
 	};
 
+	/**
+	 * Makes groups follow the library's composition of this id, as a group
+	 * can follow the show: drawn at once, and again each time it is saved.
+	 * Ends their following the show. Refused for an id not in the library.
+	 */
+	follow_composition: {
+		args: { ids: GroupId[]; composition: string };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
 	// ── the studio ────────────────────────────────────────────────────────────
 	//
-	// Compositions kept by name in `compositions.json`. Nothing here is
-	// referenced by a group: giving one is a copy.
+	// Compositions kept by id in `compositions.json`. A group follows one by
+	// its id (`follow_composition`).
 
 	compositions: {
 		args: Record<string, never>;
@@ -396,7 +408,10 @@ export type BackendCommands = {
 		returnType: Composition[];
 	};
 
-	/** Replaces one of the same name; refused without a name. */
+	/**
+	 * Replaces the one kept under its id — renamed or not — or adds it;
+	 * refused without a name. The studio calls it as the work is edited.
+	 */
 	save_composition: {
 		args: { composition: Composition };
 		options: Record<string, never>;
@@ -404,7 +419,45 @@ export type BackendCommands = {
 	};
 
 	remove_composition: {
-		args: { name: string };
+		args: { id: string };
+		options: Record<string, never>;
+		returnType: null;
+	};
+
+	/**
+	 * Writes compositions to a file the user picks (`<suggested>.json`), and
+	 * says where; `null` when the dialog was dismissed.
+	 */
+	export_compositions: {
+		args: { compositions: Composition[]; suggested: string };
+		options: Record<string, never>;
+		returnType: string | null;
+	};
+
+	/**
+	 * The compositions of a file the user picks — not yet in the library;
+	 * `null` when the dialog was dismissed. Refused for a file that is not
+	 * one of Moodlight's effects.
+	 */
+	import_compositions: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Composition[] | null;
+	};
+
+	/**
+	 * Where each device stands on the studio's desk, from `desk.json`. A device
+	 * missing from it has not been moved: the interface places it by kind.
+	 */
+	desk: {
+		args: Record<string, never>;
+		options: Record<string, never>;
+		returnType: Placement[];
+	};
+
+	/** Replaces the arrangement; refused for a device placed twice. */
+	set_desk: {
+		args: { placements: Placement[] };
 		options: Record<string, never>;
 		returnType: null;
 	};

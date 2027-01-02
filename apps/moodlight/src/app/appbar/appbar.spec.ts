@@ -28,11 +28,10 @@ describe('AppBar', () => {
 	it('lists every fixed place', async () => {
 		await setup();
 
-		// Two places and the settings gear: the effect studio is hidden until
-		// it is mature (#150).
-		expect(screen.getAllByRole('button')).toHaveLength(3);
+		// Three places and the settings gear.
+		expect(screen.getAllByRole('button')).toHaveLength(4);
 		expect(entry('Moodlight')).toBeVisible();
-		expect(screen.queryByRole('button', { name: 'Effect studio' })).toBeNull();
+		expect(entry('Effect studio')).toBeVisible();
 		expect(entry('Background manager')).toBeVisible();
 	});
 

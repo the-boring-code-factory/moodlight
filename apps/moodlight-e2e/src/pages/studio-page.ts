@@ -1,18 +1,21 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * Page object for `/studio` — the ambience-panel bench with no group and no
- * device behind it (see `studio-page.ts`'s own doc comment: "colour only,"
- * "a bench, not the studio"). Useful here precisely because it lets the three
- * ambience channels be exercised without creating a group first — which is
- * exactly what `po`'s journeys.md §4 asks to be verified independently of
- * one.
+ * Page object for `/studio` — the effect studio, on the browser+mock path.
+ * Useful here because it lets the three ambience channels be exercised
+ * without a group being set up first — which is exactly what `po`'s
+ * journeys.md §4 asks to be verified independently of one.
+ *
+ * The studio lights only the groups turned on over its desk, and none is at
+ * first: `goto` turns the mock's "All devices" on, so the desk has LEDs to
+ * read the composition from.
  */
 export class StudioPage {
 	constructor(private readonly page: Page) {}
 
 	async goto(): Promise<void> {
 		await this.page.goto('/studio');
+		await this.page.getByRole('checkbox', { name: /^All devices/ }).click();
 	}
 
 	get panel(): Locator {
@@ -20,22 +23,23 @@ export class StudioPage {
 	}
 
 	get preview(): Locator {
-		return this.page.getByRole('img', { name: 'The composition being built' });
+		return this.page.locator('desk-view');
 	}
 
-	private firstCell(): Locator {
-		return this.preview.locator('.ambience-preview__cell').first();
+	private firstLed(): Locator {
+		// Not a mat's ring: it is lit by its stroke, and has no fill.
+		return this.preview
+			.locator('.desk-view__led:not(.desk-view__led--ring)')
+			.first();
 	}
 
 	/**
-	 * The rendered colour of the first cell, as the browser normalises it
-	 * (`rgb(r, g, b)`) — read from the live style rather than parsed out of an
-	 * attribute, so it reflects whatever Angular actually painted.
+	 * The rendered colour of the desk's first filled LED, as the browser normalises
+	 * it (`rgb(r, g, b)`) — read from the live style rather than parsed out of
+	 * an attribute, so it reflects whatever Angular actually painted.
 	 */
 	previewColour(): Promise<string> {
-		return this.firstCell().evaluate(
-			(el) => getComputedStyle(el).backgroundColor,
-		);
+		return this.firstLed().evaluate((el) => getComputedStyle(el).fill);
 	}
 
 	colourSourceSelect(): Locator {

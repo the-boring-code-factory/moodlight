@@ -1,13 +1,15 @@
-//! The studio's library: compositions kept by name, between two runs.
+//! The studio's library: compositions kept by id, between two runs.
 //!
 //! `$XDG_CONFIG_HOME/moodlight/compositions.json`, beside the groups and the
 //! slideshow and, like them, **its own file**: a change to one shape must not
 //! cost the user another. The same discipline — atomic rename, a version that
 //! refuses a file from the future, absent kept apart from unreadable.
 //!
-//! A composition is **given to a group as a copy** (`set_group_composition`):
-//! nothing here is referenced by a group, so removing or editing one never
-//! reaches a group that took it.
+//! A group **follows** a composition by its id (`follow_composition`): saving
+//! it again reaches the group, removing it leaves the group with what it
+//! last drew. The id is stable across renames, which matters since the
+//! studio saves as the user types — a name would fork the composition at
+//! every letter.
 
 use std::path::{Path, PathBuf};
 
@@ -22,11 +24,48 @@ pub const VERSION: u32 = 1;
 struct Saved {
     version: u32,
     compositions: Vec<Composition>,
+    /// The built-in effects already offered, by id — so one the user removed
+    /// does not come back at the next start. Absent in a library saved before
+    /// there were built-ins: every one is then offered once.
+    #[serde(default)]
+    offered: Vec<String>,
+}
+
+/// The effects shipped with the application — the website's, in the format
+/// an export writes. One file for both sides: the browser's mock reads it too.
+const BUILT_IN: &str = include_str!("../../../../libs/backend-api/src/lib/effects/built-in.json");
+
+/// The effects shipped with the application.
+pub fn built_in() -> Vec<Composition> {
+    // Read in a test: a broken file fails the build's tests, not a start.
+    import_text(BUILT_IN).unwrap_or_default()
+}
+
+/// Adds every built-in effect not offered yet, at the end. Says whether the
+/// library changed, so it is written once.
+fn offer(
+    compositions: &mut Vec<Composition>,
+    offered: &mut Vec<String>,
+    built_in: Vec<Composition>,
+) -> bool {
+    let mut changed = false;
+    for effect in built_in {
+        if offered.contains(&effect.id) {
+            continue;
+        }
+        offered.push(effect.id.clone());
+        if !compositions.iter().any(|kept| kept.id == effect.id) {
+            compositions.push(effect);
+        }
+        changed = true;
+    }
+    changed
 }
 
 pub struct Library {
     path: Option<PathBuf>,
     compositions: Mutex<Vec<Composition>>,
+    offered: Vec<String>,
 }
 
 impl Library {
@@ -34,49 +73,80 @@ impl Library {
     /// overwritten: it is left as it is until something is saved.
     pub fn load() -> Self {
         let path = default_path();
-        let compositions = match path.as_deref().map(read) {
-            Some(Ok(compositions)) => compositions,
+        let (mut compositions, mut offered, writable) = match path.as_deref().map(read) {
+            Some(Ok(saved)) => (saved.compositions, saved.offered, true),
             Some(Err(Some(why))) => {
                 eprintln!("warn: {why}");
-                Vec::new()
+                (Vec::new(), Vec::new(), false)
             }
-            Some(Err(None)) | None => Vec::new(),
+            Some(Err(None)) | None => (Vec::new(), Vec::new(), true),
         };
-        Self::with(path, compositions)
+        // Never over a file that could not be read: it is left as it is.
+        let changed = writable && offer(&mut compositions, &mut offered, built_in());
+        let mut library = Self::with(path, compositions);
+        library.offered = offered;
+        if changed {
+            let kept = library.compositions.get_mut().clone();
+            if let Err(why) = library.write(&kept) {
+                eprintln!("warn: {why}");
+            }
+        }
+        library
     }
 
-    pub fn with(path: Option<PathBuf>, compositions: Vec<Composition>) -> Self {
+    /// A composition saved before there were ids gets one here, in memory:
+    /// written with the next save.
+    pub fn with(path: Option<PathBuf>, mut compositions: Vec<Composition>) -> Self {
+        for composition in &mut compositions {
+            if composition.id.is_empty() {
+                composition.id = new_id();
+            }
+        }
         Self {
             path,
             compositions: Mutex::new(compositions),
+            offered: Vec::new(),
         }
+    }
+
+    pub async fn get(&self, id: &str) -> Option<Composition> {
+        self.compositions
+            .lock()
+            .await
+            .iter()
+            .find(|kept| kept.id == id)
+            .cloned()
     }
 
     pub async fn list(&self) -> Vec<Composition> {
         self.compositions.lock().await.clone()
     }
 
-    /// Saves under its name: a composition of the same name is replaced, in
-    /// place; a new one goes at the end.
-    pub async fn save(&self, composition: Composition) -> Result<(), String> {
-        let name = composition.name.trim();
-        if name.is_empty() {
+    /// Saves under its id: the composition kept under it is replaced, in
+    /// place; a new one goes at the end. One without an id is given one.
+    /// Returns what was kept, id included.
+    pub async fn save(&self, mut composition: Composition) -> Result<Composition, String> {
+        if composition.name.trim().is_empty() {
             return Err("a composition needs a name to be saved".into());
+        }
+        if composition.id.is_empty() {
+            composition.id = new_id();
         }
         let mut compositions = self.compositions.lock().await;
         match compositions
             .iter_mut()
-            .find(|kept| kept.name == composition.name)
+            .find(|kept| kept.id == composition.id)
         {
-            Some(kept) => *kept = composition,
-            None => compositions.push(composition),
+            Some(kept) => *kept = composition.clone(),
+            None => compositions.push(composition.clone()),
         }
-        self.write(&compositions)
+        self.write(&compositions)?;
+        Ok(composition)
     }
 
-    pub async fn remove(&self, name: &str) -> Result<(), String> {
+    pub async fn remove(&self, id: &str) -> Result<(), String> {
         let mut compositions = self.compositions.lock().await;
-        compositions.retain(|kept| kept.name != name);
+        compositions.retain(|kept| kept.id != id);
         self.write(&compositions)
     }
 
@@ -84,9 +154,72 @@ impl Library {
         let Some(path) = &self.path else {
             return Ok(());
         };
-        save(path, compositions)
+        save(path, compositions, &self.offered)
             .map_err(|error| format!("could not save to {}: {error}", path.display()))
     }
+}
+
+// ── a file to carry compositions elsewhere ─────────────────────────────────
+
+/// What an exported file says it is, so a file of anything else is refused
+/// by name rather than half-read.
+pub const EXPORT_FORMAT: &str = "moodlight-effects";
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Exported {
+    format: String,
+    version: u32,
+    effects: Vec<Composition>,
+}
+
+/// The compositions as a file's text: one or the whole library.
+pub fn export_text(compositions: &[Composition]) -> Result<String, String> {
+    serde_json::to_string_pretty(&Exported {
+        format: EXPORT_FORMAT.into(),
+        version: VERSION,
+        effects: compositions.to_vec(),
+    })
+    .map_err(|error| error.to_string())
+}
+
+/// The compositions a file holds — refused whole when it is not one of ours,
+/// or from a newer version.
+pub fn import_text(text: &str) -> Result<Vec<Composition>, String> {
+    #[derive(Deserialize)]
+    struct Stamp {
+        format: Option<String>,
+        version: Option<u32>,
+    }
+    let stamp: Stamp =
+        serde_json::from_str(text).map_err(|error| format!("not a file of effects: {error}"))?;
+    if stamp.format.as_deref() != Some(EXPORT_FORMAT) {
+        return Err("not a file of Moodlight effects".into());
+    }
+    if stamp.version.unwrap_or(0) > VERSION {
+        return Err(format!(
+            "the effects are version {}, this app reads {VERSION}",
+            stamp.version.unwrap_or(0)
+        ));
+    }
+    let exported: Exported = serde_json::from_str(text)
+        .map_err(|error| format!("the effects could not be read: {error}"))?;
+    Ok(exported.effects)
+}
+
+/// Sixteen random hex digits: unique enough for one person's library, and
+/// short enough to read in `groups.json`.
+pub fn new_id() -> String {
+    let mut noise = [0u8; 8];
+    // The system's randomness failing is not a reason to refuse a save: the
+    // clock is unique enough for one library.
+    if getrandom::fill(&mut noise).is_err() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        noise = (nanos as u64).to_le_bytes();
+    }
+    noise.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// `$XDG_CONFIG_HOME/moodlight/compositions.json`, beside the groups.
@@ -100,7 +233,7 @@ fn default_path() -> Option<PathBuf> {
 
 /// `Err(None)` is no file yet — the ordinary case; `Err(Some(why))` is a file
 /// that cannot be read.
-fn read(path: &Path) -> Result<Vec<Composition>, Option<String>> {
+fn read(path: &Path) -> Result<Saved, Option<String>> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Err(None),
@@ -124,18 +257,18 @@ fn read(path: &Path) -> Result<Vec<Composition>, Option<String>> {
             stamp.version
         )));
     }
-    let saved: Saved = serde_json::from_str(&text).map_err(unreadable)?;
-    Ok(saved.compositions)
+    serde_json::from_str(&text).map_err(unreadable)
 }
 
 /// Through a temporary file, then a rename: a crash mid-write keeps the old.
-fn save(path: &Path, compositions: &[Composition]) -> std::io::Result<()> {
+fn save(path: &Path, compositions: &[Composition], offered: &[String]) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(&Saved {
         version: VERSION,
         compositions: compositions.to_vec(),
+        offered: offered.to_vec(),
     })?;
     let temporary = path.with_extension("json.tmp");
     std::fs::write(&temporary, text)?;
@@ -150,6 +283,7 @@ mod tests {
 
     fn named(name: &str, colour: Rgb) -> Composition {
         let mut composition = Composition::single(Ambience::still(colour));
+        composition.id = format!("id-{name}");
         composition.name = name.into();
         composition
     }
@@ -162,15 +296,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn saving_a_name_again_replaces_it_in_place() {
+    async fn saving_an_id_again_replaces_it_in_place_renamed_or_not() {
         let library = Library::with(None, Vec::new());
         library.save(named("A", Rgb::BLACK)).await.unwrap();
         library.save(named("B", Rgb::BLACK)).await.unwrap();
-        library.save(named("A", Rgb::new(1, 2, 3))).await.unwrap();
+        let mut renamed = named("A", Rgb::new(1, 2, 3));
+        renamed.name = "A, renamed".into();
+        library.save(renamed.clone()).await.unwrap();
 
         let list = library.list().await;
         assert_eq!(list.len(), 2);
-        assert_eq!(list[0], named("A", Rgb::new(1, 2, 3)));
+        assert_eq!(list[0], renamed);
+    }
+
+    #[tokio::test]
+    async fn a_composition_without_an_id_is_given_one() {
+        let mut old = named("Old", Rgb::BLACK);
+        old.id = String::new();
+        let library = Library::with(None, vec![old.clone()]);
+        let id = library.list().await[0].id.clone();
+        assert_eq!(id.len(), 16);
+
+        let kept = library.save(old).await.unwrap();
+        assert_eq!(kept.id.len(), 16);
+        assert_ne!(kept.id, id, "a second one, not the first overwritten");
+        assert_eq!(library.get(&id).await.unwrap().name, "Old");
     }
 
     #[tokio::test]
@@ -186,9 +336,12 @@ mod tests {
         let library = Library::with(Some(path.clone()), Vec::new());
         library.save(named("Night desk", Rgb::BLACK)).await.unwrap();
         library.save(named("Gone", Rgb::BLACK)).await.unwrap();
-        library.remove("Gone").await.unwrap();
+        library.remove("id-Gone").await.unwrap();
 
-        assert_eq!(read(&path).unwrap(), vec![named("Night desk", Rgb::BLACK)]);
+        assert_eq!(
+            read(&path).unwrap().compositions,
+            vec![named("Night desk", Rgb::BLACK)]
+        );
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -200,5 +353,41 @@ mod tests {
         let why = read(&path).unwrap_err().unwrap();
         assert!(why.contains("version 99"), "{why}");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn an_export_reads_back_and_anything_else_is_refused() {
+        let text = export_text(&[named("Night desk", Rgb::BLACK)]).unwrap();
+        assert!(text.contains("\"moodlight-effects\""));
+        assert_eq!(
+            import_text(&text).unwrap(),
+            vec![named("Night desk", Rgb::BLACK)]
+        );
+
+        let why = import_text(r#"{"version":1,"compositions":[]}"#).unwrap_err();
+        assert!(why.contains("not a file of Moodlight effects"), "{why}");
+        let why =
+            import_text(r#"{"format":"moodlight-effects","version":99,"effects":[]}"#).unwrap_err();
+        assert!(why.contains("version 99"), "{why}");
+    }
+
+    #[test]
+    fn the_built_in_effects_are_read_whole() {
+        let names: Vec<String> = built_in().into_iter().map(|effect| effect.name).collect();
+        assert_eq!(names, ["Sunset", "Lagoon", "Candle", "Blossom"]);
+    }
+
+    #[test]
+    fn a_built_in_effect_is_offered_once_and_stays_removed() {
+        let mut compositions = vec![named("Night desk", Rgb::BLACK)];
+        let mut offered = Vec::new();
+        assert!(offer(&mut compositions, &mut offered, built_in()));
+        assert_eq!(compositions.len(), 5);
+        assert_eq!(compositions[0].name, "Night desk");
+
+        // Removed by the user: the next start does not bring it back.
+        compositions.retain(|kept| kept.name != "Candle");
+        assert!(!offer(&mut compositions, &mut offered, built_in()));
+        assert_eq!(compositions.len(), 4);
     }
 }

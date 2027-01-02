@@ -1,0 +1,32 @@
+// Colour only — every dimension lives in tab-bar.scss.
+//
+// On the theme roles, like button-group: `$theme` is accepted for `ui.scss`
+// and deliberately unused.
+
+@mixin apply($theme: null) {
+  syn-tab-bar {
+    border-bottom-color: color-mix(
+      in srgb,
+      var(--syn-primary) 35%,
+      transparent
+    );
+
+    .syn-tab-bar__tab {
+      color: color-mix(in srgb, var(--syn-on-surface) 65%, transparent);
+
+      &:hover {
+        color: var(--syn-on-surface);
+      }
+
+      &[aria-selected='true'] {
+        border-bottom-color: var(--syn-primary);
+        color: var(--syn-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--syn-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+}

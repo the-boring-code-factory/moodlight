@@ -23,7 +23,8 @@ import { composeMatrix, type Press, type Tick } from './compose';
  * Compositions: layers of effects, each over the LEDs it was given.
  *
  * The mirror of `razer::engine::composition`. An **effect** is an ambience; a
- * **layer** stacks effects over a selection kept per device shape; a
+ * **layer** stacks effects over a selection kept per device, per device
+ * shape as a fallback; a
  * **composition** stacks layers, bottom to top. A group's plain ambience is a
  * composition of one layer and one effect covering everything — `single()`.
  *
@@ -37,7 +38,7 @@ const Unit = pipe(number(), minValue(0), maxValue(1));
 export const Blend = picklist(['over', 'lighter', 'add', 'multiply']);
 export type Blend = InferOutput<typeof Blend>;
 
-/** What a layer covers on one shape of device. Cells are `[row, column]`. */
+/** What a layer covers on one device, or one shape. Cells are `[row, column]`. */
 export const Cover = variant('kind', [
 	object({ kind: literal('all') }),
 	object({ kind: literal('none') }),
@@ -48,10 +49,21 @@ export const Cover = variant('kind', [
 ]);
 export type Cover = InferOutput<typeof Cover>;
 
-/** Which LEDs a layer lands on, per device shape (`"6x22"`). */
+/**
+ * Which LEDs a layer lands on. Looked up in order: the device itself, by its
+ * participant id (`twinkly-…`, a Razer serial), so two Twinklys of the same
+ * size take different effects; then its shape (`"6x22"`), which is what
+ * carries a selection to another device of that shape; then `otherwise`.
+ *
+ * Each LED is one **element** with an id of its own — `<device>/<name>`,
+ * `twinkly-…/led-3`, `<serial>/Numpad7` — named by the desk's catalogue
+ * (`desk-elements.ts`). The selection keeps the cells those names stand
+ * for, which is all the engine needs to paint them.
+ */
 export const Selection = object({
+	devices: optional(record(string(), Cover), {}),
 	shapes: optional(record(string(), Cover), {}),
-	/** For a shape not listed: the whole device, or nothing of it. */
+	/** For a device and a shape not listed: the whole device, or nothing of it. */
 	otherwise: boolean(),
 });
 export type Selection = InferOutput<typeof Selection>;
@@ -78,6 +90,13 @@ export const Layer = object({
 export type Layer = InferOutput<typeof Layer>;
 
 export const Composition = object({
+	/**
+	 * What the library keeps it under and a group follows it by — stable
+	 * across renames, which the studio saves as they are typed. Empty in a
+	 * group's own copy, and in one saved before there were ids (the library
+	 * gives it one on reading).
+	 */
+	id: optional(string(), ''),
 	name: string(),
 	layers: array(Layer),
 	/** Beats per minute, when the effects keep time together. */
@@ -86,7 +105,11 @@ export const Composition = object({
 export type Composition = InferOutput<typeof Composition>;
 
 /** Every LED of every device. */
-export const everything = (): Selection => ({ shapes: {}, otherwise: true });
+export const everything = (): Selection => ({
+	devices: {},
+	shapes: {},
+	otherwise: true,
+});
 
 /** The key a shape is stored under. */
 export const shapeOf = (rows: number, columns: number): string =>
@@ -100,6 +123,7 @@ export const effectOf = (ambience: Ambience): Effect => ({
 
 /** A plain ambience as a composition: one layer, one effect, everywhere. */
 export const single = (ambience: Ambience, name = ''): Composition => ({
+	id: '',
 	name,
 	layers: [
 		{
@@ -120,17 +144,33 @@ export const leadOf = (composition: Composition): Ambience | undefined =>
 		.filter((layer) => layer.visible)
 		.flatMap((l) => l.effects)[0]?.ambience;
 
+/** A mask as the cover it stands for: everything, nothing, or its cells. */
+export function coverOf(mask: readonly boolean[], columns: number): Cover {
+	if (mask.length > 0 && mask.every(Boolean)) return { kind: 'all' };
+	if (!mask.some(Boolean)) return { kind: 'none' };
+	return {
+		kind: 'cells',
+		cells: mask.flatMap((on, i) =>
+			on ? [[Math.floor(i / columns), i % columns] as [number, number]] : [],
+		),
+	};
+}
+
 /**
- * What a selection covers on a device of this shape, row by row. `null` when
- * it covers nothing.
+ * What a selection covers on a device of this shape, row by row — the
+ * device's own entry first, then its shape's. `null` when it covers nothing.
+ * The twin of `Selection::mask_for`.
  */
 export function maskOf(
 	selection: Selection,
 	rows: number,
 	columns: number,
+	device?: string,
 ): boolean[] | null {
 	const count = rows * columns;
-	const cover = selection.shapes?.[shapeOf(rows, columns)];
+	const cover =
+		(device === undefined ? undefined : selection.devices?.[device]) ??
+		selection.shapes?.[shapeOf(rows, columns)];
 	let mask: boolean[];
 	if (!cover) {
 		if (!selection.otherwise) return null;
@@ -193,7 +233,8 @@ const BLACK = '#000000';
 /**
  * The composition over a grid, as `#rrggbb` per pixel, row by row: layers
  * bottom to top, each blended over what is beneath within its selection, at
- * its opacity. The twin of `Composition::compose_with`.
+ * its opacity. `device`, the participant drawn, picks its own selections.
+ * The twin of `Composition::compose_for`.
  */
 export function composeLayers(
 	composition: Composition,
@@ -201,6 +242,7 @@ export function composeLayers(
 	columns: number,
 	tick: Tick,
 	presses: readonly Press[] = [],
+	device?: string,
 ): string[][] {
 	// The common case — a plain ambience — drawn without blending a pixel:
 	// every group card runs this sixty times a second.
@@ -212,7 +254,7 @@ export function composeLayers(
 		only.opacity >= 1 &&
 		only.effects.length === 1 &&
 		only.effects[0]?.blend !== 'multiply' &&
-		maskOf(only.selection, rows, columns)?.every(Boolean)
+		maskOf(only.selection, rows, columns, device)?.every(Boolean)
 	) {
 		const [effect] = only.effects;
 		if (
@@ -230,7 +272,7 @@ export function composeLayers(
 		if (!layer.visible || layer.effects.length === 0 || layer.opacity <= 0) {
 			continue;
 		}
-		const mask = maskOf(layer.selection, rows, columns);
+		const mask = maskOf(layer.selection, rows, columns, device);
 		if (!mask) continue;
 
 		let drawn: string[][] = Array.from({ length: rows }, () =>

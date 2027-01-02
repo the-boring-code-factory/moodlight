@@ -1,0 +1,14 @@
+// Structure only: the icon is stroked in currentColor, the text's colour.
+
+:host {
+  display: inline-flex;
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  vertical-align: -0.25em;
+}
+
+svg {
+  inline-size: 100%;
+  block-size: 100%;
+}

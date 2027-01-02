@@ -1,0 +1,118 @@
+<stack-list
+  noun="layer"
+  [items]="items()"
+  [selected]="index()"
+  (choose)="choose($event)"
+  (add)="add()"
+  (remove)="remove($event)"
+  (move)="move($event)"
+  (visibility)="toggle($event)"
+  [renamable]="true"
+  (rename)="rename($event)"
+  [menu]="layerMenu"
+>
+  <!-- How the layer lands, unfolded on a click: compact, one line each. -->
+  <ng-template stackDetail let-index>
+    @if (layers()[index]; as layer) {
+      <div
+        class="layers-panel__lands"
+        role="group"
+        [attr.aria-label]="'How ' + layer.name + ' lands'"
+      >
+        <syn-select
+          class="layers-panel__blend"
+          ariaLabel="How the layer lands on what is beneath"
+          [options]="blends"
+          [value]="layer.blend"
+          (valueChange)="blend(index, $event)"
+        >
+          Blend
+        </syn-select>
+        <div class="layers-panel__opacity">
+          <span class="layers-panel__opacity-text"
+            >Opacity {{ (layer.opacity * 100).toFixed(0) }}%</span
+          >
+          <syn-slider
+            compact
+            [min]="0"
+            [max]="100"
+            [step]="1"
+            ariaLabel="Layer opacity"
+            [value]="layer.opacity * 100"
+            (valueChange)="opacity(index, $event)"
+          ></syn-slider>
+        </div>
+      </div>
+    }
+  </ng-template>
+</stack-list>
+
+<!-- The menu on a layer: what is done to the layer as a whole. -->
+<ng-template #layerMenu let-index>
+  @if (layers()[index]; as layer) {
+    <div class="syn-menu" cdkMenu [attr.aria-label]="layer.name">
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="startRename(index)"
+      >
+        Rename <kbd class="syn-menu-key">F2</kbd>
+      </button>
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="duplicate(index)"
+      >
+        Duplicate <kbd class="syn-menu-key">Ctrl+J</kbd>
+      </button>
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="toggle(index)"
+      >
+        {{ layer.visible ? 'Hide' : 'Show' }}
+      </button>
+      <hr class="syn-menu-rule" role="separator" />
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="index === layers().length - 1"
+        (cdkMenuItemTriggered)="move({ from: index, to: index + 1 })"
+      >
+        Move up
+      </button>
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="index === 0"
+        (cdkMenuItemTriggered)="move({ from: index, to: index - 1 })"
+      >
+        Move down
+      </button>
+      <hr class="syn-menu-rule" role="separator" />
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="items()[index]?.count === 0"
+        (cdkMenuItemTriggered)="clear(index)"
+      >
+        Clear selection
+      </button>
+      <button
+        type="button"
+        class="syn-menu-item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="layers().length === 1"
+        (cdkMenuItemTriggered)="remove(index)"
+      >
+        Remove
+      </button>
+    </div>
+  }
+</ng-template>

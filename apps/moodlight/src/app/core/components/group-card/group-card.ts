@@ -32,6 +32,7 @@ import {
 import { CdkDrag, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
 import { AmbiencePanel } from '../ambience-panel/ambience-panel';
 import { AmbiencePreview } from '../ambience-preview/ambience-preview';
+import { PlaceIcon } from '../place-icon/place-icon';
 import { ParticipantCard } from '../participant-card/participant-card';
 
 /**
@@ -84,6 +85,7 @@ const ARROWS: Record<Direction, string> = {
 		CdkDropList,
 		Panel,
 		ParticipantCard,
+		PlaceIcon,
 		Select,
 		SwitchComponent,
 		TextField,
@@ -113,6 +115,12 @@ export class GroupCard {
 	 * from both ends: other colours chosen here end it.
 	 */
 	readonly followsShow = input(false);
+
+	/**
+	 * The name of the studio composition it follows — `group.follows` is its
+	 * id, and the library that names it is the page's to read.
+	 */
+	readonly followsName = input<string | undefined>(undefined);
 
 	/** Whether the interface takes its colour from this group. */
 	readonly colorsInterface = input(false);

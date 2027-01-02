@@ -1,0 +1,425 @@
+<div class="desk-view__stage">
+  <!--
+  Millimetres all the way down: the view box is the part of the desk shown,
+  each device is drawn in its own millimetres and placed by its centre.
+-->
+  <svg
+    #svg
+    class="desk-view__desk"
+    role="group"
+    aria-label="Your devices, where they stand"
+    aria-describedby="desk-view-hint"
+    [attr.viewBox]="viewBox()"
+    preserveAspectRatio="xMidYMid meet"
+    (pointerdown)="onDeskDown($event)"
+    (pointermove)="onDeskMove($event)"
+    (pointerup)="onDeskUp($event)"
+    (pointercancel)="onDeskUp()"
+    (wheel)="onWheel($event)"
+    [cdkContextMenuTriggerFor]="deskMenu"
+  >
+    @for (each of drawn(); track each.device.id) {
+      <g
+        class="desk-view__device"
+        [class.desk-view__device--beneath]="each.drawing.beneath"
+        [class.desk-view__device--picking]="picking()"
+        [class.desk-view__device--ghost]="isGhost(each)"
+        tabindex="0"
+        role="group"
+        [attr.aria-roledescription]="
+          isGhost(each) ? 'hidden device' : 'movable device'
+        "
+        [attr.aria-label]="each.device.name"
+        [cdkContextMenuTriggerFor]="deviceMenu"
+        [cdkContextMenuTriggerData]="{ $implicit: each }"
+        [attr.data-device]="each.device.id"
+        [attr.transform]="transformOf(each)"
+        (pointerdown)="onDeviceDown($event, each)"
+        (keydown)="onDeviceKey($event, each)"
+      >
+        <path class="desk-view__body" [attr.d]="each.drawing.outline"></path>
+        @for (led of each.drawing.leds; track trackLed($index, led)) {
+          @if (led.round) {
+            <ellipse
+              class="desk-view__led"
+              [class.desk-view__led--picked]="pickedLed(each, led)"
+              [attr.cx]="led.x + led.width / 2"
+              [attr.cy]="led.y + led.height / 2"
+              [attr.rx]="led.width / 2"
+              [attr.ry]="led.height / 2"
+              [attr.fill]="colourOf(each.device.id, $index)"
+            ></ellipse>
+          } @else if (led.ring) {
+            <rect
+              class="desk-view__led desk-view__led--ring"
+              [class.desk-view__led--picked]="pickedLed(each, led)"
+              [attr.x]="led.x + 3"
+              [attr.y]="led.y + 3"
+              [attr.width]="led.width - 6"
+              [attr.height]="led.height - 6"
+              rx="10"
+              fill="none"
+              [attr.stroke]="colourOf(each.device.id, $index)"
+            ></rect>
+          } @else {
+            <rect
+              class="desk-view__led"
+              [class.desk-view__led--picked]="pickedLed(each, led)"
+              [attr.x]="led.x"
+              [attr.y]="led.y"
+              [attr.width]="led.width"
+              [attr.height]="led.height"
+              rx="2"
+              [attr.fill]="colourOf(each.device.id, $index)"
+            ></rect>
+          }
+        }
+        <text
+          class="desk-view__name"
+          [attr.x]="each.drawing.width / 2"
+          [attr.y]="each.drawing.height + 26"
+          text-anchor="middle"
+        >
+          {{ each.device.name }}
+        </text>
+      </g>
+    } @empty {
+      <text class="desk-view__empty" x="0" y="0" text-anchor="middle">
+        {{
+          allHidden()
+            ? composing()
+              ? 'No group follows this effect: turn one on to light it.'
+              : 'Turn a group on to see its devices.'
+            : groupOptions().length
+              ? 'No device to light yet.'
+              : 'No device is in a group yet: make one on the dashboard.'
+        }}
+      </text>
+    }
+    @if (marquee(); as drawing) {
+      @if (drawing.tool === 'rectangle') {
+        <rect
+          class="desk-view__marquee"
+          [attr.x]="
+            drawing.from.x < drawing.to.x ? drawing.from.x : drawing.to.x
+          "
+          [attr.y]="
+            drawing.from.y < drawing.to.y ? drawing.from.y : drawing.to.y
+          "
+          [attr.width]="
+            drawing.to.x - drawing.from.x < 0
+              ? drawing.from.x - drawing.to.x
+              : drawing.to.x - drawing.from.x
+          "
+          [attr.height]="
+            drawing.to.y - drawing.from.y < 0
+              ? drawing.from.y - drawing.to.y
+              : drawing.to.y - drawing.from.y
+          "
+          vector-effect="non-scaling-stroke"
+        ></rect>
+      } @else if (drawing.tool === 'ellipse') {
+        <ellipse
+          class="desk-view__marquee"
+          [attr.cx]="(drawing.from.x + drawing.to.x) / 2"
+          [attr.cy]="(drawing.from.y + drawing.to.y) / 2"
+          [attr.rx]="
+            (drawing.to.x - drawing.from.x < 0
+              ? drawing.from.x - drawing.to.x
+              : drawing.to.x - drawing.from.x) / 2
+          "
+          [attr.ry]="
+            (drawing.to.y - drawing.from.y < 0
+              ? drawing.from.y - drawing.to.y
+              : drawing.to.y - drawing.from.y) / 2
+          "
+          vector-effect="non-scaling-stroke"
+        ></ellipse>
+      } @else {
+        <polygon
+          class="desk-view__marquee"
+          [attr.points]="lassoPath()"
+          vector-effect="non-scaling-stroke"
+        ></polygon>
+      }
+    }
+  </svg>
+  <!--
+    The groups, over the desk's middle: a composition is given to a group, so
+    the desk shows the devices of the groups turned on here.
+  -->
+  @if (groupOptions().length) {
+    <div class="desk-view__groups">
+      <span class="desk-view__groups-label" aria-hidden="true">Groups</span>
+      <syn-toggle-group
+        ariaLabel="Groups shown on the desk"
+        [options]="groupOptions()"
+        [value]="shownGroups()"
+        (valueChange)="showGroups($event)"
+      ></syn-toggle-group>
+    </div>
+  }
+  <!--
+    A drawing program's bar, floating over the corner: the tools the page
+    gives the desk, then the view's own actions — zoom, the whole desk, the
+    arrangement reset — as a CAD program keeps them.
+  -->
+  <!--
+    The floating bar, in sections by what they act on — as a CAD program
+    groups its commands: the workspace, the devices, the lighting zones,
+    then the history.
+  -->
+  <div class="desk-view__tools-slot">
+    <div class="desk-view__section" role="group" aria-label="Workspace">
+      <syn-button-group
+        orientation="vertical"
+        appearance="tool"
+        ariaLabel="Workspace tools"
+        [options]="toolsOf('workspace')"
+        [value]="tool()"
+        (valueChange)="tool.set($any($event))"
+      ></syn-button-group>
+      @for (action of workspaceActions; track action.label) {
+        <button
+          syn-button
+          variant="ghost"
+          type="button"
+          class="desk-view__action"
+          [attr.aria-label]="action.label"
+          [attr.title]="action.label"
+          (click)="action.run()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path [attr.d]="action.icon" />
+          </svg>
+        </button>
+      }
+    </div>
+    <div class="desk-view__section" role="group" aria-label="Devices">
+      <syn-button-group
+        orientation="vertical"
+        appearance="tool"
+        ariaLabel="Device tools"
+        [options]="toolsOf('devices')"
+        [value]="tool()"
+        (valueChange)="tool.set($any($event))"
+      ></syn-button-group>
+      @for (action of deviceActions; track action.label) {
+        <button
+          syn-button
+          variant="ghost"
+          type="button"
+          class="desk-view__action"
+          [attr.aria-label]="action.label"
+          [attr.title]="action.label"
+          (click)="action.run()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path [attr.d]="action.icon" />
+          </svg>
+        </button>
+      }
+    </div>
+    <div class="desk-view__section" role="group" aria-label="Lighting zones">
+      <syn-button-group
+        orientation="vertical"
+        appearance="tool"
+        ariaLabel="Lighting zone tools"
+        [options]="toolsOf('zones')"
+        [value]="tool()"
+        (valueChange)="tool.set($any($event))"
+      ></syn-button-group>
+    </div>
+    <div class="desk-view__section" role="group" aria-label="History">
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        class="desk-view__action"
+        aria-label="Undo"
+        [disabled]="!undoLabel()"
+        [attr.title]="
+          undoLabel() ? 'Undo ' + undoLabel() + ' (Ctrl+Z)' : 'Nothing to undo'
+        "
+        (click)="undo()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path [attr.d]="'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'" />
+        </svg>
+      </button>
+      <button
+        syn-button
+        variant="ghost"
+        type="button"
+        class="desk-view__action"
+        aria-label="Redo"
+        [disabled]="!redoLabel()"
+        [attr.title]="
+          redoLabel()
+            ? 'Redo ' + redoLabel() + ' (Ctrl+Shift+Z)'
+            : 'Nothing to redo'
+        "
+        (click)="redo()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path [attr.d]="'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13'" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!--
+  The menu on a device: a right click, or the Menu key or Shift+F10 on the
+  device that has focus. What is done to the device itself, as a CAD program
+  offers on an object.
+-->
+<ng-template #deviceMenu let-each>
+  <div class="syn-menu" cdkMenu [attr.aria-label]="each.device.name">
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="toggleHidden(each)"
+    >
+      {{ isGhost(each) ? 'Show' : 'Hide' }}
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="isolate(each)"
+    >
+      Show only this one
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!anyGhost()"
+      (cdkMenuItemTriggered)="showAll()"
+    >
+      Show all
+    </button>
+    <hr class="syn-menu-rule" role="separator" />
+    @for (way of pickModes; track way.mode) {
+      <button
+        class="syn-menu-item"
+        cdkMenuItem
+        [cdkMenuItemDisabled]="isGhost(each) || !selection()"
+        [cdkMenuTriggerFor]="groupMenu"
+        [cdkMenuTriggerData]="{ $implicit: each, mode: way.mode }"
+      >
+        {{ way.label }}
+        <span class="syn-menu-key" aria-hidden="true">›</span>
+      </button>
+    }
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="isGhost(each)"
+      (cdkMenuItemTriggered)="turn(each)"
+    >
+      Turn 15°
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="resetPlace(each)"
+    >
+      Restore initial position
+    </button>
+  </div>
+</ng-template>
+
+<!--
+  A device's own groups, to pick: offered by what the device is — rows and
+  the numpad on a keyboard, even and odd LEDs on a string.
+-->
+<ng-template #groupMenu let-each let-mode="mode">
+  <div class="syn-menu" cdkMenu [attr.aria-label]="each.device.name">
+    @for (choice of groupsOn(each); track choice.group) {
+      <button
+        class="syn-menu-item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="pickOn(each, choice.group, mode)"
+      >
+        {{ choice.label }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<!--
+  The menu on the empty desk: what is done to the whole selection, and to the
+  view. A device's own menu wins over it on the device.
+-->
+<ng-template #deskMenu>
+  <div class="syn-menu" cdkMenu aria-label="The desk">
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!selection()"
+      (cdkMenuItemTriggered)="selectAll()"
+    >
+      Select all <kbd class="syn-menu-key">Ctrl+A</kbd>
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!selection()"
+      (cdkMenuItemTriggered)="selectNone()"
+    >
+      Select none <kbd class="syn-menu-key">Ctrl+Shift+A</kbd>
+    </button>
+    <hr class="syn-menu-rule" role="separator" />
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="!anyGhost()"
+      (cdkMenuItemTriggered)="showAll()"
+    >
+      Show all
+    </button>
+    <button class="syn-menu-item" cdkMenuItem (cdkMenuItemTriggered)="fit()">
+      Whole desk <kbd class="syn-menu-key">0</kbd>
+    </button>
+  </div>
+</ng-template>
+
+<!--
+  Read out with the desk rather than shown: the walkthrough (#182) is where
+  the interface presents itself.
+-->
+<p class="desk-view__hint cdk-visually-hidden" id="desk-view-hint">
+  Drag a device to move it, or the empty desk to look around; the wheel zooms, +
+  and − too, 0 shows the whole desk. With a selection tool, press an LED, a
+  device, or draw round them; Shift adds, Alt takes away. From the keyboard: Tab
+  to a device, the arrows move it (Shift for a millimetre), R turns it. The menu
+  key, or a right click, offers to hide a device, show only it, or select its
+  elements.
+</p>
+<p class="desk-view__status cdk-visually-hidden" role="status">
+  {{ status() }}
+</p>

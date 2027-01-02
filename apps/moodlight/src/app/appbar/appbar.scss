@@ -43,6 +43,10 @@
 }
 
 button[navbar] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+
   // Never squashed: a half-cut label is worse than one moved into the menu.
   flex: 0 0 auto;
 

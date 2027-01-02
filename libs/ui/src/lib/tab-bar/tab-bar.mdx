@@ -1,0 +1,47 @@
+{/* tab-bar.mdx */}
+
+import { Canvas, Controls, Meta } from '@storybook/addon-docs/blocks';
+import * as stories from './tab-bar.stories.ts';
+
+<Meta of={stories} />
+
+# Tab bar
+
+A row of tabs: which of several panels shows.
+
+```html
+<syn-tab-bar
+  [options]="tabs"
+  [(value)]="shown"
+  idPrefix="side"
+  ariaLabel="Side panels"
+/>
+
+@if (shown() === 'devices') {
+<section
+  role="tabpanel"
+  id="side-panel-devices"
+  aria-labelledby="side-tab-devices"
+>
+  …
+</section>
+}
+```
+
+<Canvas of={stories.Default} />
+
+<Controls of={stories.Default} />
+
+## The bar, not the panels
+
+The host draws the panels, so their content stays its own to lay out. It gives
+each one the id `<idPrefix>-panel-<value>` and
+`aria-labelledby="<idPrefix>-tab-<value>"`: the bar points each tab at it.
+
+## The keyboard
+
+The WAI-ARIA tabs pattern, with automatic activation:
+
+- **One tab stop**, on the tab shown.
+- **The arrows** move along the row, round its ends, and show the tab they land
+  on; **Home** and **End** go to the first and the last.

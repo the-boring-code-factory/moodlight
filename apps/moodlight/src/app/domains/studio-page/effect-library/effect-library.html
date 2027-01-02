@@ -1,0 +1,159 @@
+<!--
+  The handle: always at the foot of the screen, whether the drawer is up or
+  not. It names what is open and says what last happened.
+-->
+<div class="effect-library__bar">
+  <button
+    type="button"
+    class="effect-library__handle"
+    aria-controls="effect-library-drawer"
+    [attr.aria-expanded]="opened()"
+    (click)="toggle()"
+  >
+    <place-icon place="studio" />
+    <span class="effect-library__title">Effects</span>
+    @if (current(); as current) {
+      <span class="effect-library__current">{{ current.name }}</span>
+    }
+    <span class="effect-library__chevron" aria-hidden="true">{{
+      opened() ? '▾' : '▴'
+    }}</span>
+  </button>
+  <p class="effect-library__status" role="status">
+    @if (problem()) {
+      <span class="effect-library__problem">{{ problem() }}</span>
+    } @else {
+      {{ status() }}
+    }
+  </p>
+</div>
+
+@if (opened()) {
+  <section
+    id="effect-library-drawer"
+    class="effect-library__drawer"
+    aria-label="The effect library"
+  >
+    <div class="effect-library__tools">
+      <syn-toolbar
+        ariaLabel="The library"
+        [actions]="actions()"
+        (action)="onAction($event)"
+      ></syn-toolbar>
+      <syn-text-field
+        class="effect-library__search"
+        ariaLabel="Find an effect by name"
+        placeholder="Find…"
+        [icon]="icons.search"
+        [value]="query()"
+        (valueChange)="query.set($event)"
+      ></syn-text-field>
+    </div>
+
+    <!--
+      Two presses, as a group's removal: the second one says what it costs —
+      the groups following it keep what they draw, and follow nothing.
+    -->
+    @if (confirmed(); as doomed) {
+      <div
+        class="effect-library__confirm"
+        role="group"
+        [attr.aria-label]="'Delete ' + doomed.name + '?'"
+      >
+        <p>
+          Delete {{ doomed.name }}?
+          {{ costOf(doomed.id) }}
+        </p>
+        <button syn-button variant="ghost" type="button" (click)="keep()">
+          Keep it
+        </button>
+        <button syn-button type="button" (click)="reallyRemove()">
+          Delete
+        </button>
+      </div>
+    }
+
+    @if (shown().length) {
+      <ul class="effect-library__row" aria-label="Effects">
+        @for (composition of shown(); track composition.id; let i = $index) {
+          <li class="effect-library__item">
+            @if (editing() === composition.id) {
+              <div class="effect-library__card effect-library__card--editing">
+                @if (desk().length) {
+                  <desk-thumbnail
+                    [placed]="desk()"
+                    [composition]="composition"
+                    [running]="true"
+                    [ariaLabel]="composition.name"
+                  />
+                } @else {
+                  <ambience-preview
+                    [composition]="composition"
+                    [columns]="16"
+                    [ariaLabel]="composition.name"
+                  />
+                }
+                <input
+                  #field
+                  class="effect-library__name-field"
+                  type="text"
+                  maxlength="100"
+                  [value]="composition.name"
+                  [attr.aria-label]="'Name of ' + composition.name"
+                  (keydown)="onNameKey($event, composition.id, field.value)"
+                  (blur)="endRename(composition.id, field.value, true)"
+                />
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="effect-library__card"
+                [attr.data-card-index]="i"
+                [attr.data-card-id]="composition.id"
+                [attr.aria-current]="
+                  composition.id === openId() ? 'true' : null
+                "
+                [attr.aria-describedby]="'effect-library-detail-' + i"
+                title="Double-click or F2 to rename"
+                (click)="choose.emit(composition.id)"
+                (dblclick)="startRename(composition.id)"
+                (keydown)="onCardKey($event, i, composition.id)"
+                (pointerenter)="live.set(composition.id)"
+                (pointerleave)="rest(composition.id)"
+                (focus)="live.set(composition.id)"
+                (blur)="rest(composition.id)"
+              >
+                @if (desk().length) {
+                  <desk-thumbnail
+                    aria-hidden="true"
+                    [placed]="desk()"
+                    [composition]="composition"
+                    [running]="live() === composition.id"
+                  />
+                } @else {
+                  <ambience-preview
+                    aria-hidden="true"
+                    [composition]="composition"
+                    [columns]="16"
+                  />
+                }
+                <span class="effect-library__name">{{ composition.name }}</span>
+                <span
+                  class="effect-library__detail"
+                  [id]="'effect-library-detail-' + i"
+                  >{{ describe(composition) }}</span
+                >
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (library().length) {
+      <p class="effect-library__empty">No effect is called that.</p>
+    } @else {
+      <p class="effect-library__empty">
+        The library is empty: the first edit saves what is being built here.
+      </p>
+    }
+  </section>
+}

@@ -96,14 +96,14 @@ impl Reaction {
     }
 
     /// How strongly the pixel at `row`, `column` reacts, 0..1, to every press.
-    pub fn at(&self, row: u8, column: u8, geometry: Geometry, presses: &[Press]) -> f32 {
+    pub fn at(&self, row: u8, column: u16, geometry: Geometry, presses: &[Press]) -> f32 {
         presses
             .iter()
             .map(|press| self.one(row, column, geometry, *press))
             .fold(0.0, f32::max)
     }
 
-    fn one(&self, row: u8, column: u8, geometry: Geometry, press: Press) -> f32 {
+    fn one(&self, row: u8, column: u16, geometry: Geometry, press: Press) -> f32 {
         let key = fading(press.age, self.key);
         let spread = fading(press.age, self.fade);
 
@@ -122,7 +122,7 @@ impl Reaction {
                 row: struck_row,
                 column: struck_column,
             } => {
-                if (row, column) == (struck_row, struck_column) {
+                if (row, column) == (struck_row, u16::from(struck_column)) {
                     return key.max(spread);
                 }
                 // In key units over the width, so a ring is round on a keyboard

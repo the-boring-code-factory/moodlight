@@ -168,6 +168,34 @@ export const FollowsTheShow: Story = {
 };
 
 /**
+ * Following a composition of the studio: said on the card as the show's
+ * following is, with the way back to the studio, on this group.
+ */
+export const FollowsAComposition: Story = {
+	name: 'Following a composition',
+	args: {
+		status: {
+			...desk,
+			group: {
+				...desk.group,
+				composition: single(desk.group.ambience, 'Night desk'),
+				follows: 'a1b2c3',
+			},
+		},
+		followsName: 'Night desk',
+		catalogue: CATALOGUE,
+	},
+	decorators: [applicationConfig({ providers: [provideRouter([])] })],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByText(/Follows «Night desk» from/)).toBeVisible();
+		await expect(
+			canvas.getByRole('link', { name: 'the studio' }),
+		).toHaveAttribute('href', expect.stringMatching(/\/studio\?group=/));
+	},
+};
+
+/**
  * Given a composition in the studio: the card names it and draws it, and
  * sends its editing back there. The ambience panel stays, and choosing one is
  * choosing to go back to a single ambience.
@@ -189,6 +217,7 @@ export const Composed: Story = {
 							blend: 'over',
 							opacity: 1,
 							selection: {
+								devices: {},
 								shapes: {
 									'6x24': {
 										kind: 'cells',
@@ -214,11 +243,10 @@ export const Composed: Story = {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByText('«Night desk» · 2 layers')).toBeVisible();
 		await userEvent.click(canvas.getByText('«Night desk» · 2 layers'));
-		// The studio is hidden until it is mature (#150): the card names the
-		// composition but does not lead there.
+		// Editing it goes back to the studio, on this group.
 		await expect(
-			canvas.queryByRole('link', { name: 'Open it in the studio' }),
-		).not.toBeInTheDocument();
+			canvas.getByRole('link', { name: 'Open it in the studio' }),
+		).toHaveAttribute('href', expect.stringMatching(/\/studio\?group=/));
 	},
 };
 

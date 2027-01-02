@@ -57,27 +57,35 @@ impl Blend {
     }
 }
 
-/// What a layer covers on one shape of device.
+/// What a layer covers on one device, or one shape of device.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Cover {
     All,
     None,
-    /// These cells, as `[row, column]`. A cell outside the device is ignored —
-    /// a selection made on a bigger board loses its edge, it does not fail.
+    /// These cells, as `[row, column]` — columns past 255 included: a
+    /// Twinkly string has a column per LED. A cell outside the device is
+    /// ignored — a selection made on a bigger board loses its edge, it does
+    /// not fail.
     Cells {
-        cells: Vec<[u8; 2]>,
+        cells: Vec<[u16; 2]>,
     },
 }
 
-/// Which LEDs a layer lands on, per device shape.
+/// Which LEDs a layer lands on: the device's own entry, by participant id,
+/// so two Twinklys of one size take different effects; then its shape's,
+/// which carries a selection to another device of that shape; then
+/// `otherwise`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Selection {
+    /// Keyed by participant — `twinkly-…`, a Razer serial.
+    #[serde(default)]
+    pub devices: BTreeMap<String, Cover>,
     /// Keyed by `Selection::shape` — `"6x22"`, `"1x14"`.
     #[serde(default)]
     pub shapes: BTreeMap<String, Cover>,
-    /// For a shape not listed: the whole device, or nothing of it.
+    /// For a device and a shape not listed: the whole device, or nothing of it.
     pub otherwise: bool,
 }
 
@@ -85,6 +93,7 @@ impl Selection {
     /// Every LED of every device.
     pub fn everything() -> Self {
         Self {
+            devices: BTreeMap::new(),
             shapes: BTreeMap::new(),
             otherwise: true,
         }
@@ -98,15 +107,22 @@ impl Selection {
     /// What it covers on a device of this shape, cell by cell, row by row.
     /// `None` when it covers nothing, so a layer can be skipped whole.
     pub fn mask(&self, geometry: Geometry) -> Option<Vec<bool>> {
+        self.mask_for(geometry, None)
+    }
+
+    /// The same, for one device: its own entry first, then its shape's.
+    pub fn mask_for(&self, geometry: Geometry, device: Option<&str>) -> Option<Vec<bool>> {
         let count = geometry.led_count();
-        let cover = self.shapes.get(&Self::shape(geometry));
+        let cover = device
+            .and_then(|device| self.devices.get(device))
+            .or_else(|| self.shapes.get(&Self::shape(geometry)));
         let mask = match cover {
             Some(Cover::All) => vec![true; count],
             Some(Cover::None) => return None,
             Some(Cover::Cells { cells }) => {
                 let mut mask = vec![false; count];
                 for [row, column] in cells {
-                    if *row < geometry.rows && *column < geometry.columns {
+                    if *row < u16::from(geometry.rows) && *column < geometry.columns {
                         mask[usize::from(*row) * usize::from(geometry.columns)
                             + usize::from(*column)] = true;
                     }
@@ -152,6 +168,12 @@ pub struct Layer {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Composition {
+    /// What the library keeps it under and a group follows it by: stable
+    /// across renames, which the studio saves as they are typed. Empty in a
+    /// composition saved before there were ids, and in a group's own copy;
+    /// the library gives the first one on reading it.
+    #[serde(default)]
+    pub id: String,
     pub name: String,
     pub layers: Vec<Layer>,
     /// Beats per minute, when the effects keep time together.
@@ -163,6 +185,7 @@ impl Composition {
     /// A plain ambience as a composition: one layer, one effect, everywhere.
     pub fn single(ambience: Ambience) -> Self {
         Self {
+            id: String::new(),
             name: String::new(),
             layers: vec![Layer {
                 name: "Ambience".into(),
@@ -214,12 +237,33 @@ impl Composition {
     /// The frame: layers bottom to top, each blended over what is beneath
     /// within its selection, at its opacity.
     pub fn compose_with(&self, geometry: Geometry, tick: Tick, presses: &[Press]) -> Frame {
+        self.compose_on(None, geometry, tick, presses)
+    }
+
+    /// The frame for one participant, whose own selections it takes.
+    pub fn compose_for(
+        &self,
+        device: &str,
+        geometry: Geometry,
+        tick: Tick,
+        presses: &[Press],
+    ) -> Frame {
+        self.compose_on(Some(device), geometry, tick, presses)
+    }
+
+    fn compose_on(
+        &self,
+        device: Option<&str>,
+        geometry: Geometry,
+        tick: Tick,
+        presses: &[Press],
+    ) -> Frame {
         let mut frame = Frame::black(geometry);
         for layer in self.layers.iter().filter(|layer| layer.visible) {
             if layer.effects.is_empty() || layer.opacity <= 0.0 {
                 continue;
             }
-            let Some(mask) = layer.selection.mask(geometry) else {
+            let Some(mask) = layer.selection.mask_for(geometry, device) else {
                 continue;
             };
 
@@ -250,7 +294,7 @@ impl Composition {
     }
 }
 
-fn for_each_cell(geometry: Geometry, mut each: impl FnMut(u8, u8)) {
+fn for_each_cell(geometry: Geometry, mut each: impl FnMut(u8, u16)) {
     for row in 0..geometry.rows {
         for column in 0..geometry.columns {
             each(row, column);
@@ -300,14 +344,16 @@ mod tests {
 
     fn of(layers: Vec<Layer>) -> Composition {
         Composition {
+            id: String::new(),
             name: "test".into(),
             layers,
             tempo: None,
         }
     }
 
-    fn cells(cells: &[[u8; 2]]) -> Selection {
+    fn cells(cells: &[[u16; 2]]) -> Selection {
         Selection {
+            devices: BTreeMap::new(),
             shapes: BTreeMap::from([(
                 "6x22".to_string(),
                 Cover::Cells {
@@ -348,6 +394,62 @@ mod tests {
         assert_eq!(keys_only.mask(STRIP), None);
         keys_only.otherwise = true;
         assert_eq!(keys_only.mask(STRIP), Some(vec![true; 14]));
+    }
+
+    #[test]
+    fn a_device_named_takes_its_own_entry_before_its_shape() {
+        // Two strips of one size: the left one lit whole, the right one on
+        // its first LED only, and any other strip on none of it.
+        let mut selection = Selection {
+            devices: BTreeMap::from([
+                ("twinkly-left".to_string(), Cover::All),
+                (
+                    "twinkly-right".to_string(),
+                    Cover::Cells {
+                        cells: vec![[0, 0]],
+                    },
+                ),
+            ]),
+            shapes: BTreeMap::from([("1x14".to_string(), Cover::None)]),
+            otherwise: true,
+        };
+        assert_eq!(
+            selection.mask_for(STRIP, Some("twinkly-left")),
+            Some(vec![true; 14])
+        );
+        let right = selection.mask_for(STRIP, Some("twinkly-right")).unwrap();
+        assert_eq!(right.iter().filter(|cell| **cell).count(), 1);
+        assert!(right[0]);
+        assert_eq!(selection.mask_for(STRIP, Some("twinkly-other")), None);
+        assert_eq!(selection.mask(STRIP), None);
+
+        // A device given nothing stays dark, whatever its shape would take.
+        selection.shapes.clear();
+        selection
+            .devices
+            .insert("twinkly-left".to_string(), Cover::None);
+        assert_eq!(selection.mask_for(STRIP, Some("twinkly-left")), None);
+        assert_eq!(
+            selection.mask_for(STRIP, Some("twinkly-other")),
+            Some(vec![true; 14])
+        );
+    }
+
+    #[test]
+    fn two_devices_of_one_shape_draw_their_own_layers() {
+        let only = |device: &str| Selection {
+            devices: BTreeMap::from([(device.to_string(), Cover::All)]),
+            shapes: BTreeMap::new(),
+            otherwise: false,
+        };
+        let composition = of(vec![
+            layer(RED, only("twinkly-left")),
+            layer(BLUE, only("twinkly-right")),
+        ]);
+        let left = composition.compose_for("twinkly-left", STRIP, Tick::at(0.0), &[]);
+        let right = composition.compose_for("twinkly-right", STRIP, Tick::at(0.0), &[]);
+        assert_eq!(left.get(0, 5), RED);
+        assert_eq!(right.get(0, 5), BLUE);
     }
 
     #[test]
@@ -417,6 +519,7 @@ mod tests {
                 "blend": "lighter",
                 "opacity": 0.8,
                 "selection": {
+                    "devices": { "twinkly-left": { "kind": "all" } },
                     "shapes": { "6x22": { "kind": "cells", "cells": [[2, 3]] }, "1x14": { "kind": "all" } },
                     "otherwise": false
                 },
@@ -435,8 +538,27 @@ mod tests {
         assert_eq!(composition.tempo, Some(96.0));
         assert_eq!(composition.layers[0].blend, Blend::Lighter);
         assert_eq!(composition.layers[0].effects[0].beats, Some(2.0));
+        assert_eq!(
+            composition.layers[0].selection.devices.get("twinkly-left"),
+            Some(&Cover::All)
+        );
         let again: Composition =
             serde_json::from_str(&serde_json::to_string(&composition).unwrap()).unwrap();
         assert_eq!(again, composition);
+    }
+
+    #[test]
+    fn selects_past_the_255th_led_of_a_long_string() {
+        // A Twinkly of 400 LEDs is one row of 400 columns: its even LEDs,
+        // picked on the desk, reach column 399. They used to be refused whole.
+        let selection: Selection = serde_json::from_str(
+            r#"{"devices":{"twinkly-a8bb50000001":{"kind":"cells","cells":[[0,1],[0,300],[0,399]]}},"shapes":{},"otherwise":false}"#,
+        )
+        .unwrap();
+        let mask = selection
+            .mask_for(Geometry::new(1, 400), Some("twinkly-a8bb50000001"))
+            .unwrap();
+        let lit: Vec<usize> = (0..400).filter(|&i| mask[i]).collect();
+        assert_eq!(lit, [1, 300, 399]);
     }
 }

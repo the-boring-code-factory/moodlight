@@ -3,6 +3,8 @@
 :host {
   display: block;
   margin: 1rem;
+  // Room under the work for the library's handle, fixed at the foot.
+  padding-bottom: 2.5rem;
 }
 
 h1 {
@@ -17,109 +19,30 @@ h2 {
   text-transform: uppercase;
 }
 
-.studio-page__lead {
-  margin: 0 0 1rem;
-  max-width: 48rem;
-}
-
-// One line of verbs over the work: name, save, open, start over, give.
-.studio-page__bar {
-  // A panel is a column by default; this one is a line of verbs.
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.studio-page__name {
-  min-width: 14rem;
-}
-
-.studio-page__give {
-  display: inline-flex;
-  align-items: end;
-  gap: 0.5rem;
-  margin-inline-start: auto;
-}
-
-.studio-page__status {
-  flex-basis: 100%;
-  margin: 0;
-  min-height: 1.2em;
-}
-
-// The stacks on the left, narrow; the bench — preview and settings — wide.
+// An editor: the workspace takes what is left, the panels keep a width a
+// form reads well at. The desk takes the height left above the library's
+// handle.
 .studio-page__work {
   display: grid;
-  grid-template-columns: minmax(14rem, 20rem) 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
   gap: 1rem;
   align-items: start;
 
-  @media (max-width: 52rem) {
-    grid-template-columns: 1fr;
+  @media (max-width: 64rem) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.studio-page__stacks,
-.studio-page__bench {
+// The workspace stays in sight while the panels scroll.
+.studio-page__workspace {
+  position: sticky;
+  top: 1rem;
+  --desk-height: calc(100dvh - 10rem);
+}
+
+.studio-page__panels {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-}
-
-.studio-page__shape {
-  margin-bottom: 0.75rem;
-}
-
-.studio-page__layer {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.75rem;
-  align-items: end;
-
-  h2 {
-    grid-column: 1 / -1;
-  }
-}
-
-.studio-page__field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.studio-page__effect > syn-select {
-  display: block;
-  margin-bottom: 0.75rem;
-}
-
-.studio-page__hint {
-  margin: 0;
-  font-size: 0.85em;
-}
-
-.studio-page__lands-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-
-  > span {
-    margin-inline-end: auto;
-  }
-}
-
-.studio-page__tempo,
-.studio-page__beats {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.studio-page__beats {
-  display: flex;
-  margin-bottom: 0.75rem;
 }

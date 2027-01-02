@@ -344,6 +344,12 @@ pub async fn set_slideshow(
         .copied()
         .filter(|group| !before.contains(group))
         .collect();
+    // A group follows one thing: joining the show ends its following a studio
+    // composition, even before the show has a picture to give it — else the
+    // next save in the studio would paint over the show.
+    for group in &joined {
+        state.stop_following(*group).await;
+    }
     if let (Some(image), false) = (after.playing, joined.is_empty()) {
         let path = image.display().to_string();
         let colours = tokio::task::spawn_blocking(move || crate::wallpapers::palette_of(&path))
@@ -497,21 +503,128 @@ pub async fn compositions(
     Ok(library.list().await)
 }
 
-/// Saves a composition under its name, replacing one of the same name.
+/// Saves a composition under its id, replacing the one kept under it — and
+/// gives the new version to every group following it. The studio calls it
+/// as the composition is edited: there is no save button.
 #[tauri::command]
 pub async fn save_composition(
     composition: Composition,
     library: State<'_, crate::studio::Library>,
+    state: State<'_, RazerState>,
 ) -> Result<(), String> {
-    library.save(composition).await
+    let kept = library.save(composition).await?;
+    state.refresh_followers(&kept).await;
+    Ok(())
 }
 
+/// Removes a composition from the library. The groups following it keep the
+/// last version they drew, and follow nothing.
 #[tauri::command]
 pub async fn remove_composition(
-    name: String,
+    id: String,
     library: State<'_, crate::studio::Library>,
+    state: State<'_, RazerState>,
 ) -> Result<(), String> {
-    library.remove(&name).await
+    library.remove(&id).await?;
+    state.unfollow(&id).await;
+    Ok(())
+}
+
+/// Writes compositions to a file the user picks — one, or the whole library.
+/// `None` when the dialog was dismissed: changing one's mind is no failure.
+#[tauri::command]
+pub async fn export_compositions(
+    compositions: Vec<Composition>,
+    suggested: String,
+    app: tauri::AppHandle,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let text = crate::studio::export_text(&compositions)?;
+    let Some(path) = app
+        .dialog()
+        .file()
+        .add_filter("Moodlight effects", &["json"])
+        .set_file_name(format!("{suggested}.json"))
+        .blocking_save_file()
+        .and_then(|file| file.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    std::fs::write(&path, text)
+        .map_err(|error| format!("could not write {}: {error}", path.display()))?;
+    Ok(Some(path.display().to_string()))
+}
+
+/// Reads the compositions of a file the user picks. Not added to the
+/// library here: the studio does, giving a new id to one whose id is taken.
+/// `None` when the dialog was dismissed.
+#[tauri::command]
+pub async fn import_compositions(
+    app: tauri::AppHandle,
+) -> Result<Option<Vec<Composition>>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let Some(path) = app
+        .dialog()
+        .file()
+        .add_filter("Moodlight effects", &["json"])
+        .blocking_pick_file()
+        .and_then(|file| file.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(&path)
+        .map_err(|error| format!("could not read {}: {error}", path.display()))?;
+    crate::studio::import_text(&text).map(Some)
+}
+
+/// Makes these groups follow the library's composition of this id — as a
+/// group can follow the show — drawing it at once.
+///
+/// ⚠️ It ends their following the show, as other colours do: the next
+/// picture would otherwise paint over it.
+#[tauri::command]
+pub async fn follow_composition(
+    ids: Vec<GroupId>,
+    composition: String,
+    library: State<'_, crate::studio::Library>,
+    state: State<'_, RazerState>,
+    service: State<'_, std::sync::Arc<crate::slideshow::service::Service>>,
+    app: tauri::AppHandle,
+) -> Result<(), String> {
+    let composition = library
+        .get(&composition)
+        .await
+        .ok_or_else(|| format!("no composition {composition} in the library"))?;
+    let mut released = false;
+    for id in ids {
+        state
+            .follow_composition(id, composition.clone())
+            .await
+            .map_err(|error| error.to_string())?;
+        released |= service.release(id).await;
+    }
+    if released {
+        announce(&app, &service).await;
+    }
+    Ok(())
+}
+
+/// Where each device stands on the studio's desk. A device absent from the
+/// list has not been moved yet: the interface places it by kind.
+#[tauri::command]
+pub async fn desk(
+    desk: State<'_, crate::desk::Desk>,
+) -> Result<Vec<crate::desk::Placement>, String> {
+    Ok(desk.list().await)
+}
+
+/// Replaces the desk's arrangement, and saves it.
+#[tauri::command]
+pub async fn set_desk(
+    placements: Vec<crate::desk::Placement>,
+    desk: State<'_, crate::desk::Desk>,
+) -> Result<(), String> {
+    desk.set(placements).await
 }
 
 /// Gives a group a composition — a copy: editing the saved one later does not
