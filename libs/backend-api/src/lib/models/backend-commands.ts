@@ -5,6 +5,7 @@ import type { Machine } from './machine';
 import type { CapabilityRequest, CapabilityResponse } from './capability';
 import type { WireDeviceKind } from './device';
 import type { Composition } from './composition';
+import type { EffectsFile } from './effects-file';
 import type { Placement } from './desk';
 import type { Cadence, GroupId, GroupStatus, ParticipantId } from './group';
 import type { WireTwinklyDevice } from './twinkly';
@@ -425,24 +426,25 @@ export type BackendCommands = {
 	};
 
 	/**
-	 * Writes compositions to a file the user picks (`<suggested>.json`), and
-	 * says where; `null` when the dialog was dismissed.
+	 * Writes a file of effects the studio built (`effects-file.ts`) where the
+	 * user picks (`<suggested>.json`), and says where; `null` when the dialog
+	 * was dismissed.
 	 */
 	export_compositions: {
-		args: { compositions: Composition[]; suggested: string };
+		args: { file: EffectsFile; suggested: string };
 		options: Record<string, never>;
 		returnType: string | null;
 	};
 
 	/**
-	 * The compositions of a file the user picks — not yet in the library;
-	 * `null` when the dialog was dismissed. Refused for a file that is not
-	 * one of Moodlight's effects.
+	 * The content of a file the user picks — not yet in the library, and to
+	 * be validated as an `EffectsFile`; `null` when the dialog was dismissed.
+	 * Refused for a file that is not one of Moodlight's effects, or newer.
 	 */
 	import_compositions: {
 		args: Record<string, never>;
 		options: Record<string, never>;
-		returnType: Composition[] | null;
+		returnType: Record<string, unknown> | null;
 	};
 
 	/**

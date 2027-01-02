@@ -1,0 +1,584 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"$id": "https://moodlight-enb.pages.dev/schemas/moodlight-effects.v1.schema.json",
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string"
+		},
+		"format": {
+			"const": "moodlight-effects"
+		},
+		"version": {
+			"const": 1
+		},
+		"devices": {
+			"type": "object",
+			"propertyNames": {
+				"type": "string"
+			},
+			"additionalProperties": {
+				"$ref": "#/$defs/FileDevice"
+			}
+		},
+		"effects": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/Composition"
+			}
+		}
+	},
+	"required": ["format", "version", "devices", "effects"],
+	"title": "Moodlight effects",
+	"description": "Lighting effects exported from the Moodlight studio, with the devices their selections name.",
+	"$defs": {
+		"Ambience": {
+			"type": "object",
+			"properties": {
+				"colour": {
+					"type": "object",
+					"properties": {
+						"type": {
+							"const": "palette"
+						},
+						"colours": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"pattern": "^#(?:[\\da-fA-F]{3,4}|[\\da-fA-F]{6}|[\\da-fA-F]{8})$",
+								"minLength": 7,
+								"maxLength": 7
+							},
+							"minItems": 1
+						},
+						"turnsPerSecond": {
+							"type": "number"
+						},
+						"repeats": {
+							"type": "number"
+						},
+						"origin": {
+							"oneOf": [
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"const": "custom"
+										}
+									},
+									"required": ["kind"]
+								},
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"const": "solid"
+										}
+									},
+									"required": ["kind"]
+								},
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"const": "rainbow"
+										}
+									},
+									"required": ["kind"]
+								},
+								{
+									"type": "object",
+									"properties": {
+										"kind": {
+											"const": "wallpaper"
+										},
+										"path": {
+											"type": "string"
+										}
+									},
+									"required": ["kind", "path"]
+								}
+							],
+							"default": {
+								"kind": "custom"
+							}
+						}
+					},
+					"required": ["type", "colours", "turnsPerSecond", "repeats"]
+				},
+				"motion": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "none"
+								}
+							},
+							"required": ["type"]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "wave"
+								},
+								"lapsPerSecond": {
+									"type": "number"
+								},
+								"width": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"direction": {
+									"enum": [
+										"right",
+										"left",
+										"up",
+										"down",
+										"upRight",
+										"upLeft",
+										"downRight",
+										"downLeft"
+									],
+									"type": "string",
+									"default": "right"
+								}
+							},
+							"required": ["type", "lapsPerSecond", "width"]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "pulse"
+								},
+								"period": {
+									"type": "number",
+									"minimum": 1
+								}
+							},
+							"required": ["type", "period"]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "starlight"
+								},
+								"density": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"twinkle": {
+									"type": "number",
+									"minimum": 50
+								}
+							},
+							"required": ["type", "density", "twinkle"]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "reactive"
+								}
+							},
+							"required": ["type"]
+						}
+					]
+				},
+				"brightness": {
+					"oneOf": [
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "fixed"
+								},
+								"level": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								}
+							},
+							"required": ["type", "level"]
+						},
+						{
+							"type": "object",
+							"properties": {
+								"type": {
+									"const": "circadian"
+								},
+								"day": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								},
+								"night": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1
+								}
+							},
+							"required": ["type", "day", "night"]
+						}
+					]
+				},
+				"reaction": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"colour": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"kind": {
+													"const": "ambience"
+												}
+											},
+											"required": ["kind"]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"kind": {
+													"const": "fixed"
+												},
+												"rgb": {
+													"type": "string",
+													"pattern": "^#(?:[\\da-fA-F]{3,4}|[\\da-fA-F]{6}|[\\da-fA-F]{8})$",
+													"minLength": 7,
+													"maxLength": 7
+												}
+											},
+											"required": ["kind", "rgb"]
+										}
+									]
+								},
+								"key": {
+									"type": "number",
+									"minimum": 0
+								},
+								"spread": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"type": {
+													"const": "none"
+												}
+											},
+											"required": ["type"]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"type": {
+													"const": "ripple"
+												},
+												"speed": {
+													"type": "number"
+												},
+												"width": {
+													"type": "number"
+												}
+											},
+											"required": ["type", "speed", "width"]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"type": {
+													"const": "wave"
+												},
+												"speed": {
+													"type": "number"
+												},
+												"width": {
+													"type": "number"
+												}
+											},
+											"required": ["type", "speed", "width"]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"type": {
+													"const": "flash"
+												}
+											},
+											"required": ["type"]
+										}
+									]
+								},
+								"fade": {
+									"type": "number",
+									"minimum": 0
+								},
+								"reach": {
+									"anyOf": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": ["colour", "key", "spread", "fade", "reach"]
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": ["colour", "motion", "brightness"]
+		},
+		"Composition": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"default": ""
+				},
+				"name": {
+					"type": "string"
+				},
+				"layers": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Layer"
+					}
+				},
+				"tempo": {
+					"anyOf": [
+						{
+							"type": "number",
+							"minimum": 1
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": ["name", "layers"]
+		},
+		"Cover": {
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"const": "all"
+						}
+					},
+					"required": ["kind"]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"const": "none"
+						}
+					},
+					"required": ["kind"]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"kind": {
+							"const": "cells"
+						},
+						"cells": {
+							"type": "array",
+							"items": {
+								"type": "array",
+								"items": [
+									{
+										"type": "number"
+									},
+									{
+										"type": "number"
+									}
+								],
+								"minItems": 2
+							}
+						}
+					},
+					"required": ["kind", "cells"]
+				}
+			]
+		},
+		"Effect": {
+			"type": "object",
+			"properties": {
+				"ambience": {
+					"$ref": "#/$defs/Ambience"
+				},
+				"blend": {
+					"enum": ["over", "lighter", "add", "multiply"],
+					"type": "string",
+					"default": "over"
+				},
+				"beats": {
+					"anyOf": [
+						{
+							"type": "number"
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": ["ambience"]
+		},
+		"FileDevice": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"enum": [
+						"mouse",
+						"keyboard",
+						"mousemat",
+						"headset",
+						"accessory",
+						"unknown",
+						"streaming",
+						"strip",
+						"bulb",
+						"laptop"
+					],
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"rows": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"columns": {
+					"type": "integer",
+					"minimum": 1
+				}
+			},
+			"required": ["kind", "name", "rows", "columns"],
+			"description": "A device the selections name, keyed by its id in `devices`."
+		},
+		"Gesture": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"mode": {
+							"enum": ["replace", "add", "subtract"],
+							"type": "string"
+						},
+						"group": {
+							"type": "string"
+						}
+					},
+					"required": ["mode", "group"]
+				},
+				{
+					"type": "object",
+					"properties": {
+						"mode": {
+							"enum": ["replace", "add", "subtract"],
+							"type": "string"
+						},
+						"elements": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
+						}
+					},
+					"required": ["mode", "elements"]
+				}
+			]
+		},
+		"Layer": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"visible": {
+					"type": "boolean"
+				},
+				"blend": {
+					"enum": ["over", "lighter", "add", "multiply"],
+					"type": "string",
+					"default": "over"
+				},
+				"opacity": {
+					"type": "number",
+					"minimum": 0,
+					"maximum": 1
+				},
+				"selection": {
+					"$ref": "#/$defs/Selection"
+				},
+				"effects": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/Effect"
+					}
+				}
+			},
+			"required": ["name", "visible", "opacity", "selection", "effects"]
+		},
+		"Selection": {
+			"type": "object",
+			"properties": {
+				"devices": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "#/$defs/Cover"
+					},
+					"default": {}
+				},
+				"shapes": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"$ref": "#/$defs/Cover"
+					},
+					"default": {}
+				},
+				"otherwise": {
+					"type": "boolean"
+				},
+				"gestures": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {
+						"type": "array",
+						"items": {
+							"$ref": "#/$defs/Gesture"
+						}
+					},
+					"default": {}
+				}
+			},
+			"required": ["otherwise"]
+		}
+	}
+}

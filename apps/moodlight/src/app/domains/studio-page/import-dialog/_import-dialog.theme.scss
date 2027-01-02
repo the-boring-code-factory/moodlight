@@ -1,0 +1,24 @@
+// Colour only — every dimension lives in import-dialog.scss.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  import-dialog h2 {
+    color: var(--syn-primary);
+  }
+
+  import-dialog legend,
+  import-dialog .import-dialog__count,
+  import-dialog .import-dialog__kind,
+  import-dialog .import-dialog__none {
+    color: var(--syn-on-surface-variant);
+  }
+
+  import-dialog .import-dialog__device {
+    background-color: var(--syn-surface-container);
+  }
+
+  import-dialog .import-dialog__warnings {
+    color: var(--syn-warning);
+  }
+}

@@ -114,7 +114,9 @@
                   composition.id === openId() ? 'true' : null
                 "
                 [attr.aria-describedby]="'effect-library-detail-' + i"
-                title="Double-click or F2 to rename"
+                [cdkContextMenuTriggerFor]="cardMenu"
+                [cdkContextMenuTriggerData]="{ $implicit: composition }"
+                title="Double-click or F2 to rename; right click for more"
                 (click)="choose.emit(composition.id)"
                 (dblclick)="startRename(composition.id)"
                 (keydown)="onCardKey($event, i, composition.id)"
@@ -157,3 +159,51 @@
     }
   </section>
 }
+
+<!--
+  The menu on an effect: a right click, or the Menu key or Shift+F10 on the
+  card that has focus. What the toolbar does to the open effect, done to
+  this one — which need not be the one open.
+-->
+<ng-template #cardMenu let-composition>
+  <div class="syn-menu" cdkMenu [attr.aria-label]="composition.name">
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="composition.id === openId()"
+      (cdkMenuItemTriggered)="choose.emit(composition.id)"
+    >
+      Open
+    </button>
+    <hr class="syn-menu-rule" role="separator" />
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="duplicate.emit(composition.id)"
+    >
+      Duplicate
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="startRename(composition.id)"
+    >
+      Rename <span class="syn-menu-key">F2</span>
+    </button>
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="confirming.set(composition.id)"
+    >
+      Delete <span class="syn-menu-key">Delete</span>
+    </button>
+    <hr class="syn-menu-rule" role="separator" />
+    <button
+      class="syn-menu-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="export.emit(composition.id)"
+    >
+      Export this effect
+    </button>
+  </div>
+</ng-template>

@@ -10,6 +10,7 @@ import {
 	untracked,
 	viewChild,
 } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { type Composition, type GroupId, single } from '@moodlight/backend-api';
 import { Panel, TabBar, type TabBarOption } from '@moodlight/ui';
@@ -24,6 +25,7 @@ import { DeskStore } from '../../core/stores/desk-store';
 import { EditHistory } from '../../core/stores/edit-history';
 import { nextAfter, StudioStore } from '../../core/stores/studio-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
+import { effectsFileOf } from '../../core/models/effects-export';
 import { readStudioLast, writeStudioLast } from '../../core/models/studio-last';
 import { DevicesPanel } from './devices-panel/devices-panel';
 import {
@@ -31,6 +33,11 @@ import {
 	type LibraryRename,
 } from './effect-library/effect-library';
 import { EffectsPanel } from './effects-panel/effects-panel';
+import {
+	ImportDialog,
+	type ImportDialogData,
+	type ImportDialogResult,
+} from './import-dialog/import-dialog';
 import { LayersPanel } from './layers-panel/layers-panel';
 
 /**
@@ -381,13 +388,34 @@ export class StudioPage implements OnInit, OnDestroy {
 
 	// ── files ─────────────────────────────────────────────────────────────
 
+	readonly #dialog = inject(Dialog);
+
+	/**
+	 * A file of effects, read and validated, then offered in the import
+	 * dialog (STU-36): what to keep, and which device takes each one named.
+	 */
 	protected async importFile(): Promise<void> {
-		const added = await this.#studio.importCompositions();
-		if (added !== null) {
+		const file = await this.#studio.readEffectsFile();
+		if (!file) return;
+		const opened = this.#dialog.open<ImportDialogResult, ImportDialogData>(
+			ImportDialog,
+			{
+				data: { file, placed: this.#desk.placed() },
+				panelClass: 'syn-dialog-panel',
+				ariaLabel: 'Import effects',
+			},
+		);
+		opened.closed.subscribe(async (result) => {
+			if (!result) return;
+			const added = await this.#studio.addCompositions(result.compositions);
+			if (added === null) return;
+			const carried = result.warnings.length
+				? ` ${result.warnings.length} thing${result.warnings.length === 1 ? '' : 's'} did not carry: ${result.warnings.join(' ')}`
+				: '';
 			this.status.set(
-				`${added} effect${added === 1 ? '' : 's'} added to the library.`,
+				`${added} effect${added === 1 ? '' : 's'} added to the library.${carried}`,
 			);
-		}
+		});
 	}
 
 	/** The one open — its last edit saved first — or the whole library. */
@@ -399,7 +427,10 @@ export class StudioPage implements OnInit, OnDestroy {
 		if (chosen.length === 0) return;
 		const suggested =
 			which === 'all' ? 'Moodlight effects' : (chosen[0]?.name ?? 'Effect');
-		const path = await this.#studio.exportCompositions(chosen, suggested);
+		const path = await this.#studio.exportCompositions(
+			effectsFileOf(chosen, this.#desk.placed()),
+			suggested,
+		);
 		if (path) this.status.set(`Exported to ${path}.`);
 	}
 }

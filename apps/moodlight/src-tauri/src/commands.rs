@@ -530,16 +530,17 @@ pub async fn remove_composition(
     Ok(())
 }
 
-/// Writes compositions to a file the user picks — one, or the whole library.
-/// `None` when the dialog was dismissed: changing one's mind is no failure.
+/// Writes a file of effects the studio built — one, or the whole library,
+/// with the devices they name — where the user picks. `None` when the dialog
+/// was dismissed: changing one's mind is no failure.
 #[tauri::command]
 pub async fn export_compositions(
-    compositions: Vec<Composition>,
+    file: serde_json::Value,
     suggested: String,
     app: tauri::AppHandle,
 ) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let text = crate::studio::export_text(&compositions)?;
+    let text = crate::studio::export_text(&file)?;
     let Some(path) = app
         .dialog()
         .file()
@@ -555,13 +556,13 @@ pub async fn export_compositions(
     Ok(Some(path.display().to_string()))
 }
 
-/// Reads the compositions of a file the user picks. Not added to the
-/// library here: the studio does, giving a new id to one whose id is taken.
+/// Reads a file of effects the user picks, for the studio to validate and
+/// offer in its import dialog. Nothing is added to the library here.
 /// `None` when the dialog was dismissed.
 #[tauri::command]
 pub async fn import_compositions(
     app: tauri::AppHandle,
-) -> Result<Option<Vec<Composition>>, String> {
+) -> Result<Option<serde_json::Value>, String> {
     use tauri_plugin_dialog::DialogExt;
     let Some(path) = app
         .dialog()

@@ -1,0 +1,74 @@
+<h2>Import effects</h2>
+
+<form (submit)="submit($event)">
+  <fieldset class="import-dialog__effects">
+    <legend>
+      Effects
+      <span class="import-dialog__count"
+        >{{ kept() }} of {{ file.effects.length }}</span
+      >
+    </legend>
+    @for (effect of file.effects; track $index) {
+      <syn-checkbox
+        [checked]="choice().effects[$index] ?? false"
+        (checkedChange)="keep($index, $event)"
+      >
+        {{ effect.name }}
+      </syn-checkbox>
+    }
+  </fieldset>
+
+  @if (cited().length) {
+    <fieldset class="import-dialog__devices">
+      <legend>Devices they light</legend>
+      @for (each of cited(); track each.id) {
+        <div
+          class="import-dialog__device"
+          role="group"
+          [attr.aria-label]="'In place of ' + (each.described?.name ?? each.id)"
+        >
+          <p class="import-dialog__cited">
+            <span class="import-dialog__kind">{{ kindOf(each) }}</span>
+            {{ each.described?.name ?? 'A device not described in the file' }}
+            <span aria-hidden="true">→</span>
+          </p>
+          @if (each.candidates.length) {
+            <div class="import-dialog__targets">
+              @for (place of each.candidates; track place.device.id) {
+                <syn-checkbox
+                  [checked]="isTarget(each, place.device.id)"
+                  (checkedChange)="target(each, place.device.id, $event)"
+                >
+                  {{ place.device.name }}
+                </syn-checkbox>
+              }
+            </div>
+          } @else {
+            <p class="import-dialog__none">
+              No {{ kindOf(each).toLowerCase() }} here: not applied.
+            </p>
+          }
+        </div>
+      }
+    </fieldset>
+  }
+
+  <ul
+    class="import-dialog__warnings"
+    aria-live="polite"
+    aria-label="What does not carry"
+  >
+    @for (warning of outcome().warnings; track warning) {
+      <li>{{ warning }}</li>
+    }
+  </ul>
+
+  <div class="import-dialog__actions">
+    <button syn-button variant="secondary" type="button" (click)="cancel()">
+      Cancel
+    </button>
+    <button syn-button type="submit" [disabled]="!kept()">
+      Import {{ kept() }} effect{{ kept() === 1 ? '' : 's' }}
+    </button>
+  </div>
+</form>

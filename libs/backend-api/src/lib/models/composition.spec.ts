@@ -42,6 +42,7 @@ const cells = (list: [number, number][]): Selection => ({
 	devices: {},
 	shapes: { '6x22': { kind: 'cells', cells: list } },
 	otherwise: false,
+	gestures: {},
 });
 
 describe('composeLayers', () => {
@@ -122,6 +123,7 @@ describe('maskOf', () => {
 			},
 			shapes: { '1x14': { kind: 'none' } },
 			otherwise: true,
+			gestures: {},
 		};
 		expect(maskOf(selection, 1, 14, 'twinkly-left')).toEqual(
 			Array(14).fill(true),
@@ -137,6 +139,7 @@ describe('maskOf', () => {
 			devices: { 'twinkly-left': { kind: 'none' } },
 			shapes: {},
 			otherwise: true,
+			gestures: {},
 		};
 		expect(maskOf(dark, 1, 14, 'twinkly-left')).toBeNull();
 		expect(maskOf(dark, 1, 14, 'twinkly-other')).toEqual(Array(14).fill(true));
@@ -161,6 +164,7 @@ describe('composeLayers, per device', () => {
 			devices: { [device]: { kind: 'all' } },
 			shapes: {},
 			otherwise: false,
+			gestures: {},
 		});
 		const composition = of([
 			layer(RED, only('twinkly-left')),

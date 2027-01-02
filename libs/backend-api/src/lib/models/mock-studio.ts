@@ -25,7 +25,7 @@ export function mockStudio(
 	let library = [...saved];
 	// No file system in a browser: the last export is the file an import
 	// reads back.
-	let file: Composition[] | null = null;
+	let file: Record<string, unknown> | null = null;
 	let desk = [...placed];
 	return {
 		desk: () => desk,
@@ -53,8 +53,8 @@ export function mockStudio(
 			library = library.filter((kept) => kept.id !== id);
 			return null;
 		},
-		export_compositions: ({ compositions, suggested }) => {
-			file = structuredClone(compositions);
+		export_compositions: ({ file: written, suggested }) => {
+			file = structuredClone(written);
 			return `~/${suggested}.json`;
 		},
 		import_compositions: () => (file ? structuredClone(file) : null),

@@ -1,12 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import {
 	type Composition,
+	type EffectsFile,
 	provideBackendApi,
 	single,
 	still,
 	unusedCommands,
 	withMock,
 } from '@moodlight/backend-api';
+import { effectsFileOf } from '../models/effects-export';
 import { nextAfter, StudioStore } from './studio-store';
 
 describe('StudioStore', () => {
@@ -108,11 +110,13 @@ describe('StudioStore', () => {
 		const night = { ...single(still('#0000ff'), 'Night desk'), id: 'night' };
 		await store.save(night);
 
-		expect(await store.exportCompositions([night], 'Night desk')).toBe(
-			'~/Night desk.json',
-		);
+		expect(
+			await store.exportCompositions(effectsFileOf([night], []), 'Night desk'),
+		).toBe('~/Night desk.json');
 		// The same id is taken: imported beside it, not over it.
-		expect(await store.importCompositions()).toBe(1);
+		const file = await store.readEffectsFile();
+		expect(file?.effects.map(({ name }) => name)).toEqual(['Night desk']);
+		expect(await store.addCompositions(file?.effects ?? [])).toBe(1);
 		expect(store.library().map(({ name }) => name)).toEqual([
 			'Night desk',
 			'Night desk',
@@ -121,9 +125,18 @@ describe('StudioStore', () => {
 		expect(second?.id).not.toBe(first?.id);
 	});
 
+	it('refuses a file of another format, saying why', async () => {
+		const store = setup();
+		// A file exported before version 1 described its devices.
+		const old = { format: 'moodlight-effects', version: 1, effects: [] };
+		await store.exportCompositions(old as unknown as EffectsFile, 'Old');
+		expect(await store.readEffectsFile()).toBeNull();
+		expect(store.problem()).toMatch(/not in the format this version reads/);
+	});
+
 	it('imports nothing when no file was chosen', async () => {
 		const store = setup();
-		expect(await store.importCompositions()).toBeNull();
+		expect(await store.readEffectsFile()).toBeNull();
 		expect(store.library()).toEqual([]);
 	});
 

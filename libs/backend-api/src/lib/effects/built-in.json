@@ -1,6 +1,8 @@
 {
+	"$schema": "https://moodlight-enb.pages.dev/schemas/moodlight-effects.v1.schema.json",
 	"format": "moodlight-effects",
 	"version": 1,
+	"devices": {},
 	"effects": [
 		{
 			"id": "built-in-sunset",
@@ -21,7 +23,7 @@
 							"ambience": {
 								"colour": {
 									"type": "palette",
-									"colours": ["#ff5e4d", "#ff9e44", "#ffcd6e", "#e8588c"],
+									"colours": ["#ff311b", "#ff8718", "#ffb427", "#e81f67"],
 									"turnsPerSecond": 0.11,
 									"repeats": 1,
 									"origin": {
@@ -63,7 +65,7 @@
 							"ambience": {
 								"colour": {
 									"type": "palette",
-									"colours": ["#26d0be", "#46a0ff", "#78ebc8", "#1e78d2"],
+									"colours": ["#0dd0bb", "#1889ff", "#2aebb0", "#0b6ed2"],
 									"turnsPerSecond": 0.11,
 									"repeats": 1,
 									"origin": {
@@ -105,7 +107,7 @@
 							"ambience": {
 								"colour": {
 									"type": "palette",
-									"colours": ["#ffb054", "#ff8a30", "#ffd08c"],
+									"colours": ["#ff971d", "#ff7811", "#ffab31"],
 									"turnsPerSecond": 0,
 									"repeats": 1,
 									"origin": {
@@ -148,7 +150,7 @@
 							"ambience": {
 								"colour": {
 									"type": "palette",
-									"colours": ["#ff8aaa", "#ffc4d0", "#bee296", "#ff7092"],
+									"colours": ["#ff3069", "#ff456b", "#90e234", "#ff275b"],
 									"turnsPerSecond": 0,
 									"repeats": 1,
 									"origin": {

@@ -127,7 +127,7 @@ export class LayersPanel {
 	/** It covers nothing again, as a new layer does; its effect is kept. */
 	protected clear(index: number): void {
 		this.#studio.editLayer(index, {
-			selection: { devices: {}, shapes: {}, otherwise: false },
+			selection: { devices: {}, shapes: {}, otherwise: false, gestures: {} },
 		});
 	}
 

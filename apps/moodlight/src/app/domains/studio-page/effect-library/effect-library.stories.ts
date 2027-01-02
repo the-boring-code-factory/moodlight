@@ -50,3 +50,39 @@ export const Up: Story = {
 		).toHaveAttribute('aria-current', 'true');
 	},
 };
+
+/** A right click on a card: what the toolbar does, done to that effect. */
+export const CardMenu: Story = {
+	name: 'A card’s menu',
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole('button', { name: /^Effects/ }));
+		const dawnCard = canvas.getByRole('button', { name: /^Dawn/ });
+		dawnCard.dispatchEvent(
+			new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: 40,
+				clientY: 40,
+			}),
+		);
+		const menu = await within(document.body).findByRole('menu', {
+			name: 'Dawn',
+		});
+		const items = within(menu).getAllByRole('menuitem');
+		await expect(items.map((item) => item.textContent?.trim())).toEqual([
+			'Open',
+			'Duplicate',
+			'Rename F2',
+			'Delete Delete',
+			'Export this effect',
+		]);
+		// Rename puts the name field on that card, though it is not the open one.
+		await userEvent.click(
+			within(menu).getByRole('menuitem', { name: /Rename/ }),
+		);
+		await expect(
+			await canvas.findByRole('textbox', { name: 'Name of Dawn' }),
+		).toBeInTheDocument();
+	},
+};

@@ -1,3 +1,4 @@
+import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem } from '@angular/cdk/menu';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -54,6 +55,9 @@ export type LibraryRename = { id: string; name: string };
 	imports: [
 		AmbiencePreview,
 		Button,
+		CdkContextMenuTrigger,
+		CdkMenu,
+		CdkMenuItem,
 		DeskThumbnail,
 		PlaceIcon,
 		TextField,

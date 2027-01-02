@@ -19,7 +19,9 @@ import {
 	CdkMenuTrigger,
 } from '@angular/cdk/menu';
 import {
+	ALL_ELEMENTS,
 	type Composition,
+	type Gesture,
 	type GroupId,
 	type Selection,
 } from '@moodlight/backend-api';
@@ -31,6 +33,7 @@ import {
 	type ToggleGroupOption,
 } from '@moodlight/ui';
 import type { DeskLed } from '../../models/desk-drawing';
+import { gesturesAfter } from '../../models/desk-gestures';
 import { deskColours } from '../../models/desk-lighting';
 import { byGroupOrder, groupName } from '../../models/desk-elements';
 import { bounds, type Placed } from '../../models/desk-layout';
@@ -126,7 +129,13 @@ const PICKING: ReadonlySet<DeskTool> = new Set([
 ]);
 
 /** A change to the selection, for one device: what it now covers. */
-export type CoverChange = { device: string; columns: number; mask: boolean[] };
+export type CoverChange = {
+	device: string;
+	columns: number;
+	mask: boolean[];
+	/** How the device's selection was made, this pick included (STU-35). */
+	gestures: Gesture[];
+};
 
 /** Shift adds to the selection, Alt takes away: an image editor's keys. */
 const modeOf = (event: { shiftKey: boolean; altKey: boolean }): Mode =>
@@ -324,9 +333,29 @@ export class DeskView {
 		(this.marquee()?.path ?? []).map(({ x, y }) => `${x},${y}`).join(' '),
 	);
 
-	#emit(taken: readonly DeskCell[], mode: Mode): void {
-		const changes = pick(this.selection(), this.#cells(), taken, mode);
-		if (changes.length) this.cover.emit(changes);
+	/**
+	 * A pick, with the gesture it was: `group` when one was picked by name —
+	 * `all` for a whole device — else the elements it caught.
+	 */
+	#emit(taken: readonly DeskCell[], mode: Mode, group?: string): void {
+		const selection = this.selection();
+		const cells = this.#cells();
+		const changes = pick(selection, cells, taken, mode);
+		if (!changes.length) return;
+		const gestures = gesturesAfter(
+			selection,
+			cells,
+			changes.map(({ device }) => device),
+			taken,
+			mode,
+			group,
+		);
+		this.cover.emit(
+			changes.map((change) => ({
+				...change,
+				gestures: gestures.get(change.device) ?? [],
+			})),
+		);
 	}
 
 	/**
@@ -377,6 +406,7 @@ export class DeskView {
 				this.#emit(
 					cells.filter((cell) => cell.device === device.id),
 					mode,
+					ALL_ELEMENTS,
 				);
 				return;
 			}
@@ -695,7 +725,7 @@ export class DeskView {
 	 */
 	selectAll(): void {
 		if (!this.selection()) return;
-		this.#emit(this.#cells(), 'replace');
+		this.#emit(this.#cells(), 'replace', ALL_ELEMENTS);
 		this.status.set('Every element shown is selected.');
 	}
 
@@ -744,6 +774,7 @@ export class DeskView {
 					(group === null || cell.groups.includes(group)),
 			),
 			mode,
+			group ?? ALL_ELEMENTS,
 		);
 		const what = group === null ? 'every element' : groupName(group);
 		this.status.set(

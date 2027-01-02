@@ -1,0 +1,141 @@
+{
+	"$schema": "https://moodlight-enb.pages.dev/schemas/moodlight-effects.v1.schema.json",
+	"format": "moodlight-effects",
+	"version": 1,
+	"devices": {
+		"PM0000000000001": {
+			"kind": "keyboard",
+			"name": "Razer Huntsman Elite",
+			"rows": 6,
+			"columns": 22
+		},
+		"twinkly-a8bb50000001": {
+			"kind": "strip",
+			"name": "Twinkly",
+			"rows": 1,
+			"columns": 20
+		}
+	},
+	"effects": [
+		{
+			"id": "example-night-desk",
+			"name": "Night desk",
+			"tempo": null,
+			"layers": [
+				{
+					"name": "Keys",
+					"visible": true,
+					"blend": "over",
+					"opacity": 1,
+					"selection": {
+						"devices": {
+							"PM0000000000001": {
+								"kind": "cells",
+								"cells": [[2, 3], [3, 2], [3, 3], [3, 4]]
+							}
+						},
+						"shapes": {},
+						"otherwise": false,
+						"gestures": {
+							"PM0000000000001": [
+								{
+									"mode": "replace",
+									"group": "wasd"
+								}
+							]
+						}
+					},
+					"effects": [
+						{
+							"ambience": {
+								"colour": {
+									"type": "palette",
+									"colours": ["#ff8a30"],
+									"turnsPerSecond": 0,
+									"repeats": 1,
+									"origin": {
+										"kind": "custom"
+									}
+								},
+								"motion": {
+									"type": "pulse",
+									"period": 4000
+								},
+								"brightness": {
+									"type": "fixed",
+									"level": 1
+								}
+							},
+							"blend": "over",
+							"beats": null
+						}
+					]
+				},
+				{
+					"name": "Strip",
+					"visible": true,
+					"blend": "over",
+					"opacity": 0.8,
+					"selection": {
+						"devices": {
+							"twinkly-a8bb50000001": {
+								"kind": "cells",
+								"cells": [
+									[0, 0],
+									[0, 2],
+									[0, 4],
+									[0, 6],
+									[0, 8],
+									[0, 10],
+									[0, 12],
+									[0, 14],
+									[0, 16],
+									[0, 18]
+								]
+							}
+						},
+						"shapes": {},
+						"otherwise": false,
+						"gestures": {
+							"twinkly-a8bb50000001": [
+								{
+									"mode": "replace",
+									"group": "even"
+								},
+								{
+									"mode": "subtract",
+									"elements": ["led-0"]
+								}
+							]
+						}
+					},
+					"effects": [
+						{
+							"ambience": {
+								"colour": {
+									"type": "palette",
+									"colours": ["#3060ff"],
+									"turnsPerSecond": 0,
+									"repeats": 1,
+									"origin": {
+										"kind": "custom"
+									}
+								},
+								"motion": {
+									"type": "pulse",
+									"period": 4000
+								},
+								"brightness": {
+									"type": "fixed",
+									"level": 1
+								}
+							},
+							"blend": "over",
+							"beats": null
+						}
+					]
+				}
+			]
+		}
+	]
+}

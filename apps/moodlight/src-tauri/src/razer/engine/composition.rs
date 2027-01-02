@@ -72,6 +72,30 @@ pub enum Cover {
     },
 }
 
+/// How a gesture meets the selection already there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GestureMode {
+    Replace,
+    Add,
+    Subtract,
+}
+
+/// One gesture of the studio's that built a selection on a device: a group
+/// (`row-3`, `wasd`, `all`) or the elements it caught, by name (`KeyW`,
+/// `led-3`). Kept so a selection can be replayed on another device of the
+/// same kind; the engine never reads it — the cells in `devices` are what
+/// it paints, and the studio works them out from the gestures.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Gesture {
+    pub mode: GestureMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub elements: Option<Vec<String>>,
+}
+
 /// Which LEDs a layer lands on: the device's own entry, by participant id,
 /// so two Twinklys of one size take different effects; then its shape's,
 /// which carries a selection to another device of that shape; then
@@ -87,6 +111,10 @@ pub struct Selection {
     pub shapes: BTreeMap<String, Cover>,
     /// For a device and a shape not listed: the whole device, or nothing of it.
     pub otherwise: bool,
+    /// How each device's entry was made, keyed like `devices`: kept and
+    /// given back as it came, so saving the library does not lose it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub gestures: BTreeMap<String, Vec<Gesture>>,
 }
 
 impl Selection {
@@ -96,6 +124,7 @@ impl Selection {
             devices: BTreeMap::new(),
             shapes: BTreeMap::new(),
             otherwise: true,
+            gestures: BTreeMap::new(),
         }
     }
 
@@ -361,6 +390,7 @@ mod tests {
                 },
             )]),
             otherwise: false,
+            gestures: BTreeMap::new(),
         }
     }
 
@@ -412,6 +442,7 @@ mod tests {
             ]),
             shapes: BTreeMap::from([("1x14".to_string(), Cover::None)]),
             otherwise: true,
+            gestures: BTreeMap::new(),
         };
         assert_eq!(
             selection.mask_for(STRIP, Some("twinkly-left")),
@@ -436,11 +467,32 @@ mod tests {
     }
 
     #[test]
+    fn a_selection_gives_back_the_gestures_it_was_given() {
+        let json = r#"{
+            "devices": { "kbd": { "kind": "cells", "cells": [[2, 1]] } },
+            "otherwise": false,
+            "gestures": { "kbd": [
+                { "mode": "replace", "group": "wasd" },
+                { "mode": "subtract", "elements": ["KeyA", "KeyS", "KeyD"] }
+            ] }
+        }"#;
+        let selection: Selection = serde_json::from_str(json).unwrap();
+        assert_eq!(selection.gestures["kbd"][1].mode, GestureMode::Subtract);
+        let again: serde_json::Value = serde_json::to_value(&selection).unwrap();
+        let given: serde_json::Value = serde_json::from_str(json).unwrap();
+        assert_eq!(again["gestures"], given["gestures"]);
+        // None kept, none written: a selection without gestures reads as before.
+        let bare = serde_json::to_value(Selection::everything()).unwrap();
+        assert!(bare.get("gestures").is_none());
+    }
+
+    #[test]
     fn two_devices_of_one_shape_draw_their_own_layers() {
         let only = |device: &str| Selection {
             devices: BTreeMap::from([(device.to_string(), Cover::All)]),
             shapes: BTreeMap::new(),
             otherwise: false,
+            gestures: BTreeMap::new(),
         };
         let composition = of(vec![
             layer(RED, only("twinkly-left")),

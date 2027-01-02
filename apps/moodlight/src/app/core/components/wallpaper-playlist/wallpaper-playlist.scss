@@ -1,3 +1,5 @@
+@use '../../styles/scrollbar';
+
 // Structure only — the colour lives in _wallpaper-playlist.theme.scss.
 
 :host {
@@ -30,29 +32,8 @@ p {
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 2.5rem;
 
-  // The scrollbar, shaped like a switch: a rounded track and a rounded thumb,
-  // in the switch's colours (the theme file). Drawn with the
-  // `::-webkit-scrollbar` pseudo-elements, which WebKitGTK — the Tauri window —
-  // and Chromium both honour, and which make a bar that takes its own room
-  // under the row.
-  //
-  // ⚠️ Never `scrollbar-color` / `scrollbar-width` where those pseudo-elements
-  // work: WebKitGTK 2.54 knows the standard properties, and once one is set
-  // it ignores the pseudo-elements and goes back to its overlay bar — coloured,
-  // and drawn over the palettes. Firefox, which has no pseudo-elements, gets
-  // the standard ones (the theme file).
-  @supports not selector(::-webkit-scrollbar) {
-    scrollbar-width: thin;
-  }
-
-  &::-webkit-scrollbar {
-    height: 0.625rem;
-  }
-
-  &::-webkit-scrollbar-track,
-  &::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-  }
+  // The application's scrollbar for a sideways row (`core/styles`).
+  @include scrollbar.shape;
 
   // ⚠️ Not while a card is dragged: the CDK scrolls the row itself near its
   // edges, and a snap pulling the other way makes the row judder.
