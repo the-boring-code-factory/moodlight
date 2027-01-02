@@ -442,6 +442,107 @@ layer, and to give each key a colour of its own.
   reaction. A palette is spread along the selection, so the same palette
   shades two LEDs of a Twinkly and a row of keys alike.
 
+### Carrying an effect to other devices
+
+Asked on 2027-01-01 (STU-35 to STU-38, #185): an effect made on one
+keyboard should land on another — a compact one, a friend's — and two
+effects made apart, one for the keyboard and one for the mouse, should
+make one. Importing a file and merging two effects of the library are the
+same step: the effects come from elsewhere, and each device they name is
+given one of the user's own.
+
+**A selection keeps how it was made, not only what it took** (STU-35).
+Cells say "row 3, columns 1 to 14" of _this_ keyboard; on a compact one
+they mean nothing. So each layer keeps, device by device, the **gestures**
+that built its selection, in order, each with its mode — as an image
+editor's history does:
+
+```json
+"selection": {
+  "devices": {
+    "<keyboard>": [
+      { "mode": "replace", "group": "row-3" },
+      { "mode": "add", "group": "wasd" },
+      { "mode": "subtract", "elements": ["KeyT"] }
+    ],
+    "<string>": [{ "mode": "replace", "group": "even" }]
+  }
+}
+```
+
+- **A group** (`row-3`, `wasd`, `numpad`, `even`) is resolved on the device
+  it lands on: `even` on a string of 100 is its 50 even LEDs, `row-3` on a
+  compact keyboard is that keyboard's own row, shorter.
+- **A click, a rectangle, an ellipse or a lasso** is kept as the elements it
+  caught, by name (`KeyW`, `Numpad7`, `led-3`): the shape drawn means
+  nothing elsewhere, the name of a key does.
+- **What does not carry is said, not dropped**: a `numpad` gesture on a
+  compact keyboard reads "numpad: not on this keyboard" in the dialog.
+- **The engine does not change.** The gestures are the truth; the cells the
+  engine reads are worked out from them, for the devices at hand, whenever
+  that changes (opening, importing, merging, a device found). The catalogue
+  stays in the studio.
+- A named selection (STU-25) is then a list of gestures with a name.
+
+**The file says what it names** (format version 2): beside the effects, the
+devices their selections cite — kind, name, matrix size — so another
+machine knows that `<serial>` was "a Razer Huntsman Elite, a keyboard".
+Version 1 is not read any more: nobody else used it, so there is no
+migration, only a refusal saying so. The effects already in the library,
+which have cells and no gestures, have their cells turned into element
+names once, from the catalogue: they carry to another device, without the
+groups.
+
+**A JSON Schema describes the file** (STU-38), for anyone who reads or
+writes one outside the application, and for an editor to complete it:
+
+- **Generated, not written**: the valibot schemas in `libs/backend-api`
+  stay the one description of the format; `@valibot/to-json-schema` turns
+  them into `moodlight-effects.v2.schema.json` (draft-07), committed beside
+  them. A spec generates it again and fails when the two differ, naming the
+  command that rewrites it.
+- **Both sides agree on one example**: a shared `example.v2.json` is checked
+  against the schema in TypeScript, and the Rust tests check that an export
+  has that shape — no JSON Schema validator in the crate.
+- **Files point to it**: an export starts with a `$schema` address on the
+  website. Serving it there waits for a deployment, which is the
+  maintainer's; until then the address does not answer, and nothing needs
+  it to.
+- The converter cannot express a check written in code; it says so, and the
+  published schema is then a little looser than the import, which validates
+  everything again with valibot.
+
+**The dialog** (STU-36), opened by Import and by Merge:
+
+```
+Import "Evening.json"                                    3 effects
+──────────────────────────────────────────────────────────────────
+[x] Night desk
+      Keyboard  Razer Huntsman Elite   →  [ BlackWidow V4      ▾]
+      Mouse     Razer Basilisk         →  [ DeathAdder         ▾]
+      String    Twinkly 250            →  [ Not applied        ▾]  ⚠ no string here
+[ ] Dawn                                          (left out)
+[x] Forest
+      Keyboard  Razer Huntsman Elite   →  [ BlackWidow V4      ▾]
+                                          ⚠ numpad: not on this keyboard
+──────────────────────────────────────────────────────────────────
+                                   [ Cancel ]  [ Import 2 effects ]
+```
+
+- Each effect can be left out.
+- Each device it names is given **one or several** of the user's devices of
+  the same kind, or none ("Not applied").
+- Chosen in advance: the same device when the file comes from this
+  machine, else the same model, else the same kind and size, else none.
+- Under each device, what will not carry.
+
+**Merging** (STU-37) is the same dialog from the library: the effect open
+and one or more others, their devices given in advance as they are, so a
+mouse's effect can still be moved to another mouse. The layers of the
+effects added go **over** those of the one open; where two cover the same
+device they mix by their blend, as any two layers do. The result is a
+**new** effect ("Keyboard + Mouse"), the originals left as they were.
+
 ### One renderer, room for a second
 
 The desk is drawn in **SVG**: every LED is an element, reachable without a
