@@ -24,6 +24,7 @@
   <div class="dashboard-page__groups" synMasonry>
     @for (status of groups(); track status.group.id) {
       <group-card
+        [synWalkthroughAnchor]="$first ? 'group' : 'other-group'"
         [status]="status"
         [catalogue]="devices()"
         [carrying]="carried()"
@@ -57,11 +58,12 @@
   <div class="dashboard-page__tray-head">
     <h2>Waiting for a group</h2>
     <!-- What is looked for, and what is shown: the tray is where both show. -->
-    <device-filter></device-filter>
+    <device-filter synWalkthroughAnchor="device-filter"></device-filter>
   </div>
 
   <section
     class="dashboard-page__tray"
+    synWalkthroughAnchor="tray"
     cdkDropList
     cdkDropListSortingDisabled
     (cdkDropListDropped)="onDroppedOut($event)"
@@ -113,6 +115,7 @@
     syn-button
     type="button"
     class="dashboard-page__new"
+    synWalkthroughAnchor="new-group"
     (click)="newGroup()"
   >
     <span aria-hidden="true">+</span>

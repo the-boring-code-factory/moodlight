@@ -7,6 +7,8 @@ import {
 	type PageBarDescriptor,
 } from '../../page-bar/page-bar';
 import { CameraCustomizeSection } from './customize/camera-customize';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { deviceWalkthrough } from '../../../core/walkthroughs/device-walkthrough';
 
 /**
  * The Kiyo's page. Reached by `device/streaming/:id`, because `streaming` is
@@ -18,7 +20,7 @@ import { CameraCustomizeSection } from './customize/camera-customize';
 	selector: 'camera-page',
 	templateUrl: './camera-page.html',
 	styleUrl: './camera-page.scss',
-	imports: [PageBarComponent, NgComponentOutlet],
+	imports: [WalkthroughAnchor, PageBarComponent, NgComponentOutlet],
 })
 export class CameraPageComponent {
 	readonly #store = inject(ApplicationStore);
@@ -72,5 +74,19 @@ export class CameraPageComponent {
 	protected rememberSection(item: DescriptorItem | undefined): void {
 		const id = this.id();
 		if (id && item) this.#store.setSection(id, item.title);
+	}
+
+	constructor() {
+		// Presented on its first opening, and from the dialog's help button.
+		offerWalkthrough(
+			deviceWalkthrough(
+				'camera',
+				this.descriptor.map(({ title }) => title),
+				(section) => {
+					const id = this.id();
+					if (id) this.#store.setSection(id, section);
+				},
+			),
+		);
 	}
 }

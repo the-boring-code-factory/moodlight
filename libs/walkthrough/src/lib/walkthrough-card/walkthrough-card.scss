@@ -1,0 +1,42 @@
+// Structure only — the colour lives in _walkthrough-card.theme.scss.
+
+:host {
+  display: block;
+  inline-size: min(22rem, calc(100vw - 2rem));
+  border: 1px solid;
+  border-radius: 0.75rem;
+  outline: none;
+}
+
+.syn-walkthrough-card__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.125rem 0.875rem;
+}
+
+.syn-walkthrough-card__heading {
+  margin: 0;
+  font-size: 0.9375rem;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.syn-walkthrough-card__body {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.syn-walkthrough-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.syn-walkthrough-card__where {
+  margin-inline-end: auto;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}

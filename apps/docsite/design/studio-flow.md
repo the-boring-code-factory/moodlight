@@ -168,7 +168,18 @@ lighting:
 - **The workspace** takes the
   window's height (2026-12-31): no heading shown, no paragraph of
   explanations under it — they are read out with the desk, and the
-  interface will present itself through a walkthrough (STU-18, #182).
+  interface presents itself through a walkthrough (STU-18, #182): seven
+  steps on a first visit — the desk, its tools, the groups, the Devices and
+  Layers tabs, the layer's effect, the library (its drawer opened for it) —
+  replayed from the help button in the bar.
+- **A narrow window** (2027-01-02): under 64rem there is no room for the
+  panels beside the desk, and stacked under it they slid behind the
+  workspace, which stays in sight. They are a drawer at the right edge
+  instead, over the workspace — a handle always there, Escape closes it,
+  inert while closed — as the library is one at the foot. Not a bar hidden
+  until hovered: that works neither with a keyboard nor a finger, and it
+  would fold away under a pointer that slips while a setting is changed.
+  The floating bar wraps into a second column when the window is short.
 - **The library is a drawer at the foot of the screen** (2026-12-31), as
   the background manager lists its show. Its handle is always there, fixed
   at the bottom: it names the composition open, and beside it is said what

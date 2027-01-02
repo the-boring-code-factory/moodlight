@@ -1,5 +1,7 @@
 <syn-bar
   [place]="navigation.place()"
+  [help]="!!walkthroughs.offered()"
   (placeRequested)="navigation.go($event)"
+  (helpRequested)="walkthroughs.startOffered()"
 ></syn-bar>
 <router-outlet></router-outlet>

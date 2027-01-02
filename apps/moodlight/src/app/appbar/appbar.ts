@@ -65,6 +65,12 @@ export class AppBar {
 
 	readonly placeRequested = output<Place>();
 
+	/** Whether the page shown can present itself: the help button shows. */
+	readonly help = input(false, { transform: booleanAttribute });
+
+	/** The help button: present the page shown. */
+	readonly helpRequested = output<void>();
+
 	/**
 	 * Marks the gear as the current page.
 	 *

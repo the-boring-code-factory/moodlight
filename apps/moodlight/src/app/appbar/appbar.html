@@ -34,6 +34,36 @@
   The gear is drawn here rather than pulled from an asset so it can take the
   theme colour — an `<img>` is an isolated document no rule of ours reaches.
 -->
+<!--
+  What the page shown is for, step by step — only where it has a
+  walkthrough. Beside the gear: both are about the application rather than
+  a place in it.
+-->
+@if (help()) {
+  <button
+    navbar
+    type="button"
+    class="settings help"
+    title="Show me around this page"
+    aria-label="Show me around this page"
+    (click)="helpRequested.emit()"
+  >
+    <svg
+      class="settings__icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+      <path d="M12 17h.01" />
+    </svg>
+  </button>
+}
 <button
   navbar
   type="button"

@@ -32,6 +32,8 @@ import { ParticipantCard } from '../../core/components/participant-card/particip
 import { StudioStore } from '../../core/stores/studio-store';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { dashboardWalkthrough } from './dashboard-walkthrough';
 
 /**
  * The dashboard, whose subject is the groups rather than the hardware.
@@ -50,6 +52,7 @@ import { WallpapersStore } from '../../core/stores/wallpapers-store';
 	templateUrl: './dashboard-page.html',
 	styleUrl: './dashboard-page.scss',
 	imports: [
+		WalkthroughAnchor,
 		Button,
 		CdkDrag,
 		CdkDropList,
@@ -72,6 +75,8 @@ export class DashboardPage {
 	);
 
 	constructor() {
+		// Presented on a first visit, and again from the bar's help button.
+		offerWalkthrough(dashboardWalkthrough);
 		// Only who follows — the bank and its pictures are the backgrounds
 		// page's to read.
 		void this.#wallpapers.refreshFollowers();

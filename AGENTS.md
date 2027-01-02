@@ -79,6 +79,7 @@ installers/           one Nx project per Linux installer → see installers/AGEN
 libs/
   ui/                 design-system components  → see libs/ui/AGENTS.md
   backend-api/        the ONLY gateway to the Rust backend
+  walkthrough/        a page presenting itself, step by step  → see libs/walkthrough/README.md
 docs/                 (currently empty; target of deepdocs.yml)
 ```
 
@@ -87,9 +88,10 @@ Import aliases (declared in `tsconfig.base.json`):
 ```ts
 import { Button } from '@moodlight/ui';
 import { BackendApi, type Device } from '@moodlight/backend-api';
+import { Walkthroughs, WalkthroughAnchor } from '@moodlight/walkthrough';
 ```
 
-Both libs are **non-buildable**: they are consumed directly through tsconfig
+The libs are **non-buildable**: they are consumed directly through tsconfig
 paths and have only `test` and `lint` targets. Do not add a `build` target
 without a reason.
 

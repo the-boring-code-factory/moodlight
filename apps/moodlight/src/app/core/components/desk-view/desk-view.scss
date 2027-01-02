@@ -15,8 +15,13 @@
   left: 10px;
   display: flex;
   flex-direction: column;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
   gap: 8px;
+  // A short window: the sections wrap into a second column rather than
+  // running out of the desk.
+  max-block-size: calc(100% - 20px);
 }
 
 // The groups' bar, centred over the desk.

@@ -149,7 +149,7 @@
     the desk shows the devices of the groups turned on here.
   -->
   @if (groupOptions().length) {
-    <div class="desk-view__groups">
+    <div class="desk-view__groups" synWalkthroughAnchor="desk-groups">
       <span class="desk-view__groups-label" aria-hidden="true">Groups</span>
       <syn-toggle-group
         ariaLabel="Groups shown on the desk"
@@ -169,7 +169,7 @@
     groups its commands: the workspace, the devices, the lighting zones,
     then the history.
   -->
-  <div class="desk-view__tools-slot">
+  <div class="desk-view__tools-slot" synWalkthroughAnchor="desk-tools">
     <div class="desk-view__section" role="group" aria-label="Workspace">
       <syn-button-group
         orientation="vertical"

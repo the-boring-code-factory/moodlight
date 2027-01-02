@@ -1,4 +1,5 @@
 import {
+	type ElementRef,
 	ChangeDetectionStrategy,
 	Component,
 	computed,
@@ -11,9 +12,14 @@ import {
 	viewChild,
 } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { type Composition, type GroupId, single } from '@moodlight/backend-api';
 import { Panel, TabBar, type TabBarOption } from '@moodlight/ui';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { studioWalkthrough } from './studio-walkthrough';
 import {
 	type CoverChange,
 	DESK_TOOLS,
@@ -78,9 +84,13 @@ const storage = () =>
 		LayersPanel,
 		Panel,
 		TabBar,
+		WalkthroughAnchor,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { '(document:keydown)': 'onShortcut($event)' },
+	host: {
+		'(document:keydown)': 'onShortcut($event)',
+		'(keydown.escape)': 'onEscape($event)',
+	},
 })
 export class StudioPage implements OnInit, OnDestroy {
 	readonly #studio = inject(StudioStore);
@@ -164,6 +174,38 @@ export class StudioPage implements OnInit, OnDestroy {
 	];
 	protected readonly side = signal('layers');
 
+	/**
+	 * A window too narrow for the panels beside the desk: they become a
+	 * drawer at the right edge. The same width as the stylesheet's.
+	 */
+	protected readonly narrow = toSignal(
+		inject(BreakpointObserver)
+			.observe('(max-width: 64rem)')
+			.pipe(map(({ matches }) => matches)),
+		{ initialValue: false },
+	);
+	/** The drawer of panels, on a narrow window. */
+	private readonly panelsHandle =
+		viewChild<ElementRef<HTMLElement>>('panelsHandle');
+	protected readonly panelsOpen = signal(false);
+
+	protected togglePanels(): void {
+		this.panelsOpen.update((open) => !open);
+	}
+
+	/** Escape from inside the drawer of panels closes it — from elsewhere, not. */
+	protected onEscape(event: Event): void {
+		const from = event.target;
+		if (from instanceof Element && from.closest('.studio-page__drawer'))
+			this.closePanels();
+	}
+
+	protected closePanels(): void {
+		if (!this.narrow() || !this.panelsOpen()) return;
+		this.panelsOpen.set(false);
+		this.panelsHandle()?.nativeElement.focus();
+	}
+
 	protected readonly status = signal('');
 
 	protected readonly library = this.#studio.library;
@@ -189,7 +231,23 @@ export class StudioPage implements OnInit, OnDestroy {
 
 	readonly #wallpapers = inject(WallpapersStore);
 
+	private readonly libraryDrawer = viewChild(EffectLibrary);
+
 	constructor() {
+		// Presented on a first visit, and again from the bar's help button.
+		offerWalkthrough(
+			studioWalkthrough({
+				showSide: (side) => {
+					this.side.set(side);
+					this.panelsOpen.set(true);
+				},
+				showEffect: () => this.panelsOpen.set(true),
+				openLibrary: () => {
+					this.panelsOpen.set(false);
+					this.libraryDrawer()?.opened.set(true);
+				},
+			}),
+		);
 		// The desk composes the one open: its groups on are its followers.
 		effect(() => this.#desk.compose(this.draft().id));
 		effect((onCleanup) => {

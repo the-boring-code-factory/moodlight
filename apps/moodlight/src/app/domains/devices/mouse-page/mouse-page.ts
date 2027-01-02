@@ -11,12 +11,14 @@ import { MouseCustomizePanelComponent } from './customize/mouse-customize';
 import { MousePerformanceSection } from './performance/mouse-performance';
 import { MousePowerSection } from './power/mouse-power';
 import { MouseLightingSection } from './lighting/mouse-lighting';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { deviceWalkthrough } from '../../../core/walkthroughs/device-walkthrough';
 
 @Component({
 	selector: 'mouse-page',
 	styleUrl: './mouse-page.scss',
 	templateUrl: './mouse-page.html',
-	imports: [PageBarComponent, NgComponentOutlet, Battery],
+	imports: [WalkthroughAnchor, PageBarComponent, NgComponentOutlet, Battery],
 })
 export class MousePageComponent {
 	readonly #store = inject(ApplicationStore);
@@ -96,5 +98,19 @@ export class MousePageComponent {
 	protected rememberSection(item: DescriptorItem | undefined): void {
 		const id = this.id();
 		if (id && item) this.#store.setSection(id, item.title);
+	}
+
+	constructor() {
+		// Presented on its first opening, and from the dialog's help button.
+		offerWalkthrough(
+			deviceWalkthrough(
+				'mouse',
+				this.descriptor.map(({ title }) => title),
+				(section) => {
+					const id = this.id();
+					if (id) this.#store.setSection(id, section);
+				},
+			),
+		);
 	}
 }

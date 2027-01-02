@@ -12,3 +12,10 @@ getTestBed().initTestEnvironment(
 	BrowserTestingModule,
 	platformBrowserTesting(),
 );
+
+// A test drives the page as Playwright does: no walkthrough opens by itself
+// over it (`offerWalkthrough`). A spec of the first visit sets it back.
+Object.defineProperty(navigator, 'webdriver', {
+	configurable: true,
+	get: () => true,
+});

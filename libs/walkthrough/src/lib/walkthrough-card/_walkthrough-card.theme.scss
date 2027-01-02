@@ -1,0 +1,18 @@
+// Colour only — every dimension lives in walkthrough-card.scss.
+
+@mixin apply($theme: null) {
+  syn-walkthrough-card {
+    background-color: var(--syn-surface-container);
+    border-color: var(--syn-primary);
+    color: var(--syn-on-surface);
+    box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 45%);
+  }
+
+  syn-walkthrough-card .syn-walkthrough-card__heading {
+    color: var(--syn-primary);
+  }
+
+  syn-walkthrough-card .syn-walkthrough-card__where {
+    color: var(--syn-on-surface-variant);
+  }
+}

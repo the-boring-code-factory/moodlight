@@ -32,6 +32,7 @@ import {
 	ToggleGroup,
 	type ToggleGroupOption,
 } from '@moodlight/ui';
+import { WalkthroughAnchor } from '@moodlight/walkthrough';
 import type { DeskLed } from '../../models/desk-drawing';
 import { gesturesAfter } from '../../models/desk-gestures';
 import { deskColours } from '../../models/desk-lighting';
@@ -177,6 +178,7 @@ const BLACK = '#000000';
 		CdkMenuItem,
 		CdkMenuTrigger,
 		ToggleGroup,
+		WalkthroughAnchor,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {

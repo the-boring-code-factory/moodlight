@@ -16,7 +16,8 @@
 		"baseUrl": ".",
 		"paths": {
 			"@moodlight/backend-api": ["libs/backend-api/src/index.ts"],
-			"@moodlight/ui": ["libs/ui/src/index.ts"]
+			"@moodlight/ui": ["libs/ui/src/index.ts"],
+			"@moodlight/walkthrough": ["libs/walkthrough/src/index.ts"]
 		},
 		"strict": false,
 		"noUncheckedSideEffectImports": false,
