@@ -35,7 +35,8 @@ function gestureOf(
 /**
  * The gestures a device's selection stands for when it has none of its
  * own — picked before they were kept, or through its shape: everything,
- * nothing, or its cells as element names.
+ * nothing, or the groups it holds whole (`letters`, `arrows`, `wasd`…) and
+ * the rest of its elements by name.
  */
 export function gesturesFromCells(
 	selection: Selection | undefined,
@@ -48,14 +49,47 @@ export function gesturesFromCells(
 	const mask = maskOf(selection, first.rows, first.columns, device);
 	if (!mask) return [];
 	if (mask.every(Boolean)) return [{ mode: 'replace', group: ALL_ELEMENTS }];
-	return [
-		{
-			mode: 'replace',
-			elements: namesOf(
-				own.filter((cell) => mask[cell.row * cell.columns + cell.column]),
-			),
-		},
-	];
+	const picked = own.filter(
+		(cell) => mask[cell.row * cell.columns + cell.column],
+	);
+	return groupsThenNames(own, new Set(namesOf(picked)));
+}
+
+/**
+ * Some elements as the fewest gestures: each group held whole, the biggest
+ * first — `letters` before `wasd`, which it already holds — then what is
+ * left, by name. Replayed, they give back exactly those elements.
+ */
+function groupsThenNames(
+	own: readonly DeskCell[],
+	picked: ReadonlySet<string>,
+): Gesture[] {
+	const members = new Map<string, Set<string>>();
+	for (const cell of own) {
+		for (const group of cell.groups) {
+			const set = members.get(group) ?? new Set<string>();
+			set.add(cell.element);
+			members.set(group, set);
+		}
+	}
+	const whole = [...members]
+		.filter(([, names]) => [...names].every((name) => picked.has(name)))
+		.sort(([a, x], [b, y]) => y.size - x.size || a.localeCompare(b));
+	const covered = new Set<string>();
+	const gestures: Gesture[] = [];
+	for (const [group, names] of whole) {
+		if ([...names].every((name) => covered.has(name))) continue;
+		gestures.push({ mode: gestures.length ? 'add' : 'replace', group });
+		for (const name of names) covered.add(name);
+	}
+	const rest = [...picked].filter((name) => !covered.has(name));
+	if (rest.length) {
+		gestures.push({
+			mode: gestures.length ? 'add' : 'replace',
+			elements: rest,
+		});
+	}
+	return gestures;
 }
 
 /**

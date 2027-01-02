@@ -10,6 +10,8 @@
   stack-list;
 @use '../src/app/domains/studio-page/effect-library/_effect-library.theme.scss'
   as effect-library;
+@use '../src/app/domains/studio-page/import-dialog/_import-dialog.theme.scss' as
+  import-dialog;
 @use '../src/app/domains/studio-page/devices-panel/_devices-panel.theme.scss' as
   devices-panel;
 @use '../src/app/domains/backgrounds-page/_backgrounds-page.theme.scss' as
@@ -136,6 +138,7 @@ $theme-dark: theme.create-theme-dark(
   @include group-card.apply($theme-dark);
   @include participant-card.apply($theme-dark);
   @include new-group-dialog.apply($theme-dark);
+  @include import-dialog.apply($theme-dark);
   @include device-dialog.apply($theme-dark);
   @include effects-panel.apply($theme-dark);
   @include device-stage.apply($theme-dark);

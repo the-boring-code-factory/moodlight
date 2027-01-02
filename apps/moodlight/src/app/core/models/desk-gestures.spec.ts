@@ -137,6 +137,38 @@ describe('selection gestures', () => {
 		]);
 	});
 
+	it('finds back the groups an old selection held whole', () => {
+		const mask = new Set(
+			[...on(cells, 'kbd', 'letters'), ...on(cells, 'kbd', 'arrows')].map(
+				(cell) => `${cell.row},${cell.column}`,
+			),
+		);
+		const escape = own.find((cell) => cell.element === 'Escape');
+		if (!escape) throw new Error('a keyboard has an Escape');
+		mask.add(`${escape.row},${escape.column}`);
+		const old: Selection = {
+			...nothing,
+			devices: {
+				kbd: {
+					kind: 'cells',
+					cells: [...mask].map(
+						(key) => key.split(',').map(Number) as [number, number],
+					),
+				},
+			},
+		};
+		const gestures = gesturesFromCells(old, cells, 'kbd');
+		expect(gestures).toEqual([
+			{ mode: 'replace', group: 'letters' },
+			{ mode: 'add', group: 'arrows' },
+			{ mode: 'add', elements: ['Escape'] },
+		]);
+		// `wasd` is inside `letters`: not said twice. And replayed, the same keys.
+		expect(replay(gestures, own).mask).toEqual(
+			masksOf(old, cells).get('kbd')?.mask,
+		);
+	});
+
 	it('carries a group to a device of another size, and says what is missing', () => {
 		const short = cellsFor([
 			device('strip', 's', { lights: 10 } as Partial<Device>),

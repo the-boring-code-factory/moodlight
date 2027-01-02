@@ -505,13 +505,23 @@ without the groups.
 writes one outside the application, and for an editor to complete it:
 
 - **Generated, not written**: the valibot schemas in `libs/backend-api`
-  stay the one description of the format; `@valibot/to-json-schema` turns
-  them into `moodlight-effects.v1.schema.json` (draft-07), committed beside
-  them. A spec generates it again and fails when the two differ, naming the
-  command that rewrites it.
-- **Both sides agree on one example**: a shared `example.v1.json` is checked
-  against the schema in TypeScript, and the Rust tests check that an export
-  has that shape — no JSON Schema validator in the crate.
+  (`effects-file.ts`) stay the one description of the format;
+  `@valibot/to-json-schema` turns them into
+  `libs/backend-api/src/lib/effects/moodlight-effects.v1.schema.json`
+  (draft-07, one definition per part: `Composition`, `Layer`, `Selection`,
+  `Gesture`…). `effects-file.spec.ts` generates it again and fails when the
+  two differ; `WRITE_SCHEMA=1 pnpm exec nx test backend-api` rewrites it.
+  The converter is a development dependency: it stays out of the
+  application.
+- **Both sides agree on one example**: `example.v1.json`, beside the
+  schema, is read with the valibot schemas in TypeScript and by the Rust
+  tests, which check that the library keeps its selections whole, gestures
+  included — no JSON Schema validator in the crate. The built-in effects
+  (`built-in.json`) are a file of the same format, with no devices.
+- **The studio builds the file, Rust only writes it.** The devices are
+  described from the desk, which only the interface draws; Rust checks the
+  stamp (`format`, a version it reads) on the way out and on the way in,
+  and the studio validates the whole of an imported file with valibot.
 - **Files point to it**: an export starts with a `$schema` address on the
   website. Serving it there waits for a deployment, which is the
   maintainer's; until then the address does not answer, and nothing needs
@@ -543,6 +553,16 @@ Import "Evening.json"                                    3 effects
 - Chosen in advance: the same device when the file comes from this
   machine, else the same model, else the same kind and size, else none.
 - Under each device, what will not carry.
+
+As built (2027-01-01), `domains/studio-page/import-dialog`: the devices
+are listed once, under the effects, rather than under each effect — a
+device named by several effects is given its places once — and each of the
+user's devices of its kind is a checkbox, which is what lets one be given
+to several. What does not carry is one list at the foot, worked out again
+as the choice changes, and said in the status after the import. The logic
+is `core/models/effects-import.ts`: `citedIn`, `preselect`, `transpose`.
+A device that has cells and no gestures — not on the desk when it was
+exported — carries only to a device of the same size.
 
 **Merging** (STU-37) is the same dialog from the library: the effect open
 and one or more others, their devices given in advance as they are, so a

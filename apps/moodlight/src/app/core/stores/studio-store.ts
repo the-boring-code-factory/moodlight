@@ -15,6 +15,7 @@ import {
 	type Cover,
 	coverOf,
 	type Effect,
+	EffectsFile,
 	type Gesture,
 	effectOf,
 	type Layer,
@@ -22,6 +23,7 @@ import {
 	single,
 	still,
 } from '@moodlight/backend-api';
+import { getDotPath, safeParse } from 'valibot';
 import { EditHistory } from './edit-history';
 
 /**
@@ -193,18 +195,18 @@ export const StudioStore = signalStore(
 					attempt(() => backendApi.invoke('remove_composition', { id })),
 
 				/**
-				 * Writes compositions to a file the user picks. Where, or `null`
-				 * when the dialog was dismissed — or the write refused, said in
-				 * `problem`.
+				 * Writes a file of effects (`effectsFileOf`) where the user picks.
+				 * Where, or `null` when the dialog was dismissed — or the write
+				 * refused, said in `problem`.
 				 */
 				async exportCompositions(
-					compositions: readonly Composition[],
+					file: EffectsFile,
 					suggested: string,
 				): Promise<string | null> {
 					let path: string | null = null;
 					await attempt(async () => {
 						path = await backendApi.invoke('export_compositions', {
-							compositions: [...compositions],
+							file,
 							suggested,
 						});
 					});
@@ -212,19 +214,41 @@ export const StudioStore = signalStore(
 				},
 
 				/**
-				 * Adds the compositions of a file the user picks to the library.
-				 * Each is parsed on its own; one whose id the library already
-				 * holds is added beside it, with an id of its own. How many were
-				 * added, or `null` when the dialog was dismissed.
+				 * A file of effects the user picks, validated whole — for the
+				 * import dialog to offer. `null` when the dialog was dismissed, or
+				 * the file refused, said in `problem`.
 				 */
-				async importCompositions(): Promise<number | null> {
+				async readEffectsFile(): Promise<EffectsFile | null> {
+					let read: EffectsFile | null = null;
+					await attempt(async () => {
+						const answer = await backendApi.invoke('import_compositions', {});
+						if (answer === null) return;
+						const file = safeParse(EffectsFile, answer);
+						if (!file.success) {
+							const issue = file.issues[0];
+							const where = getDotPath(issue);
+							throw new Error(
+								`This file is not in the format this version reads (${where ? `${where}: ` : ''}${issue.message}).`,
+							);
+						}
+						read = file.output;
+					});
+					return read;
+				},
+
+				/**
+				 * Adds imported compositions to the library. One whose id the
+				 * library already holds is added beside it, with an id of its own.
+				 * How many were added — `null` when the backend refused, said in
+				 * `problem`.
+				 */
+				async addCompositions(
+					compositions: readonly Composition[],
+				): Promise<number | null> {
 					let added: number | null = null;
 					await attempt(async () => {
-						const read = await backendApi.invoke('import_compositions', {});
-						if (read === null) return;
-						const found = parsedList(Composition, read, 'imported effects');
 						const taken = new Set(store.library().map(({ id }) => id));
-						for (const composition of found) {
+						for (const composition of compositions) {
 							const id =
 								composition.id && !taken.has(composition.id)
 									? composition.id
@@ -234,7 +258,7 @@ export const StudioStore = signalStore(
 								composition: { ...composition, id },
 							});
 						}
-						added = found.length;
+						added = compositions.length;
 					});
 					return added;
 				},

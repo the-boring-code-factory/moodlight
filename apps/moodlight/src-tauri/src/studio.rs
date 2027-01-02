@@ -37,8 +37,14 @@ const BUILT_IN: &str = include_str!("../../../../libs/backend-api/src/lib/effect
 
 /// The effects shipped with the application.
 pub fn built_in() -> Vec<Composition> {
+    #[derive(Deserialize)]
+    struct Shipped {
+        effects: Vec<Composition>,
+    }
     // Read in a test: a broken file fails the build's tests, not a start.
-    import_text(BUILT_IN).unwrap_or_default()
+    serde_json::from_str::<Shipped>(BUILT_IN)
+        .map(|shipped| shipped.effects)
+        .unwrap_or_default()
 }
 
 /// Adds every built-in effect not offered yet, at the end. Says whether the
@@ -165,45 +171,42 @@ impl Library {
 /// by name rather than half-read.
 pub const EXPORT_FORMAT: &str = "moodlight-effects";
 
-#[derive(Debug, Serialize, Deserialize)]
-struct Exported {
-    format: String,
-    version: u32,
-    effects: Vec<Composition>,
-}
+/// The version of the file of effects this app writes and reads: the first
+/// with a JSON Schema (`libs/backend-api/src/lib/effects/`).
+pub const EXPORT_VERSION: u64 = 1;
 
-/// The compositions as a file's text: one or the whole library.
-pub fn export_text(compositions: &[Composition]) -> Result<String, String> {
-    serde_json::to_string_pretty(&Exported {
-        format: EXPORT_FORMAT.into(),
-        version: VERSION,
-        effects: compositions.to_vec(),
-    })
-    .map_err(|error| error.to_string())
-}
-
-/// The compositions a file holds — refused whole when it is not one of ours,
-/// or from a newer version.
-pub fn import_text(text: &str) -> Result<Vec<Composition>, String> {
-    #[derive(Deserialize)]
-    struct Stamp {
-        format: Option<String>,
-        version: Option<u32>,
-    }
-    let stamp: Stamp =
-        serde_json::from_str(text).map_err(|error| format!("not a file of effects: {error}"))?;
-    if stamp.format.as_deref() != Some(EXPORT_FORMAT) {
+/// The file's stamp: its format, and a version this app can read.
+fn stamped(file: &serde_json::Value) -> Result<(), String> {
+    if file.get("format").and_then(|format| format.as_str()) != Some(EXPORT_FORMAT) {
         return Err("not a file of Moodlight effects".into());
     }
-    if stamp.version.unwrap_or(0) > VERSION {
+    let version = file
+        .get("version")
+        .and_then(|version| version.as_u64())
+        .unwrap_or(0);
+    if version > EXPORT_VERSION {
         return Err(format!(
-            "the effects are version {}, this app reads {VERSION}",
-            stamp.version.unwrap_or(0)
+            "the effects are version {version}, this app reads {EXPORT_VERSION}"
         ));
     }
-    let exported: Exported = serde_json::from_str(text)
-        .map_err(|error| format!("the effects could not be read: {error}"))?;
-    Ok(exported.effects)
+    Ok(())
+}
+
+/// A file of effects as text. The studio builds it — the devices its
+/// selections name are described from the desk, which only the interface
+/// draws — and validates it; here it is only stamped and written.
+pub fn export_text(file: &serde_json::Value) -> Result<String, String> {
+    stamped(file)?;
+    serde_json::to_string_pretty(file).map_err(|error| error.to_string())
+}
+
+/// A file's content, for the studio to validate and offer, refused here
+/// only when it is not JSON, not one of ours, or from a newer version.
+pub fn import_text(text: &str) -> Result<serde_json::Value, String> {
+    let file: serde_json::Value =
+        serde_json::from_str(text).map_err(|error| format!("not a file of effects: {error}"))?;
+    stamped(&file)?;
+    Ok(file)
 }
 
 /// Sixteen random hex digits: unique enough for one person's library, and
@@ -355,20 +358,33 @@ mod tests {
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
-    #[test]
-    fn an_export_reads_back_and_anything_else_is_refused() {
-        let text = export_text(&[named("Night desk", Rgb::BLACK)]).unwrap();
-        assert!(text.contains("\"moodlight-effects\""));
-        assert_eq!(
-            import_text(&text).unwrap(),
-            vec![named("Night desk", Rgb::BLACK)]
-        );
+    /// The example the TypeScript spec reads too: a file of the schema.
+    const EXAMPLE: &str =
+        include_str!("../../../../libs/backend-api/src/lib/effects/example.v1.json");
 
+    #[test]
+    fn the_shared_example_is_read_and_its_effects_kept_whole() {
+        let file = import_text(EXAMPLE).unwrap();
+        let given = file["effects"].clone();
+        let effects: Vec<Composition> = serde_json::from_value(given.clone()).unwrap();
+        // What the library would save gives back the selections that came,
+        // gestures included — numbers may be written `1.0` for `1`.
+        let saved = serde_json::to_value(&effects).unwrap();
+        for (index, layer) in given[0]["layers"].as_array().unwrap().iter().enumerate() {
+            assert_eq!(saved[0]["layers"][index]["selection"], layer["selection"]);
+        }
+        assert_eq!(effects[0].layers[1].selection.gestures.len(), 1);
+        assert!(export_text(&file).unwrap().contains("\"devices\""));
+    }
+
+    #[test]
+    fn a_file_of_anything_else_or_from_the_future_is_refused() {
         let why = import_text(r#"{"version":1,"compositions":[]}"#).unwrap_err();
         assert!(why.contains("not a file of Moodlight effects"), "{why}");
         let why =
             import_text(r#"{"format":"moodlight-effects","version":99,"effects":[]}"#).unwrap_err();
         assert!(why.contains("version 99"), "{why}");
+        assert!(import_text("not json").is_err());
     }
 
     #[test]

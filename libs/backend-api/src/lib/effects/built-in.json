@@ -1,6 +1,8 @@
 {
+	"$schema": "https://moodlight-enb.pages.dev/schemas/moodlight-effects.v1.schema.json",
 	"format": "moodlight-effects",
 	"version": 1,
+	"devices": {},
 	"effects": [
 		{
 			"id": "built-in-sunset",
