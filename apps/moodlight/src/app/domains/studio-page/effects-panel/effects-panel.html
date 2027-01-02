@@ -7,28 +7,6 @@
         layer.
       </p>
     }
-    @if (draft().tempo) {
-      <div class="effects-panel__beats">
-        <syn-switch
-          labelPosition="before"
-          [checked]="!!effect.beats"
-          (checkedChange)="onInTime($event)"
-        >
-          In time with the tempo
-        </syn-switch>
-        @if (effect.beats; as beats) {
-          <syn-number-field
-            ariaLabel="Beats per cycle"
-            [value]="beats"
-            [min]="0.25"
-            [max]="64"
-            [step]="0.25"
-            unit="beats per cycle"
-            (valueChange)="onBeats($event)"
-          ></syn-number-field>
-        }
-      </div>
-    }
     <ambience-panel
       [ambience]="effect.ambience"
       (ambienceChange)="onAmbience($event)"

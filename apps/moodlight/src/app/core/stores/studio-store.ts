@@ -21,7 +21,6 @@ import {
 	single,
 	still,
 } from '@moodlight/backend-api';
-import { cycleSeconds, DEFAULT_BEATS, inTime, moves } from '../models/tempo';
 import { EditHistory } from './edit-history';
 
 /**
@@ -465,78 +464,11 @@ export const StudioStore = signalStore(
 					);
 				},
 
-				/**
-				 * The effect's ambience, from the panel. An effect keeping time
-				 * stays in time when its motion changes kind; a speed moved by hand
-				 * is a choice to leave the tempo, and the beats are let go.
-				 */
+				/** The effect's ambience, from the panel. */
 				setAmbience(ambience: Ambience): void {
-					const tempo = store.draft().tempo;
-					effects((all) =>
-						all.map((effect, i) => {
-							if (i !== store.effect()) return effect;
-							if (!tempo || !effect.beats) return { ...effect, ambience };
-							const timed = inTime(ambience, cycleSeconds(tempo, effect.beats));
-							if (ambience.motion.type !== effect.ambience.motion.type) {
-								return { ...effect, ambience: timed };
-							}
-							return JSON.stringify(timed) === JSON.stringify(ambience)
-								? { ...effect, ambience }
-								: { ...effect, ambience, beats: null };
-						}),
-					);
-				},
-
-				/**
-				 * The composition's tempo, or none. Every effect keeping time is
-				 * rewritten at once — that is what keeping time together means.
-				 * Starting it puts every effect that moves in time, one cycle
-				 * every `DEFAULT_BEATS` beats, unless it already had its beats.
-				 */
-				setTempo(tempo: number | null): void {
-					patchState(store, ({ draft }) => ({
-						draft: {
-							...draft,
-							tempo,
-							layers: tempo
-								? draft.layers.map((layer) => ({
-										...layer,
-										effects: layer.effects.map((effect) =>
-											effect.beats || (!draft.tempo && moves(effect.ambience))
-												? {
-														...effect,
-														beats: effect.beats ?? DEFAULT_BEATS,
-														ambience: inTime(
-															effect.ambience,
-															cycleSeconds(
-																tempo,
-																effect.beats ?? DEFAULT_BEATS,
-															),
-														),
-													}
-												: effect,
-										),
-									}))
-								: draft.layers,
-						},
-					}));
-				},
-
-				/** One cycle every `beats` beats for the current effect, or free. */
-				setBeats(beats: number | null): void {
-					const tempo = store.draft().tempo;
 					effects((all) =>
 						all.map((effect, i) =>
-							i !== store.effect()
-								? effect
-								: {
-										...effect,
-										beats,
-										ambience:
-											beats && tempo
-												? inTime(effect.ambience, cycleSeconds(tempo, beats))
-												: effect.ambience,
-									},
+							i === store.effect() ? { ...effect, ambience } : effect,
 						),
 					);
 				},
@@ -590,8 +522,6 @@ export const StudioStore = signalStore(
 					methods.setAmbience,
 					() => `ambience-${store.layer()}-${store.effect()}`,
 				),
-				setTempo: recorded('Change the tempo', methods.setTempo, () => 'tempo'),
-				setBeats: recorded('Change the beats', methods.setBeats, () => 'beats'),
 			};
 		},
 	),

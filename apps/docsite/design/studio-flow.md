@@ -84,18 +84,17 @@ Today's speeds are sliders over a range. Two additions:
   in beats instead of seconds — "one crossing every 2 beats" — so layers keep
   time with each other, and changing the tempo moves them all together.
 
-**As built**: the tempo is the composition's, and "in beats" is per effect —
-one cycle every N beats, for everything running in it (a drifting palette, a
-wave, a pulse, a twinkle). The studio writes the speeds; the engine never
-hears of beats. A speed moved by hand afterwards is a choice to leave the
-tempo, and the effect lets its beats go.
-
-**Turned on, the tempo puts everything in time at once** (2027-01-01): the
-switch, called **Tempo** (it was "Keep time", and did nothing visible until
-each effect was put in time one by one), gives every effect that moves one
-cycle every 4 beats; one already given its beats keeps them. Beside the bpm
-it says how many effects keep time. An effect leaves it, or takes another
-count, from its own panel.
+**As built, then taken out** (2027-01-01): the tempo was the composition's,
+and "in beats" per effect — one cycle every N beats, for everything running
+in it — the studio writing the speeds, the engine never hearing of beats. A
+switch, first "Keep time" and then **Tempo**, put every moving effect in
+time at once. It was still not clear how to use it: a number of beats per
+effect, with no view of time, does not show what moves with what. So the
+interface lost the tempo and the beats, and the question goes to an
+**animation editor** (#183) — time visible as a timeline, keys on an
+effect's settings, a tempo as a grid to snap them to rather than a number
+that rewrites speeds. The format keeps the optional `tempo` and `beats`, so
+saved and exported effects stay readable.
 
 ## The page
 
@@ -105,12 +104,12 @@ lighting:
 
 ```
 ┌──────────────────────────────────────────────┬──────────────────────────┐
-│  THE DESK      ( GROUPS [Desk] [Lights] )    │ Tempo ♩ 96 · 3 in time   │
-│  ┌────────────────────────────────────────┐  ├──────────────────────────┤
-│  │✋  the groups' devices, where they      │  │ DEVICES | LAYERS         │
-│  │⊕  stand, lit; hidden ones as ghosts    │  │ ⠿ 👁 WASD glow           │
-│  │✥ ↺ · ⬚ ◯ ➰ · ↶ ↷  devices, zones, undo │  │ ⠿ 👁 Base breathing      │
-│  └────────────────────────────────────────┘  │ [ + Layer ]              │
+│  THE DESK      ( GROUPS [Desk] [Lights] )    │ DEVICES | LAYERS         │
+│  ┌────────────────────────────────────────┐  │ ⠿ 👁 WASD glow           │
+│  │✋  the groups' devices, where they      │  │ ⠿ 👁 Base breathing      │
+│  │⊕  stand, lit; hidden ones as ghosts    │  │ [ + Layer ]              │
+│  │✥ ↺ · ⬚ ◯ ➰ · ↶ ↷  devices, zones, undo │  │                          │
+│  └────────────────────────────────────────┘  │                          │
 │                                              ├──────────────────────────┤
 │                                              │ EFFECT of WASD glow      │
 ├──────────────────────────────────────────────┴──────────────────────────┤
@@ -156,8 +155,7 @@ lighting:
   down, clear its selection, remove. Its line says what it covers and what
   its effect does: "17 elements · #ff0000 · pulse".
 - **The effects panel** (built 2026-12-31), under the layers: the chosen
-  layer's **one** effect — its beats when the composition keeps time, and
-  the ambience panel a group card uses (colour, motion, brightness,
+  layer's **one** effect — the ambience panel a group card uses (colour, motion, brightness,
   reaction). A layer used to stack effects, each with its own blend; that
   made two ways of mixing, one per layer and one per effect, under the same
   word, and the first effect's blend did nothing. Two effects on the same
@@ -202,8 +200,7 @@ lighting:
   whose id the library already holds comes in beside it, with an id of its
   own — an import never overwrites.
 - **No bar over the page any more**: with nothing to save, the name, Open,
-  New and the status went to the library; the tempo, which
-  belongs to the whole composition, sits over the layers.
+  New and the status went to the library.
 - **Layers** and **effects** reorder by drag and, without a pointer, by a
   grip that takes ↑ and ↓ — the same pattern as the show's cards.
 - **Where it lands** stays the way to pick without a pointer, on a shape,
@@ -245,7 +242,8 @@ path first.
    names a richer composition.
 4. **The selection** (STU-2, STU-3): the device drawn LED by LED, click and
    drag, keyboard cursor, per-shape storage.
-5. **Rhythm** (STU-8): exact figures, then the tempo.
+5. **Rhythm** (STU-8): exact figures; the tempo, built and taken out, goes
+   to an animation editor (#183).
 
 ## The desk
 

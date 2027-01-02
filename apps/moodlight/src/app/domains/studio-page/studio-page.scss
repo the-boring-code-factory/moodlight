@@ -19,18 +19,6 @@ h2 {
   text-transform: uppercase;
 }
 
-// The composition's tempo, one line over the layers.
-.studio-page__in-time {
-  font-size: 0.85rem;
-}
-
-.studio-page__tempo {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 // An editor: the workspace takes what is left, the panels keep a width a
 // form reads well at. The desk takes the height left above the library's
 // handle.

@@ -80,19 +80,6 @@ describe('EffectsPanel', () => {
 		);
 	});
 
-	it('keeps an effect in time with the tempo, when there is one', async () => {
-		const { click, studio, view } = await setup();
-		expect(
-			screen.queryByRole('switch', { name: 'In time with the tempo' }),
-		).toBeNull();
-
-		studio.setTempo(120);
-		await view.fixture.whenStable();
-		await click(screen.getByRole('switch', { name: 'In time with the tempo' }));
-
-		expect(studio.currentEffect()?.beats).toBe(4);
-	});
-
 	it('sums an effect up in a few words', () => {
 		expect(
 			summary({

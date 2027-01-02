@@ -31,32 +31,6 @@
 
   <div class="studio-page__panels">
     <!--
-      The composition's tempo, over its layers: turned on, every effect that
-      moves keeps time with it, so changing it moves them all together.
-    -->
-    <syn-panel class="studio-page__tempo">
-      <syn-switch
-        labelPosition="before"
-        [checked]="!!draft().tempo"
-        (checkedChange)="onKeepTime($event)"
-      >
-        Tempo
-      </syn-switch>
-      @if (draft().tempo; as tempo) {
-        <syn-number-field
-          ariaLabel="Tempo, beats per minute"
-          [value]="tempo"
-          [min]="20"
-          [max]="300"
-          [step]="0.5"
-          unit="bpm"
-          (valueChange)="onTempo($event)"
-        ></syn-number-field>
-        <span class="studio-page__in-time">{{ inTime() }}</span>
-      }
-    </syn-panel>
-
-    <!--
       Two tabs share the top of the column: the devices on the desk, with an
       eye each, and the layers — the work, shown first.
     -->
