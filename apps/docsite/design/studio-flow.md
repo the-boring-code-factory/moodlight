@@ -177,13 +177,19 @@ lighting:
   (STU-34), the open one marked — from the first start, the four effects the website shows, which ship
   with the application (STU-33);
   ← → Home End move along it, Escape puts it down. Its toolbar is a row
-  of icons (`syn-toolbar`), each named by its tooltip. **Choosing one opens it,
+  of icons (`syn-toolbar`), each named by its tooltip, centred with the
+  filter beside it — on a wide screen, a bar on the left and a field on
+  the right left the screen's width between them. The cards are all as
+  tall as the tallest, and the row's scrollbar is the show's playlist's
+  (`core/styles/_scrollbar.scss`), under the cards rather than over them. **Choosing one opens it,
   and the groups turned on follow it at once.** Its toolbar: New,
   Duplicate, Rename (or a double click or F2 on a card), Delete — in two
   presses, saying what becomes of its groups: deleting the one open moves
   the groups on to the next in the row, which opens (the one before when it
   was the last, a new one when none is left) — Import, Export (the
-  one open), Export all, and a filter by name.
+  one open), Export all, and a filter by name. **A right click on a card**
+  (or the Menu key, Shift+F10) offers the same on that effect, open or
+  not: Open, Duplicate, Rename, Delete, Export this effect (2027-01-01).
 - **Each card is the desk in miniature** (STU-34, 2027-01-01): every
   device on the desk, the hidden ones left out, where it stands, lit by the
   composition as the desk would light it — a snapshot at one and a half

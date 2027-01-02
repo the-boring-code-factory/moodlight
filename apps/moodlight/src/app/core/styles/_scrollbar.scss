@@ -1,0 +1,50 @@
+// The application's scrollbar for a row scrolled sideways, shaped like a
+// switch: a rounded track and a rounded thumb, in the switch's colours. One
+// description for every such row — the show's playlist, the studio's
+// library — so they look alike.
+//
+// Drawn with the `::-webkit-scrollbar` pseudo-elements, which WebKitGTK —
+// the Tauri window — and Chromium both honour, and which make a bar that
+// takes its own room under the row. WebKitGTK's own overlay bar is drawn
+// over the content instead.
+//
+// ⚠️ Never `scrollbar-color` / `scrollbar-width` where those pseudo-elements
+// work: WebKitGTK 2.54 knows the standard properties, and once one is set it
+// ignores the pseudo-elements and goes back to its overlay bar. Firefox,
+// which has no pseudo-elements, gets the standard ones.
+
+/// Structure: the bar's size and shape. In a component's own stylesheet.
+@mixin shape {
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+  }
+
+  &::-webkit-scrollbar {
+    height: 0.625rem;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+  }
+}
+
+/// Colour: the theme's primary on a surface-variant track, following the
+/// device's colour. In a component's theme file.
+@mixin colours {
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-color: var(--syn-primary) var(--syn-surface-variant);
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: var(--syn-surface-variant);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--syn-primary);
+
+    &:hover {
+      background-color: var(--syn-primary-hover);
+    }
+  }
+}
