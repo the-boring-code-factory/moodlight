@@ -1,0 +1,20 @@
+// Structure only — the LEDs paint themselves, and the desk and the bodies
+// are coloured in _desk-thumbnail.theme.scss.
+
+:host {
+  display: block;
+  aspect-ratio: 16 / 7;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.desk-thumbnail__svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+// Thick enough to read at this size: the mat's edge is its only light.
+.desk-thumbnail__ring {
+  stroke-width: 10;
+}

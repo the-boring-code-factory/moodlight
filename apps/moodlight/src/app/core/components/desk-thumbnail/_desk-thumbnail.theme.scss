@@ -1,0 +1,20 @@
+// Colour only — every dimension lives in desk-thumbnail.scss. The same dark
+// desk and bodies as the studio's desk, so the light reads as light.
+
+/// $theme is accepted for compatibility with the call in styles.scss, which
+/// still passes the legacy map. Unused here.
+@mixin apply($theme: null) {
+  desk-thumbnail {
+    background-color: var(--syn-surface-variant);
+
+    .desk-thumbnail__body {
+      fill: color-mix(in srgb, var(--syn-surface-container) 70%, #000);
+      stroke: color-mix(in srgb, var(--syn-on-surface) 25%, transparent);
+      stroke-width: 2;
+    }
+
+    .desk-thumbnail__device--beneath .desk-thumbnail__body {
+      fill: color-mix(in srgb, var(--syn-surface-container) 85%, #000);
+    }
+  }
+}

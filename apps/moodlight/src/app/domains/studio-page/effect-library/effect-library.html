@@ -79,11 +79,20 @@
           <li class="effect-library__item">
             @if (editing() === composition.id) {
               <div class="effect-library__card effect-library__card--editing">
-                <ambience-preview
-                  [composition]="composition"
-                  [columns]="16"
-                  [ariaLabel]="composition.name"
-                />
+                @if (desk().length) {
+                  <desk-thumbnail
+                    [placed]="desk()"
+                    [composition]="composition"
+                    [running]="true"
+                    [ariaLabel]="composition.name"
+                  />
+                } @else {
+                  <ambience-preview
+                    [composition]="composition"
+                    [columns]="16"
+                    [ariaLabel]="composition.name"
+                  />
+                }
                 <input
                   #field
                   class="effect-library__name-field"
@@ -109,12 +118,25 @@
                 (click)="choose.emit(composition.id)"
                 (dblclick)="startRename(composition.id)"
                 (keydown)="onCardKey($event, i, composition.id)"
+                (pointerenter)="live.set(composition.id)"
+                (pointerleave)="rest(composition.id)"
+                (focus)="live.set(composition.id)"
+                (blur)="rest(composition.id)"
               >
-                <ambience-preview
-                  aria-hidden="true"
-                  [composition]="composition"
-                  [columns]="16"
-                />
+                @if (desk().length) {
+                  <desk-thumbnail
+                    aria-hidden="true"
+                    [placed]="desk()"
+                    [composition]="composition"
+                    [running]="live() === composition.id"
+                  />
+                } @else {
+                  <ambience-preview
+                    aria-hidden="true"
+                    [composition]="composition"
+                    [columns]="16"
+                  />
+                }
                 <span class="effect-library__name">{{ composition.name }}</span>
                 <span
                   class="effect-library__detail"

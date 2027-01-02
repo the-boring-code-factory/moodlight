@@ -1,0 +1,51 @@
+<!--
+  The desk's markup without its tools: each device's body and its LEDs, in
+  millimetres, the whole desk framed. `aria-hidden` inside: the host carries
+  the label.
+-->
+<svg
+  class="desk-thumbnail__svg"
+  aria-hidden="true"
+  preserveAspectRatio="xMidYMid meet"
+  [attr.viewBox]="viewBox()"
+>
+  @for (each of drawn(); track each.device.id) {
+    <g
+      [class.desk-thumbnail__device--beneath]="each.drawing.beneath"
+      [attr.transform]="transformOf(each)"
+    >
+      <path class="desk-thumbnail__body" [attr.d]="each.drawing.outline"></path>
+      @for (led of each.drawing.leds; track trackLed($index, led)) {
+        @if (led.round) {
+          <ellipse
+            [attr.cx]="led.x + led.width / 2"
+            [attr.cy]="led.y + led.height / 2"
+            [attr.rx]="led.width / 2"
+            [attr.ry]="led.height / 2"
+            [attr.fill]="colourOf(each.device.id, $index)"
+          ></ellipse>
+        } @else if (led.ring) {
+          <rect
+            class="desk-thumbnail__ring"
+            [attr.x]="led.x + 3"
+            [attr.y]="led.y + 3"
+            [attr.width]="led.width - 6"
+            [attr.height]="led.height - 6"
+            rx="10"
+            fill="none"
+            [attr.stroke]="colourOf(each.device.id, $index)"
+          ></rect>
+        } @else {
+          <rect
+            [attr.x]="led.x"
+            [attr.y]="led.y"
+            [attr.width]="led.width"
+            [attr.height]="led.height"
+            rx="2"
+            [attr.fill]="colourOf(each.device.id, $index)"
+          ></rect>
+        }
+      }
+    </g>
+  }
+</svg>

@@ -19,9 +19,7 @@ import {
 	CdkMenuTrigger,
 } from '@angular/cdk/menu';
 import {
-	at,
 	type Composition,
-	composeLayers,
 	type GroupId,
 	type Selection,
 } from '@moodlight/backend-api';
@@ -32,7 +30,8 @@ import {
 	ToggleGroup,
 	type ToggleGroupOption,
 } from '@moodlight/ui';
-import { AVERAGED, type DeskLed } from '../../models/desk-drawing';
+import type { DeskLed } from '../../models/desk-drawing';
+import { deskColours } from '../../models/desk-lighting';
 import { byGroupOrder, groupName } from '../../models/desk-elements';
 import { bounds, type Placed } from '../../models/desk-layout';
 import {
@@ -145,29 +144,6 @@ const ZOOM_LIMITS = { closest: 120, farthest: 8_000 };
 
 const BLACK = '#000000';
 
-/** The mean of a frame's colours: what a zone with no column shows. */
-function average(frame: readonly (readonly string[])[]): string {
-	let r = 0;
-	let g = 0;
-	let b = 0;
-	let count = 0;
-	for (const row of frame) {
-		for (const hex of row) {
-			const value = Number.parseInt(hex.slice(1), 16);
-			r += (value >> 16) & 0xff;
-			g += (value >> 8) & 0xff;
-			b += value & 0xff;
-			count++;
-		}
-	}
-	if (count === 0) return BLACK;
-	const channel = (sum: number) =>
-		Math.round(sum / count)
-			.toString(16)
-			.padStart(2, '0');
-	return `#${channel(r)}${channel(g)}${channel(b)}`;
-}
-
 /**
  * The studio's desk: the devices of the groups turned on in the bar over
  * it, drawn where they stand, lit by the composition being built. A device
@@ -271,40 +247,9 @@ export class DeskView {
 	});
 
 	/** Each device's LED colours for the current frame, by device id. */
-	protected readonly colours = computed(() => {
-		const composition = this.composition();
-		const tick = at(this.seconds());
-		const lit = new Map<string, string[]>();
-		for (const { device, drawing } of this.placed()) {
-			if (!composition) {
-				lit.set(
-					device.id,
-					drawing.leds.map(() => BLACK),
-				);
-				continue;
-			}
-			const frame = composeLayers(
-				composition,
-				drawing.rows,
-				drawing.columns,
-				tick,
-				[],
-				device.id,
-			);
-			const mean = drawing.leds.some((led) => led.column === AVERAGED)
-				? average(frame)
-				: BLACK;
-			lit.set(
-				device.id,
-				drawing.leds.map((led) =>
-					led.column === AVERAGED
-						? mean
-						: (frame[led.row]?.[led.column] ?? BLACK),
-				),
-			);
-		}
-		return lit;
-	});
+	protected readonly colours = computed(() =>
+		deskColours(this.placed(), this.composition(), this.seconds()),
+	);
 
 	protected readonly status = signal('');
 

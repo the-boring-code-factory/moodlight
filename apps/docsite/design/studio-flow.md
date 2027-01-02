@@ -175,8 +175,8 @@ lighting:
   the background manager lists its show. Its handle is always there, fixed
   at the bottom: it names the composition open, and beside it is said what
   last happened. Pressed (or Enter), the drawer rises with a row of
-  compositions scrolled sideways, each drawn running, the open one marked
-  — from the first start, the four effects the website shows, which ship
+  compositions scrolled sideways, each a snapshot of the desk lit by it
+  (STU-34), the open one marked — from the first start, the four effects the website shows, which ship
   with the application (STU-33);
   ← → Home End move along it, Escape puts it down. Its toolbar is a row
   of icons (`syn-toolbar`), each named by its tooltip. **Choosing one opens it,
@@ -186,6 +186,14 @@ lighting:
   the groups on to the next in the row, which opens (the one before when it
   was the last, a new one when none is left) — Import, Export (the
   one open), Export all, and a filter by name.
+- **Each card is the desk in miniature** (STU-34, 2027-01-01): every
+  device on the desk, the hidden ones left out, where it stands, lit by the
+  composition as the desk would light it — a snapshot at one and a half
+  seconds, so a wave has moved and a star has lit. The card pointed at or
+  focused runs; the others hold still, so a long row does not flicker and
+  costs nothing. It replaced a strip of sixteen coloured boxes, which said
+  what the colours were but not where they would go. With no device to
+  draw, the card falls back to that strip.
 - **Effects travel as files** (STU-31): a `.json` stamped
   `"format": "moodlight-effects"` and a version, holding a list of
   compositions. Written and read by the Rust backend behind the native file

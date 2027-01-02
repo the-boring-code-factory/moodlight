@@ -88,6 +88,16 @@ export class StudioPage implements OnInit, OnDestroy {
 	readonly #app = inject(ApplicationStore);
 	readonly #route = inject(ActivatedRoute);
 	readonly #desk = inject(DeskStore);
+
+	/**
+	 * The whole desk, what is hidden on it left out: what the library's
+	 * miniatures light, every group's devices, not only the ones on — a
+	 * snapshot of the effect wherever it could go.
+	 */
+	protected readonly deskShown = computed(() => {
+		const ghosts = new Set(this.#desk.ghosts());
+		return this.#desk.placed().filter(({ device }) => !ghosts.has(device.id));
+	});
 	protected readonly draft = this.#studio.draft;
 	protected readonly layer = this.#studio.currentLayer;
 	protected readonly problem = this.#studio.problem;

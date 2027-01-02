@@ -11,7 +11,9 @@ import {
 import type { Composition } from '@moodlight/backend-api';
 import { Button, TextField, Toolbar, type ToolbarAction } from '@moodlight/ui';
 import { AmbiencePreview } from '../../../core/components/ambience-preview/ambience-preview';
+import { DeskThumbnail } from '../../../core/components/desk-thumbnail/desk-thumbnail';
 import { PlaceIcon } from '../../../core/components/place-icon/place-icon';
+import type { Placed } from '../../../core/models/desk-layout';
 import { nextAfter } from '../../../core/stores/studio-store';
 
 /** 24×24 stroked icons, as path data (`ToolbarAction.icon`). */
@@ -35,7 +37,8 @@ export type LibraryRename = { id: string; name: string };
  *
  * The handle is always there, fixed at the bottom: it names the composition
  * open and says what last happened. Pressed, the drawer rises with a row of
- * compositions to scroll through, each drawn running; choosing one opens it
+ * compositions to scroll through, each a snapshot of the desk lit by it —
+ * moving while pointed at or focused; choosing one opens it
  * and the groups turned on follow it. A small toolbar makes a new one,
  * duplicates, renames (also a double click or F2 on a card) and deletes the
  * one open, imports a file of effects, exports the open one or all of
@@ -48,7 +51,14 @@ export type LibraryRename = { id: string; name: string };
 	selector: 'effect-library',
 	templateUrl: './effect-library.html',
 	styleUrl: './effect-library.scss',
-	imports: [AmbiencePreview, Button, PlaceIcon, TextField, Toolbar],
+	imports: [
+		AmbiencePreview,
+		Button,
+		DeskThumbnail,
+		PlaceIcon,
+		TextField,
+		Toolbar,
+	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { '(keydown.escape)': 'close()' },
 })
@@ -56,6 +66,11 @@ export class EffectLibrary {
 	readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	readonly library = input.required<readonly Composition[]>();
+	/**
+	 * The devices each card draws, where they stand on the desk. None: the
+	 * card shows the effect as a strip instead.
+	 */
+	readonly desk = input<readonly Placed[]>([]);
 	/** The id of the composition open in the studio. */
 	readonly openId = input('');
 	/** The names of the groups following each composition, by its id. */
@@ -77,6 +92,13 @@ export class EffectLibrary {
 	/** Whether the drawer is up. */
 	readonly opened = signal(false);
 	protected readonly query = signal('');
+	/** The card pointed at or focused, by id: the only miniature moving. */
+	protected readonly live = signal<string | null>(null);
+
+	/** A card no longer pointed at or focused stops — unless another took over. */
+	protected rest(id: string): void {
+		this.live.update((live) => (live === id ? null : live));
+	}
 	protected readonly icons = ICONS;
 	/** The composition whose name is being typed, by id. */
 	protected readonly editing = signal<string | null>(null);
