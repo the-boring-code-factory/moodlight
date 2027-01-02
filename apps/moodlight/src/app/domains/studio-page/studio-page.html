@@ -21,6 +21,7 @@
       -->
     <desk-view
       class="studio-page__desk"
+      synWalkthroughAnchor="desk"
       [composition]="draft()"
       [(tool)]="tool"
       [selection]="layer()?.selection"
@@ -34,7 +35,7 @@
       Two tabs share the top of the column: the devices on the desk, with an
       eye each, and the layers — the work, shown first.
     -->
-    <syn-panel class="studio-page__side">
+    <syn-panel class="studio-page__side" synWalkthroughAnchor="side">
       <syn-tab-bar
         ariaLabel="The desk's devices and the layers"
         idPrefix="studio-side"
@@ -57,7 +58,7 @@
     </syn-panel>
 
     @if (layer(); as layer) {
-      <syn-panel>
+      <syn-panel synWalkthroughAnchor="effects">
         <h2 id="studio-effects">Effect of {{ layer.name }}</h2>
         <effects-panel aria-labelledby="studio-effects"></effects-panel>
       </syn-panel>
@@ -66,6 +67,7 @@
 </div>
 
 <effect-library
+  synWalkthroughAnchor="library"
   [library]="library()"
   [desk]="deskShown()"
   [openId]="draft().id"

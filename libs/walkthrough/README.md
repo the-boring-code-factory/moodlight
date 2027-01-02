@@ -24,8 +24,16 @@ export const studioWalkthrough: Walkthrough = {
 ```
 
 ```ts
-inject(Walkthroughs).startIfUnseen(studioWalkthrough); // a first visit
-inject(Walkthroughs).start(studioWalkthrough); // a help button
+constructor() {
+	// Offered to the help button while the page is on screen, and started
+	// on a first visit. Withdrawn — and ended, if showing — with the page.
+	offerWalkthrough(studioWalkthrough);
+}
+```
+
+```ts
+inject(Walkthroughs).startOffered(); // a help button: the latest offered
+inject(Walkthroughs).start(studioWalkthrough); // or one in particular
 ```
 
 - **Anchors, not selectors**: a step names a part by the anchor an element
@@ -35,8 +43,14 @@ inject(Walkthroughs).start(studioWalkthrough); // a help button
   step's heading and stays in the card; each step is announced; Escape
   ends, the arrow keys go on and back; ending gives the focus back.
 - **Remembered** by `WALKTHROUGH_MEMORY` (`localStorage` by default) at the
-  walkthrough's version. Tests and story plays that drive a page provide
-  `allSeen()`, so no walkthrough opens over them.
+  walkthrough's version, once it is ended. One that found nothing of itself
+  on the page is not counted as seen.
+- **Never by itself under automation**: `offerWalkthrough` does not start
+  one when `navigator.webdriver` is set — Playwright, story plays, the
+  website's captures. The application's unit tests set it too
+  (`test-setup.ts`). The help button still works there.
+- **Keys stay in the card**: none reaches the page beneath — not its
+  shortcuts, nor a CDK dialog's Escape.
 - **Colours**: `src/walkthrough.theme.scss`, one mixin the application
   includes once.
 

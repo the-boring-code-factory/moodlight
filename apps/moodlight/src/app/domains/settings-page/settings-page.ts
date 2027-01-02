@@ -16,6 +16,8 @@ import type { CompositorChoice } from '../../core/models/compositor-choice';
 import type { Language } from '../../core/models/language';
 import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { settingsWalkthrough } from './settings-walkthrough';
 
 /**
  * The application's own settings, as opposed to a device's.
@@ -28,6 +30,7 @@ import { WallpapersStore } from '../../core/stores/wallpapers-store';
 	templateUrl: './settings-page.html',
 	styleUrl: './settings-page.scss',
 	imports: [
+		WalkthroughAnchor,
 		LanguagePanel,
 		MachinePanel,
 		Panel,
@@ -46,6 +49,8 @@ export class SettingsPage {
 	protected readonly setterChoice = computed(() => this.#library.show().setter);
 
 	constructor() {
+		// Presented on a first visit, and again from the bar's help button.
+		offerWalkthrough(settingsWalkthrough);
 		// The show and the setters, read on the way in: the choice is saved
 		// with the show, and a settings page opened first must not save an
 		// empty show over the real one.

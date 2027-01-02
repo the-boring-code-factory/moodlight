@@ -7,12 +7,14 @@ import {
 	type PageBarDescriptor,
 } from '../../page-bar/page-bar';
 import { MousematLightingSection } from './lighting/mousemat-lighting';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { deviceWalkthrough } from '../../../core/walkthroughs/device-walkthrough';
 
 @Component({
 	selector: 'mousemat-page',
 	templateUrl: './mousemat-page.html',
 	styleUrl: './mousemat-page.scss',
-	imports: [CommonModule, PageBarComponent],
+	imports: [WalkthroughAnchor, CommonModule, PageBarComponent],
 })
 export class MousematPageComponent {
 	readonly #store = inject(ApplicationStore);
@@ -66,5 +68,19 @@ export class MousematPageComponent {
 	protected rememberSection(item: DescriptorItem | undefined): void {
 		const id = this.id();
 		if (id && item) this.#store.setSection(id, item.title);
+	}
+
+	constructor() {
+		// Presented on its first opening, and from the dialog's help button.
+		offerWalkthrough(
+			deviceWalkthrough(
+				'mousemat',
+				this.descriptor.map(({ title }) => title),
+				(section) => {
+					const id = this.id();
+					if (id) this.#store.setSection(id, section);
+				},
+			),
+		);
 	}
 }

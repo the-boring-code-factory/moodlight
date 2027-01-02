@@ -70,6 +70,9 @@ export class WalkthroughCard {
 	}
 
 	protected onKey(event: KeyboardEvent): void {
+		// No key reaches the page beneath while it shows: not its shortcuts,
+		// nor a dialog's Escape — the CDK listens for those on the body.
+		event.stopPropagation();
 		if (event.key === 'Escape') {
 			event.preventDefault();
 			this.end.emit();

@@ -168,7 +168,10 @@ lighting:
 - **The workspace** takes the
   window's height (2026-12-31): no heading shown, no paragraph of
   explanations under it — they are read out with the desk, and the
-  interface will present itself through a walkthrough (STU-18, #182).
+  interface presents itself through a walkthrough (STU-18, #182): seven
+  steps on a first visit — the desk, its tools, the groups, the Devices and
+  Layers tabs, the layer's effect, the library (its drawer opened for it) —
+  replayed from the help button in the bar.
 - **The library is a drawer at the foot of the screen** (2026-12-31), as
   the background manager lists its show. Its handle is always there, fixed
   at the bottom: it names the composition open, and beside it is said what

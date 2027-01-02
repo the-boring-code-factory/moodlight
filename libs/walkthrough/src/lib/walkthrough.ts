@@ -8,6 +8,7 @@ import { ComponentPortal } from '@angular/cdk/portal';
 import { DOCUMENT } from '@angular/common';
 import {
 	type ComponentRef,
+	computed,
 	Injectable,
 	inject,
 	type Signal,
@@ -116,6 +117,12 @@ export class Walkthroughs {
 	/** The step showing, or `null`. */
 	readonly showing: Signal<Showing | null> = this.#showing.asReadonly();
 
+	/** What the pages on screen offer, the latest — a dialog over a page — last. */
+	readonly #offers = signal<readonly Walkthrough[]>([]);
+
+	/** The walkthrough a help button starts: the latest offered, or `null`. */
+	readonly offered = computed(() => this.#offers().at(-1) ?? null);
+
 	#veil: OverlayRef | null = null;
 	#spotlight: ComponentRef<WalkthroughSpotlight> | null = null;
 	#pane: OverlayRef | null = null;
@@ -149,6 +156,31 @@ export class Walkthroughs {
 			(each) => each.isConnected && (each.checkVisibility?.() ?? true),
 		);
 		return shown[shown.length - 1] ?? null;
+	}
+
+	// ── offers ────────────────────────────────────────────────────────────
+
+	/**
+	 * A page, or a dialog, says it can be presented — what a help button
+	 * starts. Prefer `offerWalkthrough()`, which withdraws it with the page.
+	 */
+	offer(walkthrough: Walkthrough): void {
+		this.#offers.update((offers) => [...offers, walkthrough]);
+	}
+
+	/** The page is gone: its walkthrough with it, ended unseen if showing. */
+	withdraw(walkthrough: Walkthrough): void {
+		const offers = [...this.#offers()];
+		const at = offers.lastIndexOf(walkthrough);
+		if (at >= 0) offers.splice(at, 1);
+		this.#offers.set(offers);
+		if (this.#showing()?.walkthrough === walkthrough) this.#close();
+	}
+
+	/** Starts what is offered — the help button. */
+	startOffered(): void {
+		const walkthrough = this.offered();
+		if (walkthrough) void this.start(walkthrough);
 	}
 
 	// ── running ───────────────────────────────────────────────────────────
@@ -225,10 +257,9 @@ export class Walkthroughs {
 			this.#show(walkthrough, at, step, target);
 			return;
 		}
-		if (direction === 1) {
-			if (this.#showing()) this.end();
-			else this.#memory.remember(walkthrough.id, walkthrough.version);
-		}
+		// Past the last: over. Nothing shown at all — the page not drawn yet —
+		// is not seen: it will be offered again.
+		if (direction === 1 && this.#showing()) this.end();
 	}
 
 	#show(

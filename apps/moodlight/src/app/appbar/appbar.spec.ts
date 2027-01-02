@@ -35,6 +35,23 @@ describe('AppBar', () => {
 		expect(entry('Background manager')).toBeVisible();
 	});
 
+	it('offers no help where the page cannot present itself', async () => {
+		await setup();
+		expect(
+			screen.queryByRole('button', { name: 'Show me around this page' }),
+		).toBeNull();
+	});
+
+	it('asks for the page to present itself, where it can', async () => {
+		const requested = vi.fn();
+		await render(AppBar, {
+			inputs: { help: true },
+			on: { helpRequested: requested },
+		});
+		entry('Show me around this page').click();
+		expect(requested).toHaveBeenCalledTimes(1);
+	});
+
 	describe('current entry', () => {
 		it('marks home when that is where you are', async () => {
 			await setup();

@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { Walkthroughs } from '@moodlight/walkthrough';
 import { AppBar } from '../../../appbar/appbar';
 import { Navigation } from '../../navigation/navigation';
 
@@ -18,6 +19,8 @@ import { Navigation } from '../../navigation/navigation';
 })
 export class DefaultLayout {
 	protected readonly navigation = inject(Navigation);
+	/** The help button presents whatever page is offering a walkthrough. */
+	protected readonly walkthroughs = inject(Walkthroughs);
 
 	// Nothing data-driven is in the bar, so the shell reads no store at all.
 	// Devices are tiles on the dashboard, inside the group driving them; modules

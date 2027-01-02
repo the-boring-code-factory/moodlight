@@ -2,7 +2,7 @@
   @if (detail.device?.visual; as visual) {
     <img [src]="visual" alt="" />
   }
-  <div class="device-dialog__identity">
+  <div class="device-dialog__identity" synWalkthroughAnchor="device-identity">
     <h2>{{ name() }}</h2>
     <p class="device-dialog__id">{{ detail.participant }}</p>
     <!--
@@ -12,6 +12,37 @@
     <p class="device-dialog__doing">{{ doing() }}</p>
   </div>
 
+  <!--
+    The bar's help button is behind the dialog: the device's page offers its
+    walkthrough, and this one starts it.
+  -->
+  @if (page()) {
+    <button
+      syn-button
+      variant="ghost"
+      type="button"
+      class="device-dialog__help"
+      title="Show me around these settings"
+      aria-label="Show me around these settings"
+      (click)="walkthroughs.startOffered()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+        <path d="M12 17h.01" />
+      </svg>
+    </button>
+  }
   <button syn-button variant="secondary" type="button" (click)="close()">
     Close
   </button>

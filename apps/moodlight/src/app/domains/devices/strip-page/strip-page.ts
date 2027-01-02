@@ -16,6 +16,8 @@ import {
 } from '../../page-bar/page-bar';
 import { StripLightingSection } from './lighting/strip-lighting';
 import { StripZonesSection } from './zones/strip-zones';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { deviceWalkthrough } from '../../../core/walkthroughs/device-walkthrough';
 
 /**
  * A light strip — a Twinkly today, whatever answers discovery tomorrow — and
@@ -31,7 +33,7 @@ import { StripZonesSection } from './zones/strip-zones';
 	selector: 'strip-page',
 	templateUrl: './strip-page.html',
 	styleUrl: './strip-page.scss',
-	imports: [CommonModule, PageBarComponent],
+	imports: [WalkthroughAnchor, CommonModule, PageBarComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StripPage {
@@ -74,6 +76,15 @@ export class StripPage {
 	);
 
 	constructor() {
+		// Presented on its first opening, and from the dialog's help button.
+		// Zones only where the machine has them: passed over elsewhere.
+		offerWalkthrough(
+			deviceWalkthrough('strip', ['lighting', 'zones'], (section) => {
+				const id = this.id();
+				if (id && this.descriptor().some(({ title }) => title === section))
+					this.#store.setSection(id, section);
+			}),
+		);
 		// Read, not awaited: the page renders the store's answer immediately
 		// and the truth lands when the strip replies. `untracked` because the
 		// read patches the store, and a load must not re-run itself.

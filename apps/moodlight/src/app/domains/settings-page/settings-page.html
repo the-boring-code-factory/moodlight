@@ -2,6 +2,7 @@
 
 <div class="settings-page__panels">
   <language-panel
+    synWalkthroughAnchor="language"
     [language]="language()"
     (languageChange)="onLanguageChange($event)"
   ></language-panel>
@@ -11,6 +12,7 @@
     listening for it.
   -->
   <machine-panel
+    synWalkthroughAnchor="machine"
     [machine]="machine()"
     [twinkly]="twinkly()"
     [wiz]="wiz()"
@@ -26,7 +28,7 @@
     colours follow it. The panel shows the decision and its reasoning; the
     section is named here.
   -->
-  <syn-panel>
+  <syn-panel synWalkthroughAnchor="desktop-colours">
     <h2>Desktop colours</h2>
     <theming-panel
       [decision]="theming()"
@@ -36,10 +38,14 @@
   </syn-panel>
 
   <wallpaper-setter-panel
+    synWalkthroughAnchor="wallpaper-setter"
     [setters]="setters()"
     [choice]="setterChoice()"
     (choiceChange)="onSetterChange($event)"
   ></wallpaper-setter-panel>
 
-  <about-panel [version]="appVersion()"></about-panel>
+  <about-panel
+    synWalkthroughAnchor="about"
+    [version]="appVersion()"
+  ></about-panel>
 </div>

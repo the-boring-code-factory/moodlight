@@ -8,12 +8,14 @@ import {
 	type PageBarDescriptor,
 } from '../../page-bar/page-bar';
 import { KeyboardCustomizeSection } from './customize/keyboard-customize';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { deviceWalkthrough } from '../../../core/walkthroughs/device-walkthrough';
 
 @Component({
 	selector: 'keyboard-page',
 	templateUrl: './keyboard-page.html',
 	styleUrl: './keyboard-page.scss',
-	imports: [PageBarComponent, NgComponentOutlet],
+	imports: [WalkthroughAnchor, PageBarComponent, NgComponentOutlet],
 })
 export class KeyboardPageComponent {
 	readonly #store = inject(ApplicationStore);
@@ -71,5 +73,19 @@ export class KeyboardPageComponent {
 	protected rememberSection(item: DescriptorItem | undefined): void {
 		const id = this.id();
 		if (id && item) this.#store.setSection(id, item.title);
+	}
+
+	constructor() {
+		// Presented on its first opening, and from the dialog's help button.
+		offerWalkthrough(
+			deviceWalkthrough(
+				'keyboard',
+				this.descriptor.map(({ title }) => title),
+				(section) => {
+					const id = this.id();
+					if (id) this.#store.setSection(id, section);
+				},
+			),
+		);
 	}
 }

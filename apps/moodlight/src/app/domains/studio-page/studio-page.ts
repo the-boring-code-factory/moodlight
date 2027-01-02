@@ -14,6 +14,8 @@ import { Dialog } from '@angular/cdk/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { type Composition, type GroupId, single } from '@moodlight/backend-api';
 import { Panel, TabBar, type TabBarOption } from '@moodlight/ui';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { studioWalkthrough } from './studio-walkthrough';
 import {
 	type CoverChange,
 	DESK_TOOLS,
@@ -78,6 +80,7 @@ const storage = () =>
 		LayersPanel,
 		Panel,
 		TabBar,
+		WalkthroughAnchor,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { '(document:keydown)': 'onShortcut($event)' },
@@ -189,7 +192,16 @@ export class StudioPage implements OnInit, OnDestroy {
 
 	readonly #wallpapers = inject(WallpapersStore);
 
+	private readonly libraryDrawer = viewChild(EffectLibrary);
+
 	constructor() {
+		// Presented on a first visit, and again from the bar's help button.
+		offerWalkthrough(
+			studioWalkthrough({
+				showSide: (side) => this.side.set(side),
+				openLibrary: () => this.libraryDrawer()?.opened.set(true),
+			}),
+		);
 		// The desk composes the one open: its groups on are its followers.
 		effect(() => this.#desk.compose(this.draft().id));
 		effect((onCleanup) => {

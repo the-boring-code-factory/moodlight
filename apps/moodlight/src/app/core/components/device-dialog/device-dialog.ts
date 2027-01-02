@@ -17,6 +17,7 @@ import type {
 } from '@moodlight/backend-api';
 import { effectiveHertz } from '@moodlight/backend-api';
 import { Button } from '@moodlight/ui';
+import { WalkthroughAnchor, Walkthroughs } from '@moodlight/walkthrough';
 
 /** Everything the dialog shows, gathered by whoever opens it. */
 export type DeviceDetail = {
@@ -93,10 +94,12 @@ const PAGES: Partial<Record<Device['kind'], () => Promise<Type<unknown>>>> = {
 	selector: 'device-dialog',
 	templateUrl: './device-dialog.html',
 	styleUrl: './device-dialog.scss',
-	imports: [Button, NgComponentOutlet],
+	imports: [Button, NgComponentOutlet, WalkthroughAnchor],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeviceDialog {
+	/** Starts the walkthrough the device's page offers. */
+	protected readonly walkthroughs = inject(Walkthroughs);
 	readonly #ref = inject<DialogRef<void>>(DialogRef);
 
 	protected readonly detail = inject<DeviceDetail>(DIALOG_DATA);

@@ -13,6 +13,8 @@ import { ApplicationStore } from '../../core/stores/application-store';
 import { WallpapersStore } from '../../core/stores/wallpapers-store';
 import { ShowOptions } from './show-options/show-options';
 import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
+import { offerWalkthrough, WalkthroughAnchor } from '@moodlight/walkthrough';
+import { backgroundsWalkthrough } from './backgrounds-walkthrough';
 
 /**
  * Wallpapers, the colours in them, and the groups they drive.
@@ -42,6 +44,7 @@ import { WallpaperBank } from './wallpaper-bank/wallpaper-bank';
 	templateUrl: './backgrounds-page.html',
 	styleUrl: './backgrounds-page.scss',
 	imports: [
+		WalkthroughAnchor,
 		Button,
 		Panel,
 		RouterLink,
@@ -64,6 +67,8 @@ export class BackgroundsPage {
 	protected readonly groups = this.#store.groups;
 
 	constructor() {
+		// Presented on a first visit, and again from the bar's help button.
+		offerWalkthrough(backgroundsWalkthrough);
 		// Read once when the tab opens. Nothing in this call decodes an image —
 		// listing a folder is a readdir — so the grid appears immediately and
 		// the pictures arrive into it. The bank and the show each fetch their
